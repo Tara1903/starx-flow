@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
-import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
@@ -15,11 +15,6 @@ const RevokePushSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -28,6 +23,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === 'string' ? body.token.trim() : '';
     const platform = typeof body?.platform === 'string' ? body.platform.toLowerCase() : '';
+    const bodyDeviceId = typeof body?.deviceId === 'string' ? body.deviceId.trim() : null;
     const deviceLabel =
       typeof body?.deviceLabel === 'string'
         ? body.deviceLabel.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
@@ -45,6 +41,13 @@ export async function POST(req: NextRequest) {
         { error: 'Invalid platform parameter (expected "android" or "ios")' },
         { status: 400 }
       );
+    }
+
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/register', auth.session, {
+      bodyDeviceId,
+    });
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
 
     if (!isSupabaseAdminConfigured) {
@@ -119,15 +122,14 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/register', auth.session, {
+      overrideBindingMode: 'if_bound_or_supplied',
+    });
+    if (!sec.allowed) return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
 
     const rawBody = await req.json().catch(() => ({}));
     const parsed = RevokePushSchema.safeParse(rawBody);

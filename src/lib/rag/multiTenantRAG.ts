@@ -11,6 +11,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { isValidUuid } from '../crm/organizationHelper';
 import {
+  computeContentHash,
   expandMultilingualQueryTokens,
   extractStructuredFacts,
   isSensitiveInternalContent,
@@ -18,6 +19,7 @@ import {
 import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
 import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
 import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
+import { cosineTopKWave1 } from '../sxie/native/wave1';
 
 export interface RAGChunk {
   chunkIndex: number;
@@ -112,25 +114,34 @@ export class MultiTenantRAG {
    * Generates a dense semantic embedding vector via Gemini Gemini Embedding (bounded timeout).
    * Returns null gracefully when API key is missing or offline.
    */
-  static async generateEmbedding(text: string): Promise<number[] | null> {
+  static async generateEmbedding(text: string, claimRetry?: () => boolean): Promise<number[] | null> {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey.includes('your-') || !text.trim()) {
       return null;
     }
 
     try {
-      const res = await recordedAiRequest('gemini', GEMINI_EMBEDDING_MODEL, () => fetch(
+      const signal = AbortSignal.timeout(2500);
+      const request = () => recordedAiRequest('gemini', GEMINI_EMBEDDING_MODEL, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:embedContent`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(2500),
+          signal,
           body: JSON.stringify({
             content: { parts: [{ text: text.slice(0, 2048) }] },
             outputDimensionality: 768,
           }),
         }
       ));
+      let res = await request();
+      // Only an explicit rate-limit rejection is safe to retry. Never replay
+      // an uncertain request or bypass a provider-specified waiting period.
+      if (res.status === 429 && !res.headers.has('retry-after') && claimRetry?.()) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        if (signal.aborted) return null;
+        res = await request();
+      }
       if (!res.ok) return null;
       const data = await res.json();
       const values = data?.embedding?.values;
@@ -191,13 +202,34 @@ export class MultiTenantRAG {
     const chunks = this.splitText(content);
     const lexicalOnly = async () => chunks.map(chunk => ({ ...chunk, embedding: null as number[] | null }));
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes('your-') || chunks.length === 0) return lexicalOnly();
-    return executeKnowledgeEmbedding(organizationId, userId, 'index', () => Promise.all(chunks.map(async (chunk, index) => ({
-      ...chunk,
-      embedding: index < 12 ? await this.generateEmbedding(title + '\n' + chunk.content) : null,
-    }))), lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
+    return executeKnowledgeEmbedding(organizationId, userId, 'index', async () => {
+      // Share one retry allowance across the document, only for duplicate inputs.
+      // Keep the original twelve-attempt ceiling and the same provider deadline.
+      const inputs = chunks.slice(0, 12).map(chunk => title + '\n' + chunk.content);
+      let retryAvailable = new Set(inputs).size < inputs.length;
+      const claimRetry = () => {
+        if (!retryAvailable) return false;
+        retryAvailable = false;
+        return true;
+      };
+      const embeddings = new Map<string, Promise<number[] | null>>();
+      return Promise.all(chunks.map(async (chunk, index) => {
+        if (index >= 12) return { ...chunk, embedding: null };
+        const text = inputs[index];
+        const existing = embeddings.get(text);
+        if (existing) {
+          const vector = await existing;
+          return { ...chunk, embedding: vector ? vector.slice() : null };
+        }
+        const shared = inputs.indexOf(text) !== inputs.lastIndexOf(text);
+        const embedding = this.generateEmbedding(text, shared ? claimRetry : undefined);
+        embeddings.set(text, embedding);
+        return { ...chunk, embedding: await embedding };
+      }));
+    }, lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
   }
 
-  static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number }> {
+  static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number; deduplicated?: boolean }> {
     const { userId, organizationId, title, documentType, content, sourceUrl, metadata } = options;
 
     if (!content || content.trim().length === 0) {
@@ -205,6 +237,62 @@ export class MultiTenantRAG {
     }
 
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const validOrgId = isValidUuid(organizationId) ? organizationId : null;
+    const contentHash = computeContentHash(content);
+    const sourceStatus =
+      metadata?.sourceStatus === 'draft' ||
+      metadata?.sourceStatus === 'stale' ||
+      metadata?.sourceStatus === 'archived'
+        ? metadata.sourceStatus
+        : 'active';
+    const audience =
+      metadata?.sxieAudience === 'staff' || isSensitiveInternalContent(content, title)
+        ? 'staff'
+        : 'customer';
+
+    // Tenant-scoped unchanged-document short-circuit:
+    // Strictly bound to the caller's organization_id (or user_id when personal) so
+    // hash existence never leaks across tenants. Skips embedding API calls, doc/chunk
+    // inserts, and WAL generation when an identical active document with indexed chunks exists.
+    if (
+      isValidUuid(userId) &&
+      isSupabaseAdminConfigured &&
+      sourceStatus === 'active' &&
+      !metadata?.forceReingest &&
+      !metadata?.requireEmbeddingRefresh
+    ) {
+      try {
+        let dedupeQuery = client
+          .from('knowledge_documents')
+          .select('id, chunks_count')
+          .eq('content_hash', contentHash)
+          .eq('status', 'indexed')
+          .eq('source_status', 'active')
+          .is('superseded_by', null)
+          .eq('title', title)
+          .eq('document_type', documentType)
+          .eq('publication_audience', audience)
+          .gt('chunks_count', 0)
+          .limit(1);
+        dedupeQuery = sourceUrl
+          ? dedupeQuery.eq('source_url', sourceUrl)
+          : dedupeQuery.is('source_url', null);
+        dedupeQuery = validOrgId
+          ? dedupeQuery.eq('organization_id', validOrgId)
+          : dedupeQuery.eq('user_id', userId).is('organization_id', null);
+        const { data: existingDoc, error: existingErr } = await dedupeQuery.maybeSingle();
+        if (!existingErr && existingDoc?.id) {
+          return {
+            documentId: existingDoc.id,
+            chunkCount: Number(existingDoc.chunks_count ?? 0),
+            deduplicated: true,
+          };
+        }
+      } catch {
+        // Proceed with normal ingestion if lookup fails
+      }
+    }
+
     const documentId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
@@ -227,7 +315,6 @@ export class MultiTenantRAG {
 
     if (isValidUuid(userId)) {
       try {
-        const validOrgId = isValidUuid(organizationId) ? organizationId : null;
         const { data: doc, error: docError } = await client
           .from('knowledge_documents')
           .insert({
@@ -238,8 +325,11 @@ export class MultiTenantRAG {
             document_type: documentType,
             source_url: sourceUrl || null,
             content,
+            content_hash: contentHash,
             chunks_count: embeddedChunks.length,
             status: 'indexed',
+            source_status: sourceStatus,
+            publication_audience: audience,
             metadata: metadata || {},
           })
           .select('id')
@@ -255,7 +345,11 @@ export class MultiTenantRAG {
             token_count: c.tokenCount,
             embedding: c.embedding ? { model: GEMINI_EMBEDDING_MODEL, values: c.embedding } : null,
           }));
-          await client.from('knowledge_chunks').insert(chunkRows);
+          const { error: chunkErr } = await client.from('knowledge_chunks').insert(chunkRows);
+          if (chunkErr) {
+            console.error('[MultiTenantRAG] Chunk insert failed; resetting chunks_count to avoid poisoning dedupe:', chunkErr.message);
+            await client.from('knowledge_documents').update({ chunks_count: 0, status: 'failed' }).eq('id', doc.id);
+          }
         }
       } catch (err: any) {
         console.warn('[MultiTenantRAG] Persisting to in-memory fallback store:', err.message);
@@ -264,16 +358,6 @@ export class MultiTenantRAG {
 
     const sxieOrgId = organizationId || userId;
     if (sxieOrgId) {
-      const sourceStatus =
-        metadata?.sourceStatus === 'draft' ||
-        metadata?.sourceStatus === 'stale' ||
-        metadata?.sourceStatus === 'archived'
-          ? metadata.sourceStatus
-          : 'active';
-      const audience =
-        metadata?.sxieAudience === 'staff' || isSensitiveInternalContent(content, title)
-          ? 'staff'
-          : 'customer';
       const { facts } = extractStructuredFacts(content, title);
       await KnowledgeVersioningService.registerDocumentVersion({
         organizationId: sxieOrgId,
@@ -489,6 +573,29 @@ export class MultiTenantRAG {
     const queryLower = cleanQuery.toLowerCase();
     const scoredMatches: RAGMatch[] = [];
 
+    // Optional accelerated bounded Top-K cosine pre-pass when SXIE_NATIVE_VECTOR_MODE=rust|shadow
+    // Bounded K avoids O(N²) insertion sorting; 32 MiB cap avoids unnecessary heap spikes.
+    let batchCosineScores: Map<string, number> | null = null;
+    const vectorMode = process.env.SXIE_NATIVE_VECTOR_MODE ?? process.env.SXIE_NATIVE_MODE;
+    if (queryEmbedding && (vectorMode === 'rust' || vectorMode === 'shadow')) {
+      const dim = queryEmbedding.length;
+      const embedded = chunksToSearch.filter((c) => Array.isArray(c.embedding) && c.embedding.length === dim);
+      const byteEstimate = embedded.length * dim * 4;
+      if (embedded.length >= 16 && byteEstimate <= 32 * 1024 * 1024) {
+        const mat = new Float32Array(embedded.length * dim);
+        const qVec = Float32Array.from(queryEmbedding);
+        for (let r = 0; r < embedded.length; r++) {
+          mat.set(embedded[r].embedding!, r * dim);
+        }
+        const boundedK = embedded.length <= 64 ? embedded.length : Math.min(embedded.length, Math.max(limit * 4, 64));
+        const ranked = cosineTopKWave1(mat, qVec, dim, boundedK);
+        batchCosineScores = new Map();
+        for (const item of ranked.results) {
+          batchCosineScores.set(embedded[item.index].id, Math.max(0, item.score));
+        }
+      }
+    }
+
     for (const c of chunksToSearch) {
       const contentLower = c.content.toLowerCase();
       const titleLower = c.title.toLowerCase();
@@ -502,10 +609,10 @@ export class MultiTenantRAG {
       const lexicalScore = queryTokens.length > 0 ? Math.min(1, tokenHits / queryTokens.length) : 0;
       const phraseBoost = queryLower.length >= 6 && contentLower.includes(queryLower) ? 0.2 : 0;
 
-      // Semantic cosine similarity when vectors available
+      // Semantic cosine similarity when vectors available (uses optional batch Rust pre-pass when enabled)
       const semanticScore =
         queryEmbedding && c.embedding && c.embedding.length === queryEmbedding.length
-          ? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding))
+          ? (batchCosineScores?.get(c.id) ?? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding)))
           : 0;
 
       const combinedScore =
@@ -558,14 +665,24 @@ export class MultiTenantRAG {
   }
 
   /**
-   * Deletes a document and all related chunks for a tenant.
+   * Deletes a document and all related chunks strictly scoped to the authorized tenant.
    */
-  static async deleteDocument(userId: string, documentId: string): Promise<boolean> {
+  static async deleteDocument(
+    userId: string,
+    documentId: string,
+    organizationId?: string | null
+  ): Promise<boolean> {
+    const validOrg = isValidUuid(organizationId);
     const doc = this.inMemoryDocs.get(documentId);
-    const sxieOrgId = doc?.organizationId || userId;
-    if (doc && doc.userId === userId) {
+    if (doc) {
+      const allowedInMemory = validOrg
+        ? doc.organizationId === organizationId
+        : doc.userId === userId && (!organizationId || doc.organizationId === organizationId);
+      if (!allowedInMemory) return false;
       this.inMemoryDocs.delete(documentId);
     }
+
+    const sxieOrgId = validOrg ? organizationId : doc?.organizationId || userId;
     if (sxieOrgId) {
       KnowledgeConflictDetector.removeDocumentFacts(sxieOrgId, documentId);
       KnowledgeGraphService.invalidateOrRemoveDocumentGraph(sxieOrgId, documentId, 'delete');
@@ -573,7 +690,14 @@ export class MultiTenantRAG {
 
     try {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-      await client.from('knowledge_documents').delete().eq('id', documentId).eq('user_id', userId);
+      const baseDelete = client.from('knowledge_documents').delete().eq('id', documentId);
+      if (validOrg) {
+        await baseDelete.eq('organization_id', organizationId);
+      } else if (organizationId === null) {
+        await baseDelete.eq('user_id', userId).is('organization_id', null);
+      } else {
+        await baseDelete.eq('user_id', userId);
+      }
     } catch {
       // Ignored in offline mode
     }

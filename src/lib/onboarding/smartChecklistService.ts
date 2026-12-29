@@ -148,10 +148,9 @@ export class SmartChecklistService {
     let connectedChannelsCount = 0;
 
     if (isSupabaseAdminConfigured && (isValidUuid(orgId) || isValidUuid(params.userId))) {
-      const scope =
-        isValidUuid(orgId) && isValidUuid(params.userId) && orgId !== params.userId
-          ? `organization_id.eq.${orgId},user_id.eq.${params.userId}`
-          : `organization_id.eq.${orgId},user_id.eq.${orgId}`;
+      const scope = orgId !== params.userId
+        ? `organization_id.eq.${orgId}`
+        : `and(user_id.eq.${params.userId},organization_id.is.null)`;
 
       const [kbRes, traceRes, wfRes, calRes, agRes, chRes] = await Promise.all([
         supabaseAdmin.from('knowledge_documents').select('id', { count: 'exact', head: true }).or(scope),
@@ -175,12 +174,13 @@ export class SmartChecklistService {
           .select('id, tone, personality_config')
           .or(scope)
           .limit(10),
-        isValidUuid(params.userId)
+        isValidUuid(orgId)
           ? supabaseAdmin
-              .from('connected_channels')
+              .from('connected_accounts')
               .select('id', { count: 'exact', head: true })
-              .eq('user_id', params.userId)
-              .eq('is_connected', true)
+              .eq('organization_id', orgId)
+              .in('provider', ['whatsapp', 'instagram', 'messenger', 'sms', 'reviews', 'web'])
+              .eq('status', 'connected')
           : Promise.resolve({ count: 0 }),
       ]);
 
@@ -262,8 +262,8 @@ export class SmartChecklistService {
         id: 'ai_personality',
         title: 'Set AI personality & response languages',
         description: 'Choose brand voice, response length, emojis, and automatic multilingual behavior.',
-        ctaLabel: 'Tune AI & Voice',
-        targetSection: 'agents',
+        ctaLabel: 'Open AI Workforce',
+        targetRoute: '/dashboard/workforce?view=employees',
         completed: hasVoiceConfig,
         optional: false,
       }),

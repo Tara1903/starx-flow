@@ -62,11 +62,11 @@ export function GlassSwitch({
         disabled={disabled}
         onClick={() => !disabled && onCheckedChange(!checked)}
         className={cn(
-          "relative inline-flex items-center rounded-full transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+          "relative inline-flex items-center rounded-full border transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-selected/80",
           sizeClasses.track,
           checked
-            ? "bg-gradient-to-r from-emerald-500/40 via-emerald-400/50 to-teal-400/40 border border-emerald-400/50 shadow-[0_0_20px_rgba(40,223,160,0.35),inset_0_1px_1.5px_rgba(255,255,255,0.45)]"
-            : "bg-canvas-alt/80 border border-white/[0.14] shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
+            ? "bg-action border-selected"
+            : "bg-raised border-control-border"
         )}
       >
         <motion.span
@@ -79,11 +79,11 @@ export function GlassSwitch({
               : { type: "spring", stiffness: 500, damping: 30 }
           }
           className={cn(
-            "rounded-full pointer-events-none transition-shadow",
+            "rounded-full pointer-events-none transition-shadow shadow-sm",
             sizeClasses.thumb,
             checked
-              ? "bg-gradient-to-b from-white via-emerald-100 to-emerald-300 shadow-[0_0_14px_#34d399,0_2px_4px_rgba(0,0,0,0.3)] border border-white/80"
-              : "bg-zinc-400/80 shadow-[0_2px_4px_rgba(0,0,0,0.4)] border border-white/20"
+              ? "bg-on-action border border-action-hover/20"
+              : "bg-ink-secondary border border-divider"
           )}
         />
       </button>
@@ -94,7 +94,7 @@ export function GlassSwitch({
             <span className="text-sm font-medium text-ink">{label}</span>
           )}
           {description && (
-            <span className="text-xs text-zinc-400">{description}</span>
+            <span className="text-xs text-ink-muted">{description}</span>
           )}
         </div>
       )}

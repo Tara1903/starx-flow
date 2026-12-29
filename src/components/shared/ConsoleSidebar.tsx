@@ -200,8 +200,8 @@ export function ConsoleSidebar<SectionId extends string = string>({
         className={cn(
           "relative flex items-center rounded-lg transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70 select-none flex-shrink-0 border-0",
           collapsedView
-            ? "w-10 h-10 justify-center mx-auto"
-            : "w-full h-9 px-3 gap-3",
+            ? "w-9 h-9 justify-center mx-auto"
+            : "w-full h-8 px-2.5 gap-2.5",
           isActive
             ? "bg-selected-surface text-selected font-medium"
             : "bg-transparent text-ink-secondary hover:bg-raised hover:text-ink"

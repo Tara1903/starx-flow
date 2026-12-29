@@ -27,16 +27,25 @@ interface SignupModalProps {
   onClose?: () => void;
   isStandalone?: boolean;
   defaultMode?: "login" | "signup";
+  defaultLoginMethod?: "password" | "otp";
   returnUrl?: string;
   invitation?: boolean;
 }
 
 function getLocalReturnUrl(value?: string): string | undefined {
-  if (!value?.startsWith("/")) return undefined;
+  if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return undefined;
   try {
     const origin = "https://local.invalid";
     const url = new URL(value, origin);
-    if (url.origin === origin) return url.pathname + url.search + url.hash;
+    const normalized = url.pathname + url.search + url.hash;
+    if (
+      url.origin === origin &&
+      normalized.startsWith("/") &&
+      !normalized.startsWith("//") &&
+      !normalized.startsWith("/\\")
+    ) {
+      return normalized;
+    }
   } catch {
     return undefined;
   }
@@ -88,6 +97,7 @@ export function SignupModal({
   onClose,
   isStandalone = false,
   defaultMode,
+  defaultLoginMethod,
   returnUrl,
   invitation = false,
 }: SignupModalProps) {
@@ -110,7 +120,7 @@ export function SignupModal({
   }, [defaultMode, setAuthMode]);
 
   // Local Form States
-  const [loginMethod, setLoginMethod] = useState<"password" | "otp">("password");
+  const [loginMethod, setLoginMethod] = useState<"password" | "otp">(defaultLoginMethod || "password");
   const [showPassword, setShowPassword] = useState(false);
 
   // Form Fields - Login
@@ -798,7 +808,8 @@ export function SignupModal({
                     onClick={async () => {
                       setIsSubmitting(true);
                       setSubmitError(null);
-                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                      const target = invitationReturn || safeReturnUrl;
+                      const { error } = await signInWithGoogle(target ? new URL(target, location.origin).href : undefined);
                       setIsSubmitting(false);
                       if (error) setSubmitError(error);
                     }}
@@ -1027,7 +1038,8 @@ export function SignupModal({
                     onClick={async () => {
                       setIsSubmitting(true);
                       setSubmitError(null);
-                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                      const target = invitationReturn || safeReturnUrl;
+                      const { error } = await signInWithGoogle(target ? new URL(target, location.origin).href : undefined);
                       setIsSubmitting(false);
                       if (error) setSubmitError(error);
                     }}
@@ -1363,7 +1375,8 @@ export function SignupModal({
                       onClick={async () => {
                         setIsSubmitting(true);
                         setSubmitError(null);
-                        const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                        const target = invitationReturn || safeReturnUrl;
+                      const { error } = await signInWithGoogle(target ? new URL(target, location.origin).href : undefined);
                         setIsSubmitting(false);
                         if (error) setSubmitError(error);
                       }}
@@ -1505,7 +1518,8 @@ export function SignupModal({
                       onClick={async () => {
                         setIsSubmitting(true);
                         setSubmitError(null);
-                        const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                        const target = invitationReturn || safeReturnUrl;
+                      const { error } = await signInWithGoogle(target ? new URL(target, location.origin).href : undefined);
                         setIsSubmitting(false);
                         if (error) setSubmitError(error);
                       }}

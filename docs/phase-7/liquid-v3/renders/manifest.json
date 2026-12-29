@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-27T13:11:21.891Z",
+  "standalone": true,
+  "shaderParity": "PASS (byte-identical vert & frag)",
+  "loadedFontsCount": 10,
+  "loadedFontsAssetsMaster": 10,
+  "loadedFontsHome": 8,
+  "loadedFontList": [
+    "Geist Mono:400",
+    "Geist Mono:500",
+    "Geist Sans:400",
+    "Geist Sans:500",
+    "Geist Sans:600",
+    "Geist Sans:700",
+    "Space Grotesk:400",
+    "Space Grotesk:500",
+    "Space Grotesk:600",
+    "Space Grotesk:700"
+  ],
+  "totalRenders": 56,
+  "webglRenders": 7,
+  "motionClips": [
+    "starx-liquid-v3-integrated-48s.{mp4,webm}",
+    "starx-liquid-v3-optics-merge.{mp4,webm,gif}",
+    "starx-liquid-v3-reduced-motion.{mp4,webm}"
+  ],
+  "errors": []
+}

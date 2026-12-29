@@ -1,0 +1,12 @@
+﻿{
+    "executedUtc":  "2026-12-29T12:57:12.1566916Z",
+    "avd":  "Temp_StarX_Foldable",
+    "wmSize":  "Physical size: 1768x2208",
+    "classification":  "release_signed_universal_apk_unauthenticated_runtime",
+    "installResult":  "Performing Incremental Install Performing Streamed Install Success",
+    "amStart":  "Starting: Intent { cmp=com.starxflow.mobile/.MainActivity } | Status: ok | LaunchState: COLD | Activity: com.starxflow.mobile/.MainActivity | TotalTime: 1821 | WaitTime: 1859 | Complete",
+    "pidAlive":  true,
+    "fatalOrAnrCount":  0,
+    "meminfoSummary":  "           TOTAL PSS:    30563            TOTAL RSS:   163132      TOTAL SWAP (KB):        0",
+    "gfxinfoSummary":  "Total frames rendered: 17 | Janky frames: 15 (88.24%) | 50th percentile: 97ms | 90th percentile: 400ms | 95th percentile: 550ms | 99th percentile: 550ms"
+}

@@ -10,11 +10,13 @@ import { POST as checkout } from '../src/app/api/billing/checkout/route';
 async function run() {
   const originalGetUser = supabaseAdmin.auth.getUser;
   const originalFrom = supabaseAdmin.from;
+  const originalRpc = supabaseAdmin.rpc;
   const memberships = [
     { organization_id: 'business-owned', role: 'owner' },
     { organization_id: 'business-staff', role: 'member' },
   ];
   supabaseAdmin.auth.getUser = (async () => ({ data: { user: { id: 'synthetic-user' } }, error: null })) as typeof originalGetUser;
+  supabaseAdmin.rpc = (async () => ({ data: { ok: true, deviceId: null }, error: null })) as unknown as typeof originalRpc;
   supabaseAdmin.from = (() => {
     const query = {
       select: () => query,
@@ -49,6 +51,7 @@ async function run() {
   } finally {
     supabaseAdmin.auth.getUser = originalGetUser;
     supabaseAdmin.from = originalFrom;
+    supabaseAdmin.rpc = originalRpc;
   }
 
   const adapter = new WebChatAdapter();

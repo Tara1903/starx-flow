@@ -24,6 +24,13 @@ nextjs-portal,
   --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* D-601: Scoped customer dashboard typography (Geist + Geist Mono) */
+[data-surface="dashboard"] {
+  --font-sans: var(--font-dashboard-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dashboard-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-sans);
+}
+
 /* ============================================
    DESIGN TOKENS
    ============================================ */
@@ -257,15 +264,15 @@ h3 {
   position: relative;
 }
 
-/* --- Tier: Panel (standard product card) --- */
+/* --- Tier: Panel (single canonical product panel definition) --- */
 .glass-panel {
   background: var(--glass-tint-panel);
-  backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.3);
+  backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.35);
   border: 1px solid var(--glass-border-panel);
+  border-radius: 1.25rem;
   box-shadow:
     inset 0 1px 0 var(--glass-highlight-panel),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1),
     var(--glass-shadow-panel),
     var(--glass-glow-panel);
   position: relative;
@@ -495,24 +502,28 @@ h3 {
 }
 
 /* ============================================
-   LEGACY GLASS CARD (preserved)
+   CANONICAL GLASS CARD (semantic light/dark)
    ============================================ */
 .glass-card {
-  background: color-mix(in srgb, var(--frosted-silver) 0.87%, transparent);
-  border: 1px solid color-mix(in srgb, var(--frosted-silver) 2.9%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--frosted-silver) 2.32%, transparent);
-  transition: all var(--duration-medium) var(--ease-premium);
+  background: color-mix(in srgb, var(--sx-surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur-panel)) saturate(1.35);
+  border: 1px solid var(--sx-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight-panel),
+    var(--sx-surface-shadow);
+  transition: border-color var(--duration-fast) var(--ease-premium),
+    background-color var(--duration-fast) var(--ease-premium),
+    box-shadow var(--duration-fast) var(--ease-premium),
+    transform var(--duration-fast) var(--ease-premium);
   position: relative;
 }
 
 .glass-card:hover {
-  background: color-mix(in srgb, var(--frosted-silver) 2.32%, transparent);
-  border-color: color-mix(in srgb, var(--sx-action) 20%, transparent);
+  border-color: color-mix(in srgb, var(--sx-action) 28%, var(--sx-border));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--frosted-silver) 4.64%, transparent),
-    0 12px 40px rgba(0, 0, 0, 0.3),
-    0 0 0 1px color-mix(in srgb, var(--sx-action) 8%, transparent);
-  transform: translateY(-2px) scale(1.02);
+    inset 0 1px 0 var(--glass-highlight-focus),
+    var(--sx-overlay-shadow);
 }
 
 /* ============================================
@@ -656,25 +667,25 @@ h3 {
 .console-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--frosted-silver) 4.64%, transparent); border-radius: 99px; }
 .console-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--frosted-silver) 4.64%, transparent) transparent; }
 
-/* Dashboard Main Content Left Clearance (for floating fixed sidebar) */
+/* Canonical Dashboard Sidebar Dock Dimensions (matches ConsoleSidebar 68px / 252px + 12px gutter each side) */
+[data-surface="dashboard"] {
+  --sx-sidebar-left: 12px;
+  --sx-sidebar-w-collapsed: 68px;
+  --sx-sidebar-w-expanded: 252px;
+  --sx-sidebar-clearance-collapsed: calc(var(--sx-sidebar-left) + var(--sx-sidebar-w-collapsed) + var(--sx-sidebar-left));
+  --sx-sidebar-clearance-expanded: calc(var(--sx-sidebar-left) + var(--sx-sidebar-w-expanded) + var(--sx-sidebar-left));
+}
+
+/* Dashboard Main Content Left Clearance (single source of truth) */
 @utility dashboard-content-collapsed {
   @media (min-width: 768px) {
-    padding-left: 96px !important;
+    padding-left: var(--sx-sidebar-clearance-collapsed, 92px);
   }
 }
 
 @utility dashboard-content-expanded {
   @media (min-width: 768px) {
-    padding-left: 304px !important;
-  }
-}
-
-@media (min-width: 768px) {
-  .dashboard-content-collapsed {
-    padding-left: 96px !important;
-  }
-  .dashboard-content-expanded {
-    padding-left: 304px !important;
+    padding-left: var(--sx-sidebar-clearance-expanded, 276px);
   }
 }
 
@@ -1849,55 +1860,7 @@ input[type=range]::-moz-range-thumb {
   position: relative;
 }
 
-.glass-card {
-  background:
-    radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 8.12%, transparent) 0%, transparent 60%),
-    linear-gradient(150deg, color-mix(in srgb, var(--sx-raised) 40%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 65%, transparent) 100%) !important;
-  -webkit-backdrop-filter: blur(5px) saturate(180%) contrast(105%);
-  backdrop-filter: blur(5px) saturate(180%) contrast(105%);
-  border: 1px solid color-mix(in srgb, var(--frosted-silver) 8.12%, transparent);
-  box-shadow:
-    0 16px 44px -8px rgba(0, 0, 0, 0.75),
-    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 43.5%, transparent),
-    inset 1.5px 2px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 26.1%, transparent),
-    inset -2px -2px 5px -1px rgba(0, 0, 0, 0.75),
-    inset 0 0 20px 2px color-mix(in srgb, var(--sx-canvas) 65%, transparent);
-  position: relative;
-}
-
-.glass-panel {
-  background:
-    radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 9.28%, transparent) 0%, transparent 60%),
-    linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 42%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 68%, transparent) 100%);
-  -webkit-backdrop-filter: blur(5px) saturate(180%) contrast(105%);
-  backdrop-filter: blur(5px) saturate(180%) contrast(105%);
-  border: 1px solid color-mix(in srgb, var(--frosted-silver) 8.7%, transparent);
-  box-shadow:
-    0 18px 48px -8px rgba(0, 0, 0, 0.80),
-    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
-    inset 1.5px 2px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 27.84%, transparent),
-    inset -2.5px -2.5px 6px -1px rgba(0, 0, 0, 0.80),
-    inset 0 0 24px 3px color-mix(in srgb, var(--sx-canvas) 70%, transparent);
-  position: relative;
-}
-
-.glass-hero {
-  background:
-    radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 12.76%, transparent) 0%, transparent 60%),
-    linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 48%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 72%, transparent) 100%);
-  -webkit-backdrop-filter: blur(6px) saturate(185%) contrast(106%);
-  backdrop-filter: blur(6px) saturate(185%) contrast(106%);
-  border: 1px solid color-mix(in srgb, var(--silver-mint) 16.24%, transparent);
-  box-shadow:
-    0 24px 64px -10px rgba(0, 0, 0, 0.88),
-    0 0 36px color-mix(in srgb, var(--metallic-emerald) 10.44%, transparent),
-    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 52.2%, transparent),
-    inset 2px 2.5px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 37.7%, transparent),
-    inset 3px 2px 8px -1px color-mix(in srgb, var(--metallic-emerald) 14.5%, transparent),
-    inset -2.5px -3px 8px -1px rgba(0, 0, 0, 0.85),
-    inset 0 0 28px 4px color-mix(in srgb, var(--sx-canvas) 78%, transparent);
-  position: relative;
-}
+/* Duplicate .glass-card / .glass-panel / .glass-hero overrides consolidated into the canonical definitions above. */
 
 @keyframes subtle-breathe {
   0%, 100% {

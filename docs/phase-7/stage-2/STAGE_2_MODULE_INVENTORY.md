@@ -1,0 +1,27 @@
+# StarX Flow Phase 7 Stage 2 — Authoritative 21-Module Inventory & Navigation Reconciliation
+
+Reconciles the **21 approved product modules** from `docs/phase-7/liquid-v3/STARX_LIQUID_V3_MODULE_BLUEPRINTS.md` against the native Kotlin Multiplatform navigation model (`StarXDestination` + first-class nested workspaces / launcher shortcuts). Zero modules invented or omitted.
+
+| # | Approved Module | Native Destination / Entry | Layout Archetype | Backend Status Classification |
+|---:|---|---|---|---|
+| 1 | **Business OS Home (Dark)** | `DASHBOARD` (Dark / OLED / HC Dark) | Open-canvas spatial Hero + Asymmetric Revenue/Health + Decision/Workforce/Pulse | Runtime verified (fixture in showcase; live API wired) |
+| 2 | **Business OS Home (Light)** | `DASHBOARD` (Porcelain Light / HC Light) | Open-canvas cool neutral studio Porcelain | Runtime verified (fixture in showcase; live API wired) |
+| 3 | **Unified Inbox** | `INBOX` | 3-pane desktop / master-detail tablet / stacked mobile + 24h Meta window notice | Runtime verified (`InboxRepository`, `apiClient`); `File attach` & `7-day HUMAN_AGENT` = **Not enabled** |
+| 4 | **CRM Contacts & Leads** | `CRM` | Kanban Pipeline / Dense sortable Table + Lead detail drawer + create/edit | Runtime verified (`CrmRepository`, `createLead`, `updateLeadStatus`) |
+| 5 | **Calendar & Bookings** | `CALENDAR` | Month / Week / Day / Agenda + upcoming agenda list | Runtime verified (`CalendarRepository`); booking creation requires provider sync (**Partially implemented**) |
+| 6 | **Orders & Fulfillment** | `ORDERS` (`Orders` tab) | 4-step fulfillment progress + search/status filter + ledger + detail | Runtime verified (`OrdersRepository`) |
+| 7 | **Tasks & Action Queue** | `TASKS` | Priority SLA queue + search/filter/sort + create/toggle + offline indicator | Runtime verified (`TasksRepository`, allowlisted offline edits) |
+| 8 | **AI Workforce (Mission Control)** | `WORKFORCE` | Routing `Topology` + tabular `Directory` + full Agent Config Inspector (identity, model, knowledge, tools, autonomy, schedule, versions) | Core toggle **Runtime verified**; rich config/versions = **Partially implemented / Fixture preview** |
+| 9 | **Autopilot Policies** | `AUTOPILOT` | `L1–L5` autonomy cards + caps + Approval Queue + `Security & Policy` matrix | Objectives/approvals **Runtime verified**; policy matrix = **Partially implemented (native DTO)** |
+| 10 | **StarX Intelligence Studio** | `PLAYGROUND` | Responsive Studio (`PRISM` 11-state Core, 6 forms, starters, safety tests, observable output) | Text simulation **Runtime verified**; voice/attach/memory = **Not enabled**; streaming = **Design preview** |
+| 11 | **Knowledge Base (Knowledge Studio)** | `KNOWLEDGE` | `Documents / FAQs & Policies / Conflicts / Retrieval Test` tabs + citations diff + indexed vs dynamic tool banner | List/filter **Runtime verified**; citations/diff/retrieval test = **Partially implemented / Fixture preview** |
+| 12 | **Automations** | `AUTOMATION` | `Flow` (`Trigger → Channel → Action`) + `List` + search filter + dry-run preview note | List/toggle **Runtime verified**; graph editing = web handoff (**Partially implemented**) |
+| 13 | **StarX Connect (Integrations & MCP Hub)** | `CONNECT` | **Meta Approved Channels (11/11 live, 4/4 active)** + separated Calendar Providers & Creem Billing + External MCP OAuth Grants | Grants/revoke **Runtime verified**; Embedded Signup & 7-day `HUMAN_AGENT` = **Not enabled** |
+| 14 | **Analytics & Reports** | `ANALYTICS` | Reconciled `7d` (`€48,920`) / `30d` (`€184,600`) Area chart + Conversion Funnel bars + Channel Share bars | Summary **Runtime verified**; `Predictive ML` = **Not enabled** |
+| 15 | **Alerts & Notifications** | `NOTIFICATIONS` | Filterable triage table (`All / Escalations / Approvals / Sync`) + `Mark all read` | Pending queue **Runtime verified**; push feed via FCM |
+| 16 | **Settings & Optical Defaults** | `SETTINGS` (`Channels & Meta`, `Appearance`, `Team & Workspace`, `Billing & Privacy`) | Categorized searchable OS Settings window + Meta channel connect status | Profile/team/devices/prefs **Runtime verified** (local prefs clearly labeled vs cloud sync) |
+| 17 | **Personalization Studio** | `SETTINGS` → `Personalization` (Launcher shortcut: `Personalization`) | 15 live controls (8 themes, 6 accents, 4 wallpapers, 4 optical, 4 motion, 3 densities, 6 AI cores, 4 dock edges) + live refracting preview | Local DataStore **Runtime verified**; cloud sync = **Not enabled** |
+| 18 | **Subscription & Billing** | `ORDERS` → `Billing` tab (Launcher shortcut: `Billing`) | Growth plan + Single Platform **5 APPROVED channels** (`Creem` sole MoR, zero Polar) + usage bars + 4 invoices | Checkout/portal **Runtime verified** via system browser |
+| 19 | **Onboarding** | `ONBOARDING` (Launcher/Settings preview + first-run flow) | Focused 3-step modal (`Profile → Channels (Meta approved) → L2 Autopilot`) | **Design / Guided Flow preview** (backend checklist API exists; full native wizard deferred) |
+| 20 | **Device Pairing** | `SETTINGS` → `Devices & Pairing` (Launcher shortcut: `Device Pairing`) | 8-char single-use code (`R8H3-V5N9` fixture), scope consent (`TV Monitoring`, `Watch Companion`), trusted devices | **Runtime verified** (`/api/mobile/v1/pairing` + `devices`) |
+| 21 | **Auth & 14 Interaction States** | `StarXAuthScreen` + `DESIGN_LAB` (`State Showcase` tab, dev-only) | Split-canvas 8-char alphanumeric OTP + PKCE S256 + 14-state interactive matrix | Auth **Runtime verified**; dev showcase `allowDesignLab = env != PROD` |

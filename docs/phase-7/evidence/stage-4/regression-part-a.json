@@ -1,0 +1,114 @@
+﻿[
+    {
+        "name":  "stage26-security-matrix",
+        "cmd":  "npx tsx tests/test-stage26-security-matrix.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  7.59,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\stage26-security-matrix.log"
+    },
+    {
+        "name":  "phase7-native-routes",
+        "cmd":  "npx tsx tests/test-phase7-native-routes.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  6.94,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\phase7-native-routes.log"
+    },
+    {
+        "name":  "mobile-notifications",
+        "cmd":  "npx tsx tests/test-mobile-notifications.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  14.11,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\mobile-notifications.log"
+    },
+    {
+        "name":  "autopilot-v1",
+        "cmd":  "npx tsx tests/test-autopilot-v1.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  7.35,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\autopilot-v1.log"
+    },
+    {
+        "name":  "workforce-v1",
+        "cmd":  "npx tsx tests/test-workforce-v1.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  7.15,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\workforce-v1.log"
+    },
+    {
+        "name":  "connect-v1",
+        "cmd":  "npx tsx tests/test-connect-v1.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  7.26,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\connect-v1.log"
+    },
+    {
+        "name":  "stage25-agentic-hardening",
+        "cmd":  "npx tsx tests/test-stage25-agentic-hardening.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  6.53,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\stage25-agentic-hardening.log"
+    },
+    {
+        "name":  "email-and-otp",
+        "cmd":  "npx tsx tests/test-email-and-otp.ts",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  6.75,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\email-and-otp.log"
+    },
+    {
+        "name":  "lint",
+        "cmd":  "npm run lint",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  52.14,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\lint.log"
+    },
+    {
+        "name":  "test-seo",
+        "cmd":  "npm run test:seo",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  10.06,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\test-seo.log"
+    },
+    {
+        "name":  "test-integrity",
+        "cmd":  "npm run test:integrity",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  45.54,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\test-integrity.log"
+    },
+    {
+        "name":  "test-security",
+        "cmd":  "npm run test:security",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  5.58,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\test-security.log"
+    },
+    {
+        "name":  "test-schema",
+        "cmd":  "npm run test:schema",
+        "exitCode":  0,
+        "status":  "PASS",
+        "seconds":  4.32,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\test-schema.log"
+    },
+    {
+        "name":  "scan-secrets",
+        "cmd":  "npm run scan:secrets",
+        "exitCode":  1,
+        "status":  "FAIL(1)",
+        "seconds":  9.22,
+        "log":  "docs\\phase-7\\evidence\\stage-4\\logs\\scan-secrets.log"
+    }
+]

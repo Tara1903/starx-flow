@@ -461,7 +461,7 @@ export function AgentsSection() {
   const handleAddMemory = async () => {
     if (!newKey.trim() || !newValue.trim()) return;
     await addMemory({
-      leadId: newLead || leads[0]?.id || "lead-general",
+      leadId: newLead || leads[0]?.id || null,
       key: newKey.trim(),
       value: newValue.trim(),
     });

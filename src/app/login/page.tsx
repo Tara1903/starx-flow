@@ -8,11 +8,13 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get('returnUrl') || '/dashboard';
   const mode = (searchParams.get('mode') as 'login' | 'signup') || 'login';
+  const method = searchParams.get('method') === 'otp' ? 'otp' : returnUrl.startsWith('/auth/native') ? 'otp' : undefined;
 
   return (
     <SignupModal
       isStandalone={true}
       defaultMode={mode}
+      defaultLoginMethod={method}
       returnUrl={returnUrl}
     />
   );

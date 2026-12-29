@@ -64,19 +64,22 @@ const ENTITY_GROUP_LABEL: Record<GlobalSearchEntityType, string> = {
 };
 
 const QUICK_NAV_ITEMS: CommandItem[] = [
-  { id: "overview", group: "Navigation", icon: Command, label: "Overview Command Center", subtitle: "Dashboard home & setup checklist", path: "/dashboard?section=overview" },
-  { id: "conversations", group: "Navigation", icon: MessageSquare, label: "Unified Inbox", subtitle: "Customer threads & AI replies", path: "/dashboard?section=conversations" },
-  { id: "crm", group: "Navigation", icon: Users, label: "CRM & Customers", subtitle: "Leads, pipeline, duplicates & stale filters", path: "/dashboard?section=crm" },
-  { id: "calendar", group: "Navigation", icon: Calendar, label: "Bookings Calendar", subtitle: "Scheduled appointments & slots", path: "/dashboard?section=calendar" },
-  { id: "knowledge", group: "Navigation", icon: BookOpen, label: "Knowledge Base", subtitle: "Docs, FAQs, website extraction & gaps", path: "/dashboard?section=knowledge" },
-  { id: "playground", group: "Navigation", icon: Brain, label: "AI Sandbox", subtitle: "Test industry intelligence, tone & languages", path: "/dashboard?section=playground" },
-  { id: "agents", group: "Navigation", icon: Bot, label: "AI Workforce & Fleet", subtitle: "Specialist roles, schedules & executions", path: "/dashboard?section=agents" },
-  { id: "workflows", group: "Navigation", icon: Layers, label: "Workflows & Automations", subtitle: "Industry templates & triggers", path: "/dashboard?section=workflows" },
-  { id: "analytics", group: "Navigation", icon: BarChart3, label: "Analytics", subtitle: "Conversion, AI latency & channel volume", path: "/dashboard?section=analytics" },
-  { id: "channels", group: "Navigation", icon: Wifi, label: "Channels & Health", subtitle: "Integrations & live health checks", path: "/dashboard?section=channels" },
-  { id: "tasks", group: "Navigation", icon: CheckSquare, label: "Tasks", subtitle: "Follow-ups & assignments", path: "/dashboard?section=tasks" },
+  { id: "overview", group: "Navigation", icon: Command, label: "Business OS", subtitle: "Unified operational overview & actionable intelligence", path: "/dashboard?section=overview" },
+  { id: "conversations", group: "Navigation", icon: MessageSquare, label: "Inbox", subtitle: "Customer threads & AI replies", path: "/dashboard?section=conversations" },
+  { id: "crm", group: "Navigation", icon: Users, label: "CRM", subtitle: "Leads, pipeline, duplicates & customer dossiers", path: "/dashboard?section=crm" },
+  { id: "calendar", group: "Navigation", icon: Calendar, label: "Calendar", subtitle: "Scheduled appointments & calendar sync", path: "/dashboard?section=calendar" },
   { id: "orders", group: "Navigation", icon: ShoppingBag, label: "Orders", subtitle: "Order fulfillment & payment status", path: "/dashboard?section=orders" },
-  { id: "settings", group: "Admin & Settings", icon: Settings, label: "Workspace Settings & Billing", subtitle: "Profile, integrations, passkeys & plans", path: "/dashboard?section=settings", adminOnly: true },
+  { id: "tasks", group: "Navigation", icon: CheckSquare, label: "Tasks", subtitle: "Follow-ups & assignments", path: "/dashboard?section=tasks" },
+  { id: "workforce", group: "Navigation", icon: Bot, label: "AI Workforce", subtitle: "Digital employees, teams, connected apps & runs", path: "/dashboard/workforce" },
+  { id: "autopilot", group: "Navigation", icon: Command, label: "Autopilot", subtitle: "Autonomous objectives, approvals & recovery", path: "/dashboard/autopilot" },
+  { id: "workflows", group: "Navigation", icon: Layers, label: "Automation", subtitle: "Workflows, triggers & templates", path: "/dashboard?section=workflows" },
+  { id: "knowledge", group: "Navigation", icon: BookOpen, label: "Knowledge", subtitle: "Docs, FAQs, website extraction & gaps", path: "/dashboard?section=knowledge" },
+  { id: "analytics", group: "Navigation", icon: BarChart3, label: "Analytics", subtitle: "Conversion, AI latency & channel volume", path: "/dashboard?section=analytics" },
+  { id: "playground", group: "Navigation", icon: Brain, label: "AI Sandbox", subtitle: "Test industry intelligence, tone & languages", path: "/dashboard?section=playground" },
+  { id: "connect", group: "Platform", icon: Wifi, label: "StarX Connect", subtitle: "External AI assistant OAuth grants & API keys", path: "/dashboard/connect" },
+  { id: "channels", group: "Platform", icon: Wifi, label: "Integrations", subtitle: "Channel connections & health checks", path: "/dashboard?section=channels" },
+  { id: "team", group: "Platform", icon: Users, label: "Team", subtitle: "Staff roles, invitations & permissions", path: "/dashboard?section=team", adminOnly: true },
+  { id: "settings", group: "Platform", icon: Settings, label: "Settings & Billing", subtitle: "Profile, security, passkeys & plans", path: "/dashboard?section=settings", adminOnly: true },
 ];
 
 export function CommandCenter() {
@@ -160,7 +163,7 @@ export function CommandCenter() {
   const handleAction = (path: string) => {
     closeCommandCenter();
 
-    if (pathname?.startsWith("/dashboard") && path.startsWith("/dashboard")) {
+    if (pathname === "/dashboard" && path.startsWith("/dashboard?")) {
       try {
         const url = new URL(path, window.location.origin);
         const section = (url.searchParams.get("section") || "overview") as DashboardSection;

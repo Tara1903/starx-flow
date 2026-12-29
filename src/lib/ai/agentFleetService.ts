@@ -227,12 +227,10 @@ export class AgentFleetService {
     if (!orgValid && !userValid) return [];
 
     let query = supabaseAdmin.from('agents').select('*').order('created_at', { ascending: true });
-    if (orgValid && userValid && orgValid !== userValid) {
-      query = query.or(`organization_id.eq.${orgValid},and(organization_id.is.null,user_id.eq.${userValid})`);
-    } else if (orgValid) {
+    if (orgValid && orgValid !== userValid) {
       query = query.eq('organization_id', orgValid);
     } else if (userValid) {
-      query = query.eq('user_id', userValid);
+      query = query.eq('user_id', userValid).is('organization_id', null);
     }
 
     const { data, error } = await query;

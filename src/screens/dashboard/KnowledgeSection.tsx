@@ -183,7 +183,24 @@ export function KnowledgeSection() {
     loadIndustryGuidance();
     loadGaps("open");
     loadConflicts();
+    const onWorkspaceChanged = () => {
+      setSearch("");
+      void fetchDocuments();
+      loadIndustryGuidance();
+      loadGaps("open");
+      loadConflicts();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [fetchDocuments]);
+
+  useEffect(() => {
+    const docId = new URLSearchParams(window.location.search).get("docId");
+    if (docId) {
+      const match = documents.find((d) => d.id === docId);
+      if (match?.title) setSearch(match.title);
+    }
+  }, [documents]);
 
   const handlePreviewWebsiteExtract = async (e: React.FormEvent) => {
     e.preventDefault();

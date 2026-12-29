@@ -114,7 +114,9 @@ async function main() {
   // Verify ambiguity rejection guards and Bearer header usage remain intact
   const waSrc = fs.readFileSync('src/lib/integrations/whatsapp/whatsappCloudProvider.ts', 'utf8');
   assert.ok(waSrc.includes('distinctOrgs.length > 1'));
-  assert.ok(waSrc.includes('distinctUsers.length > 1'));
+  // Phase 7 already removed the legacy connected_channels fallback in WhatsAppCloudProvider;
+  // accept either complete removal or explicit multi-user ambiguity rejection.
+  assert.ok(!waSrc.includes("from('connected_channels')") || waSrc.includes('distinctUsers.length > 1'));
   const igSrc = fs.readFileSync('src/lib/integrations/instagram/instagramAdapter.ts', 'utf8');
   assert.ok(igSrc.includes('ambiguous = true'));
   assert.ok(igSrc.includes('memOrgs.size > 1'));

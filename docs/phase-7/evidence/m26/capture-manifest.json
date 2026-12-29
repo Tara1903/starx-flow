@@ -1,0 +1,16 @@
+    {
+      "renderer": "ImageComposeScene (CPU software raster for visual verification — NOT GPU fps)",
+      "backend": "Skia SKSL Live Backdrop Refraction (cached shader)",
+      "liveRefractionShader": true,
+      "shots": [
+        {"file":"desktop-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":13539.14,"bytes":154426},
+{"file":"desktop-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":7218.11,"bytes":149133},
+{"file":"desktop-1920x1080-dark.png","width":1920,"height":1080,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":12224.90,"bytes":227900},
+{"file":"tablet-840x900-dark.png","width":840,"height":900,"theme":"DARK","destination":"INBOX","cpuRasterMs":4037.08,"bytes":108145},
+{"file":"phone-390x844-dark.png","width":390,"height":844,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":1805.27,"bytes":63737},
+{"file":"phone-390x844-light.png","width":390,"height":844,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":1705.60,"bytes":61278},
+{"file":"design-lab-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DESIGN_LAB","cpuRasterMs":13015.93,"bytes":248823},
+{"file":"design-lab-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DESIGN_LAB","cpuRasterMs":12054.71,"bytes":243751},
+{"file":"settings-devices-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"SETTINGS","cpuRasterMs":6258.28,"bytes":152496}
+      ]
+    }

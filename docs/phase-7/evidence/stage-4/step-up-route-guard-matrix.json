@@ -1,0 +1,14 @@
+{
+  "executedUtc": "2026-12-29T12:13:08.486Z",
+  "migrationsReplayed": 130,
+  "checksPassed": 15,
+  "reversePurposeStepUpRejectedByLoginRpc": true,
+  "crossPurposeLoginOtpRejected": true,
+  "crossApprovalOtpRejected": true,
+  "independentApproverBlocked403": true,
+  "happyPathOtpToReceiptToApproval200": true,
+  "otpReplayRejected": true,
+  "reapprovalBlocked409": true,
+  "otpRpcDenied42501": true,
+  "status": "PASS"
+}

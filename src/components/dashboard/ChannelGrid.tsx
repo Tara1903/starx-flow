@@ -157,6 +157,12 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
 
   useEffect(() => {
     void loadHealth(false);
+    const onWorkspaceChanged = () => {
+      setReport(null);
+      void loadHealth(false);
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [loadHealth]);
 
   const byKey = new Map((report?.integrations || []).map((i) => [i.key, i]));

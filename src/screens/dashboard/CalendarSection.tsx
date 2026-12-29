@@ -175,6 +175,12 @@ export function CalendarSection() {
   useEffect(() => {
     fetchAppointments();
     void loadExternalCalendarEvents(false);
+    const onWorkspaceChanged = () => {
+      void fetchAppointments();
+      void loadExternalCalendarEvents(false);
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [fetchAppointments, loadExternalCalendarEvents]);
 
   useEffect(() => {

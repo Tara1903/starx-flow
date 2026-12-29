@@ -79,7 +79,7 @@ class MobileApiContractsAndSyncTest {
             val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             val target = request.headers["x-organization-id"]
             when (request.url.encodedPath) {
-                "/auth/v1/token" -> respond("""{"access_token":"new-test","refresh_token":"new-refresh","expires_in":3600}""", headers = json)
+                "/api/auth/native/refresh" -> respond("""{"access_token":"new-test","refresh_token":"new-refresh","expires_in":3600}""", headers = json)
                 "/api/team/workspaces" -> {
                     membershipRequests++
                     assertEquals(null, target)
@@ -98,7 +98,7 @@ class MobileApiContractsAndSyncTest {
                 else -> error("Unexpected fixture path")
             }
         }
-        val api = StarXApiClient(store, baseUrl = "http://fixture.invalid", supabaseUrl = "http://fixture.invalid", engine = engine)
+        val api = StarXApiClient(store, baseUrl = "http://fixture.invalid", supabaseUrl = "http://fixture.invalid", supabaseAnonKey = "anon-fixture-key", engine = engine)
         val personal = initial.copy(user = initial.user.copy(organizationId = userId))
         val recovered = api.renewSession(personal)
         assertTrue(recovered is StarXResult.Success)
@@ -345,7 +345,7 @@ class MobileApiContractsAndSyncTest {
 
     @Test
     fun sqlDelightSchemaMigratesLegacyV1InstallsWithoutDuplicateColumns() {
-        assertEquals(2L, StarXMigratingSchema.version)
+        assertEquals(3L, StarXMigratingSchema.version)
 
         val legacyColumns = mutableMapOf(
             "CachedLead" to mutableListOf("id", "userId", "organizationId"),
@@ -401,13 +401,14 @@ class MobileApiContractsAndSyncTest {
             }
         }
 
-        StarXMigratingSchema.migrate(recordingDriver, 1L, 2L)
+        StarXMigratingSchema.migrate(recordingDriver, 1L, 3L)
 
         assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS CachedTask") })
         assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS PendingMutation") })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedAgent ADD COLUMN organizationId TEXT;" })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedWorkflow ADD COLUMN organizationId TEXT;" })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedDashboardMetrics ADD COLUMN organizationId TEXT;" })
+        assertTrue(executedSql.any { it.contains("CREATE TABLE CachedDashboardMetrics_v2") })
         assertFalse(executedSql.any { it == "ALTER TABLE CachedLead ADD COLUMN organizationId TEXT;" })
     }
 }

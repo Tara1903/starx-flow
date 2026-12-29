@@ -1,0 +1,77 @@
+{
+  "$schema": "https://starx-flow.design/schemas/liquid-v2-tokens.json",
+  "version": "2.0.0-design-gate",
+  "status": "awaiting-owner-approval",
+  "baselineCheckpoint": "f99e8568ecdf91be623ae3fcf911ef44626d0721",
+  "ownerPreferences": {
+    "material": "frosted",
+    "transparencyPreference": 1.0,
+    "apparentThickness": 0.57,
+    "refraction": 0.70,
+    "reflection": 0.35,
+    "curvature": "adaptive",
+    "placement": "selective",
+    "lighting": "living",
+    "motion": { "speed": 0.65, "elasticity": 0.25, "spatialDepth": 0.75, "liquidMorph": 0.85 }
+  },
+  "color": {
+    "dark": {
+      "canvas": "#090A0D",
+      "obsidian": "#101217",
+      "obsidianRaised": "#151820",
+      "obsidianHover": "#1C202A",
+      "hairline": "rgba(255,255,255,0.078)",
+      "inkPrimary": "#F2F4F8",
+      "inkSecondary": "#A6B0BF",
+      "inkMuted": "#8490A2",
+      "accent": "#4ADEA5",
+      "onAccent": "#04110B",
+      "success": "#4ADEA5",
+      "warning": "#F2C067",
+      "onWarning": "#1C1300",
+      "error": "#F87171",
+      "info": "#7CC4FA"
+    },
+    "light": {
+      "canvas": "#F2F3F6",
+      "porcelain": "#FFFFFF",
+      "porcelainRaised": "#F8F9FB",
+      "porcelainHover": "#ECEFF4",
+      "hairline": "rgba(17,24,39,0.085)",
+      "inkPrimary": "#11151C",
+      "inkSecondary": "#485261",
+      "inkMuted": "#5B6575",
+      "accent": "#067659",
+      "onAccent": "#FFFFFF",
+      "success": "#067659",
+      "warning": "#A16207",
+      "onWarning": "#FFFFFF",
+      "error": "#B91C1C",
+      "info": "#0369A1"
+    },
+    "oled": { "canvas": "#000000", "surface": "#090A0D", "raised": "#0F1116", "hairline": "rgba(255,255,255,0.11)" },
+    "accents": {
+      "emerald": { "dark": "#4ADEA5", "darkInk": "#04110B", "light": "#067659", "lightInk": "#FFFFFF" },
+      "ocean": { "dark": "#22D3EE", "darkInk": "#04161A", "light": "#0E7490", "lightInk": "#FFFFFF" },
+      "sky": { "dark": "#38BDF8", "darkInk": "#04141F", "light": "#0369A1", "lightInk": "#FFFFFF" },
+      "violet": { "dark": "#A78BFA", "darkInk": "#140B29", "light": "#6D28D9", "lightInk": "#FFFFFF" },
+      "titanium": { "dark": "#CBD5E1", "darkInk": "#090D14", "light": "#334155", "lightInk": "#FFFFFF" }
+    }
+  },
+  "typography": {
+    "families": { "display": "Space Grotesk", "ui": "Geist Sans", "mono": "Geist Mono" },
+    "scale": {
+      "heroDisplay": { "sizePx": 40, "lineHeight": 1.08, "weight": 500, "trackingEm": -0.028 },
+      "pageTitle": { "sizePx": 28, "lineHeight": 1.12, "weight": 500, "trackingEm": -0.022 },
+      "sectionTitle": { "sizePx": 15, "lineHeight": 1.25, "weight": 500, "trackingEm": -0.012 },
+      "kpiMonument": { "sizePx": 42, "lineHeight": 1.05, "weight": 500, "trackingEm": -0.028, "tnum": true },
+      "kpiInline": { "sizePx": 22, "lineHeight": 1.15, "weight": 500, "trackingEm": -0.02, "tnum": true },
+      "body": { "sizePx": 13.5, "lineHeight": 1.5, "weight": 400, "trackingEm": 0 },
+      "label": { "sizePx": 11.5, "lineHeight": 1.35, "weight": 500, "trackingEm": 0 },
+      "eyebrow": { "sizePx": 10, "lineHeight": 1.2, "weight": 500, "trackingEm": 0.08 },
+      "mono": { "sizePx": 11.5, "lineHeight": 1.4, "weight": 400, "trackingEm": 0 }
+    }
+  },
+  "radii": { "xs": 6, "sm": 10, "md": 14, "lg": 18, "xl": 22, "glass": 26, "pill": 999 },
+  "breakpoints": { "ultraCompact": [0, 359], "compact": [360, 599], "medium": [600, 839], "expanded": [840, 1199], "large": [1200, 1599], "immersive": [1600, 9999] }
+}

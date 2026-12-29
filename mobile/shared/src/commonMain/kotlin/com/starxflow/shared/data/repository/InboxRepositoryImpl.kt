@@ -214,7 +214,13 @@ class InboxRepositoryImpl(
         val result = apiClient.updateConversation(conversationId, controlMode = controlMode, handoffReason = handoffReason)
         if (result is StarXResult.Success && result.data) {
             val saved = sessions.inScope(scope) {
-                database.starXDatabaseQueries.updateConversationMode(controlMode, handoffReason, conversationId)
+                database.starXDatabaseQueries.updateConversationMode(
+                    controlMode = controlMode,
+                    handoffReason = handoffReason,
+                    id = conversationId,
+                    userId = scope.userId,
+                    organizationId = scope.organizationId
+                )
             }
             if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
         } else if (result is StarXResult.Error && offlineSyncManager?.isRetryableError(result) == true) {

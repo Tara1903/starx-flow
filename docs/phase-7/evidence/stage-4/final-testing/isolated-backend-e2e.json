@@ -1,0 +1,49 @@
+{
+  "executedUtc": "2026-12-29T12:29:01.457Z",
+  "classification": "real_local_backend_pg17_synthetic_2org",
+  "postgresVersion": "17.12",
+  "migrationsReplayed": 130,
+  "productionDbTouched": false,
+  "totalPassed": 6,
+  "results": [
+    {
+      "id": "FT-01",
+      "check": "Two-org CRM isolation",
+      "status": "PASS",
+      "orgACount": 1,
+      "orgBCount": 1
+    },
+    {
+      "id": "FT-02",
+      "check": "Task creation fails closed with bound APPROVAL_REQUIRED (0 unapproved DB writes)",
+      "status": "PASS",
+      "approvalId": "fcc198e9-3631-4378-9f02-3bc47f76ac9a",
+      "orgBTasks": 0
+    },
+    {
+      "id": "FT-03",
+      "check": "Class D prohibited + prompt injection blocked",
+      "status": "PASS",
+      "errorCode": "PROHIBITED_CLASS_D"
+    },
+    {
+      "id": "FT-04",
+      "check": "Tenant-scoped emergency pause",
+      "status": "PASS",
+      "orgACode": "EMERGENCY_PAUSED",
+      "orgBCode": "APPROVAL_REQUIRED"
+    },
+    {
+      "id": "FT-05",
+      "check": "Device revocation ledger state",
+      "status": "PASS"
+    },
+    {
+      "id": "FT-06",
+      "check": "BUG-S4-03 bounded K=64 batch cosine (80x64)",
+      "status": "PASS",
+      "backend": "rust_napi_binary_f32",
+      "topIndex": 42
+    }
+  ]
+}

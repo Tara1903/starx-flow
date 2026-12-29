@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PlanFeatureFlags, PlanLimits, PlanTier, PlatformChannel } from "@/lib/plans";
+import { useOptionalWorkspaceContext } from "@/components/workspace/WorkspaceContextProvider";
 
 export interface EntitlementSnapshot {
   entitlements: {
@@ -80,10 +81,15 @@ export function broadcastEntitlementsRefresh() {
 }
 
 export function useEntitlements() {
+  const workspaceCtx = useOptionalWorkspaceContext();
   const [snapshot, setSnapshot] = useState<EntitlementSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    if (workspaceCtx) {
+      await workspaceCtx.refreshEntitlements();
+      return;
+    }
     try {
       const res = await fetch("/api/entitlements", { credentials: "include" });
       if (res.ok) {
@@ -95,16 +101,25 @@ export function useEntitlements() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [workspaceCtx]);
 
   useEffect(() => {
+    if (workspaceCtx) return;
     refresh();
     const handler = () => {
       refresh();
     };
     window.addEventListener(REFRESH_EVENT, handler);
     return () => window.removeEventListener(REFRESH_EVENT, handler);
-  }, [refresh]);
+  }, [refresh, workspaceCtx]);
+
+  if (workspaceCtx) {
+    return {
+      snapshot: workspaceCtx.entitlements,
+      loading: workspaceCtx.loading,
+      refresh: workspaceCtx.refreshEntitlements,
+    };
+  }
 
   return { snapshot, loading, refresh };
 }

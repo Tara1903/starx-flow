@@ -1,0 +1,39 @@
+{
+  "label": "v5-ctrl-run1",
+  "platform": "Windows JVM Compose Desktop (live AWT/Skiko hardware window)",
+  "osName": "Windows 11",
+  "javaVersion": "17.0.20",
+  "skikoPropertyRenderApi": "auto",
+  "actualSkiaLayerRenderApi": "DIRECT3D",
+  "backend": "Skia SKSL Live Backdrop Refraction (V5 Analytical SDF)",
+  "viewport": "1440x900",
+  "coldStartupToFirstFramesMs": 5186.66,
+  "backdropBuildMs": 5056.56,
+  "backdropRebuildsDuringStress": 1,
+  "dashboard": {
+    "samples": 116,
+    "avgMs": 54.49,
+    "p50Ms": 26.56,
+    "p95Ms": 148.49,
+    "p99Ms": 247.49,
+    "droppedOver20ms": 74,
+    "over16_67ms": 102,
+    "jankPct": 63.79,
+    "estimatedFps": 18,
+    "totalShellCompositions": 1
+  },
+  "designLabStress": {
+    "samples": 116,
+    "avgMs": 69.27,
+    "p50Ms": 27.35,
+    "p95Ms": 425.81,
+    "p99Ms": 612.39,
+    "droppedOver20ms": 101,
+    "over16_67ms": 114,
+    "jankPct": 87.07,
+    "estimatedFps": 14,
+    "shellRecompositionsDuringPointerSweep": 0
+  },
+  "jvmHeapUsedMb": 24.12,
+  "osProcessRssMb": 256.01
+}

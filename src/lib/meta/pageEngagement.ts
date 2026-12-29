@@ -158,10 +158,12 @@ export async function saveMessengerPageConnection(params: {
       throw new Error('Failed to store encrypted Facebook Messenger credentials');
     }
 
-    await supabaseAdmin.from('connected_channels').upsert(
-      {
-        user_id: userId,
-        channel_key: 'Messenger',
+    if (organizationId === INTERNAL_PLATFORM_ORG_ID) {
+      await supabaseAdmin.from('connected_channels').upsert(
+        {
+          user_id: userId,
+          organization_id: organizationId,
+          channel_key: 'Messenger',
         is_connected: true,
         credentials: {
           pageId,
@@ -174,6 +176,7 @@ export async function saveMessengerPageConnection(params: {
       },
       { onConflict: 'user_id, channel_key' }
     );
+    }
   }
 
   const pageSub = await subscribeMetaPageToApp({

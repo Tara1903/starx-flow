@@ -68,7 +68,7 @@ export function ChannelDistribution() {
                   onClick={() => toggleChannel(channel)}
                   aria-pressed={!isHidden}
                   className={cn(
-                    "px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer",
+                    "inline-flex items-center min-h-[24px] px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer",
                     isHidden
                       ? "opacity-45 border-divider bg-surface text-ink-muted"
                       : "border-divider/12 bg-raised text-ink-secondary hover:text-ink"

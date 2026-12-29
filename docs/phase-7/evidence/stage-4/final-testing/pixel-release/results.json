@@ -1,0 +1,12 @@
+﻿{
+    "executedUtc":  "2026-12-29T12:53:17.9351482Z",
+    "avd":  "Pixel_10_Pro_XL",
+    "wmSize":  "Physical size: 1344x2992",
+    "classification":  "release_signed_universal_apk_unauthenticated_runtime",
+    "installResult":  "Performing Incremental Install Performing Streamed Install Success",
+    "amStart":  "Starting: Intent { cmp=com.starxflow.mobile/.MainActivity } | Status: ok | LaunchState: COLD | Activity: com.starxflow.mobile/.MainActivity | TotalTime: 1984 | WaitTime: 2208 | Complete",
+    "pidAlive":  true,
+    "fatalOrAnrCount":  0,
+    "meminfoSummary":  "           TOTAL PSS:    30434            TOTAL RSS:   163448      TOTAL SWAP (KB):        0",
+    "gfxinfoSummary":  "Total frames rendered: 15 | Janky frames: 11 (73.33%) | 50th percentile: 150ms | 90th percentile: 600ms | 95th percentile: 800ms | 99th percentile: 800ms"
+}

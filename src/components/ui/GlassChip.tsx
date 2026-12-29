@@ -16,21 +16,21 @@ export const GlassChip = forwardRef<HTMLSpanElement, GlassChipProps>(({
   ...props
 }, ref) => {
   const tones = {
-    default: selected 
-      ? "bg-white/10 border-white/20 text-white shadow-[0_0_15px_rgba(255,255,255,0.1)]" 
-      : "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10",
+    default: selected
+      ? "bg-raised border-control-border text-ink shadow-[var(--sx-surface-shadow)]"
+      : "bg-surface/80 border-divider text-ink-secondary hover:bg-raised hover:text-ink",
     emerald: selected
-      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-      : "bg-emerald-500/5 border-emerald-500/10 text-emerald-500/70 hover:bg-emerald-500/10",
+      ? "bg-selected-surface border-action/40 text-selected"
+      : "bg-selected-surface/45 border-action/20 text-selected/85 hover:bg-selected-surface",
     blue: selected
-      ? "bg-blue-500/10 border-blue-500/30 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]"
-      : "bg-blue-500/5 border-blue-500/10 text-blue-500/70 hover:bg-blue-500/10",
+      ? "bg-state-info/15 border-state-info/40 text-state-info-ink"
+      : "bg-state-info/8 border-state-info/20 text-state-info-ink/85 hover:bg-state-info/15",
     red: selected
-      ? "bg-red-500/10 border-red-500/30 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
-      : "bg-red-500/5 border-red-500/10 text-red-500/70 hover:bg-red-500/10",
+      ? "bg-state-error/15 border-state-error/40 text-state-error-ink"
+      : "bg-state-error/8 border-state-error/20 text-state-error-ink/85 hover:bg-state-error/15",
     amber: selected
-      ? "bg-amber-500/10 border-amber-500/30 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
-      : "bg-amber-500/5 border-amber-500/10 text-amber-500/70 hover:bg-amber-500/10",
+      ? "bg-state-warning/15 border-state-warning/40 text-state-warning-ink"
+      : "bg-state-warning/8 border-state-warning/20 text-state-warning-ink/85 hover:bg-state-warning/15",
   };
 
   return (

@@ -152,7 +152,12 @@ class TasksRepositoryImpl(
             is StarXResult.Success -> {
                 val updated = res.data.toDomain()
                 sessions.inScope(scope) {
-                    database.starXDatabaseQueries.updateTaskStatus(updated.status, updated.id)
+                    database.starXDatabaseQueries.updateTaskStatus(
+                        status = updated.status,
+                        id = updated.id,
+                        userId = scope.userId,
+                        organizationId = scope.organizationId
+                    )
                 }
                 StarXResult.Success(updated)
             }
@@ -177,7 +182,11 @@ class TasksRepositoryImpl(
         return when (val res = apiClient.deleteTask(taskId)) {
             is StarXResult.Success -> {
                 sessions.inScope(scope) {
-                    database.starXDatabaseQueries.deleteTaskById(taskId)
+                    database.starXDatabaseQueries.deleteTaskById(
+                        id = taskId,
+                        userId = scope.userId,
+                        organizationId = scope.organizationId
+                    )
                 }
                 StarXResult.Success(true)
             }

@@ -1,0 +1,11 @@
+# Scheduler
+
+The sole active pg_cron job calls the worker each minute. The gate checks jobs, expired leases, outbox, CMS, catalogs, AI reservations, SXIE actions, sweeps, Autopilot and maintenance. Idle exits precede vault lookup, advisory lock, dispatch and receipt creation. The primary heartbeat is debounced. The HTTP route validates the signed invocation, claims a receipt and completes it under the matching invocation ID. The daily Vercel fallback and five-minute GitHub fallback check health before work. Keep cadence and recovery intact.
+
+The local phase51 tests cover idle exits, stale work, overlap and retention. TCP tests cover concurrent leases, lost acknowledgement, approval and uncertain outcomes. Fifty rapid calls per profile measured gate work only. They exclude elapsed heartbeat intervals, worker transport and cron history. The first profile includes cold-start WAL. No production gate change is justified. Future work should separate due queues from periodic scans and measure scan costs before introducing any extra queue state.
+
+## Phase 5.2.1 verification
+
+The recovered UTC interval contains 1,825 succeeded cron records and 124 completed primary receipts with 124 distinct non-null pg_net IDs. No fallback receipts appeared. Queue inserts increased by 124. The calculation (1,825 − 124) / 1,825 gives 93.2055% fewer recorded dispatches against the one-post-per-tick model. The 1,701 remaining ticks include possible gate or overlap exits. Completed receipts demonstrate application completion records. Independent transport logs and per-job success remain unavailable.
+
+The local PG17 fixture simulated 60 idle calls with heartbeat ages of one and ten minutes. Ten internal SQL statements ran per call, plus the outer invocation. The run generated zero HTTP spy calls, zero receipts and zero temporary blocks. It recorded 801 shared hits and 1,764 WAL bytes including 588 cold-start bytes, 1,012 on six heartbeat ticks and 164 on another tick. Fixture timestamp updates, transaction commits, cron bookkeeping and network work were excluded. Rapid calls cannot establish actual minute-spaced costs. Keep the due-work and heartbeat checks. See evidence/phase521-scheduler.json.

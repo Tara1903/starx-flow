@@ -2165,20 +2165,20 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
             </p>
             <div className="space-y-2 text-xs pt-1">
               <div className="flex items-center justify-between border-b border-divider pb-1.5">
-                <span className="text-ink-muted">Region</span>
-                <span className="font-mono text-[11px] text-ink">eu-central-1</span>
+                <span className="text-ink-muted">Primary region</span>
+                <span className="font-mono text-[11px] text-ink">ap-northeast-1 (Tokyo)</span>
               </div>
               <div className="flex items-center justify-between border-b border-divider pb-1.5">
                 <span className="text-ink-muted">Subscription billing</span>
                 <span className="font-mono text-[11px] text-ink">USD ($)</span>
               </div>
               <div className="flex items-center justify-between border-b border-divider pb-1.5">
-                <span className="text-ink-muted">Booking checkout currency</span>
-                <span className="font-mono text-[11px] text-selected">EUR (€)</span>
+                <span className="text-ink-muted">Workspace currency</span>
+                <span className="font-mono text-[11px] text-selected">USD ($) default</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-ink-muted">Timezone</span>
-                <span className="font-mono text-[11px] text-ink">Europe/Berlin</span>
+                <span className="font-mono text-[11px] text-ink">UTC (configurable)</span>
               </div>
             </div>
           </div>
@@ -2189,7 +2189,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               <h3 className={CONSOLE_SECTION_TITLE}>Tenant isolation</h3>
             </div>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all 14 database tables.
+              Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all workspace database tables.
             </p>
             <span className={CONSOLE_BADGE_LIVE}>RLS enforced</span>
           </div>

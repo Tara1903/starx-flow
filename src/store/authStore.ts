@@ -5,6 +5,17 @@ import { formatPasskeyError, isPasskeySupported, type RegisteredPasskey } from '
 import { useAgentStore } from './agentStore';
 import { useVoiceStore } from './voiceStore';
 import { useBusinessStore } from './businessStore';
+import { crmFetch } from '../lib/crm/crmApi';
+import { VOICE_AI_SIMULATION_ENABLED } from '../lib/featureFlags';
+
+let executionLogsChannel: ReturnType<typeof supabase.channel> | null = null;
+let executionLogsUserId: string | null = null;
+let executionLogsOrgId: string | null = null;
+let executionLogsSubGen = 0;
+let workflowsFetchGen = 0;
+let channelsFetchGen = 0;
+let logsFetchGen = 0;
+let chartFetchGen = 0;
 
 /* ──────────────────────────────────────────────
    TYPES
@@ -179,19 +190,20 @@ interface AuthState {
   completePasswordReset: (newPassword: string) => Promise<{ error: string | null }>;
 
   // Workflows
-  fetchWorkflows: () => Promise<void>;
+  fetchWorkflows: (organizationId?: string) => Promise<void>;
   toggleWorkflow: (id: string) => Promise<void>;
   updateWorkflowPrompt: (id: string, prompt: string, tone: Workflow['aiTone']) => Promise<void>;
   addWorkflow: (workflow: Omit<Workflow, 'id' | 'executionsCount' | 'successRate' | 'savedHours'>) => Promise<void>;
   updateWorkflow: (id: string, updates: Partial<Workflow>, expectedVersion?: number) => Promise<void>;
 
   // Channels
-  fetchChannels: () => Promise<void>;
+  fetchChannels: (organizationId?: string) => Promise<void>;
   updateChannelConnection: (channelKey: string, isConnected: boolean, credentials?: Record<string, string>) => Promise<{ error: string | null }>;
 
   // Logs
-  fetchLogs: () => Promise<void>;
-  fetchChartData: () => Promise<void>;
+  fetchLogs: (organizationId: string) => Promise<void>;
+  unsubscribeLogsChannel: () => void;
+  fetchChartData: (organizationId: string) => Promise<void>;
   addLog: (type: SimulationLog['type'], channel: string, message: string) => void;
   clearLogs: () => void;
 
@@ -394,80 +406,130 @@ function readOAuthParamsFromWindow(): { hasCallbackToken: boolean; oauthError: s
   };
 }
 
+let lastHydratedUserId: string | null = null;
+let hydratingUserId: string | null = null;
+let hydratingPromise: Promise<boolean> | null = null;
+
 async function applyAuthenticatedSession(session: { user?: any } | null, generation: number): Promise<boolean> {
   if (!session?.user) return false;
-  syncAccessTokenCookie().catch(() => {});
-
-  let profile: any = null;
-  for (let i = 0; i < 3; i++) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single();
-
-    if (data) {
-      profile = data;
-      break;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 400));
+  const targetId = String(session.user.id);
+  if (
+    lastHydratedUserId === targetId &&
+    useAuthStore.getState().isLoggedIn &&
+    useAuthStore.getState().user?.id === targetId
+  ) {
+    return true;
+  }
+  if (hydratingUserId === targetId && hydratingPromise) {
+    return hydratingPromise;
   }
 
-  if (generation !== sessionGeneration) return false;
+  hydratingUserId = targetId;
+  const run = (async (): Promise<boolean> => {
+    syncAccessTokenCookie().catch(() => {});
 
-  if (profile) {
-    const onboardingComplete = !!profile.onboarding_complete;
+    let profile: any = null;
+    for (let i = 0; i < 3; i++) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', targetId)
+        .single();
+
+      if (data) {
+        profile = data;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
+    if (generation !== sessionGeneration) return false;
+
+    if (profile) {
+      const onboardingComplete = !!profile.onboarding_complete;
+      useAuthStore.setState({
+        isLoggedIn: true,
+        isLoading: false,
+        oauthError: null,
+        user: {
+          id: profile.id,
+          name: profile.owner_name,
+          email: profile.email || session.user.email || '',
+          businessName: profile.business_name,
+          businessType: profile.business_type,
+          role: profile.role,
+          onboardingComplete,
+        },
+      });
+
+      lastHydratedUserId = profile.id;
+      const state = useAuthStore.getState();
+
+
+
+
+      useAgentStore.getState().fetchAgents().catch(console.error);
+      useAgentStore.getState().fetchMemories().catch(console.error);
+      if (VOICE_AI_SIMULATION_ENABLED) {
+        useVoiceStore.getState().fetchCalls().catch(console.error);
+      }
+      useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
+      useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
+      return true;
+    }
+
+    const metaName =
+      session.user.user_metadata?.full_name ||
+      session.user.user_metadata?.name ||
+      session.user.user_metadata?.owner_name ||
+      'User';
     useAuthStore.setState({
       isLoggedIn: true,
       isLoading: false,
       oauthError: null,
       user: {
-        id: profile.id,
-        name: profile.owner_name,
-        email: profile.email || session.user.email || '',
-        businessName: profile.business_name,
-        businessType: profile.business_type,
-        role: profile.role,
-        onboardingComplete,
+        id: targetId,
+        name: String(metaName),
+        email: session.user.email || '',
+        businessName: 'My Business',
+        businessType: 'Other',
+        role: 'owner',
+        onboardingComplete: false,
       },
     });
-
-    const state = useAuthStore.getState();
-    state.fetchWorkflows().catch(console.error);
-    state.fetchChannels().catch(console.error);
-    state.fetchLogs().catch(console.error);
-    state.fetchChartData().catch(console.error);
-    useAgentStore.getState().fetchAgents().catch(console.error);
-    useAgentStore.getState().fetchMemories().catch(console.error);
-    useVoiceStore.getState().fetchCalls().catch(console.error);
-    useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
-    useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
     return true;
-  }
+  })();
 
-  const metaName =
-    session.user.user_metadata?.full_name ||
-    session.user.user_metadata?.name ||
-    session.user.user_metadata?.owner_name ||
-    'User';
-  useAuthStore.setState({
-    isLoggedIn: true,
-    isLoading: false,
-    oauthError: null,
-    user: {
-      id: session.user.id,
-      name: String(metaName),
-      email: session.user.email || '',
-      businessName: 'My Business',
-      businessType: 'Other',
-      role: 'owner',
-      onboardingComplete: false,
-    },
-  });
-  return true;
+  hydratingPromise = run;
+  try {
+    return await run;
+  } finally {
+    if (hydratingPromise === run) {
+      hydratingPromise = null;
+      hydratingUserId = null;
+    }
+  }
 }
 function clearSignedOutSession() {
   sessionGeneration++;
+  executionLogsSubGen++;
+  workflowsFetchGen++;
+  channelsFetchGen++;
+  logsFetchGen++;
+  chartFetchGen++;
+  lastHydratedUserId = null;
+  hydratingUserId = null;
+  hydratingPromise = null;
+  if (executionLogsChannel) {
+    try {
+      void supabase.removeChannel(executionLogsChannel);
+    } catch {
+      // ignore teardown errors
+    }
+    executionLogsChannel = null;
+    executionLogsUserId = null;
+    executionLogsOrgId = null;
+  }
   // Clear potentially cached onboarding state to avoid cross-account contamination
   try {
     clearAccessTokenCookie();
@@ -492,6 +554,7 @@ function clearSignedOutSession() {
     workflows: [],
     connectedChannels: [],
     logs: [],
+    chartData: [],
     selectedWorkflowId: null,
   });
   import('./adminStore').then(({ useAdminStore }) => useAdminStore.getState().logoutAdmin());
@@ -649,13 +712,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
 
         // Trigger background data sync
-        get().fetchWorkflows().catch(console.error);
-        get().fetchChannels().catch(console.error);
-        get().fetchLogs().catch(console.error);
-        get().fetchChartData().catch(console.error);
+
+
+
+
         useAgentStore.getState().fetchAgents().catch(console.error);
         useAgentStore.getState().fetchMemories().catch(console.error);
-        useVoiceStore.getState().fetchCalls().catch(console.error);
+        if (VOICE_AI_SIMULATION_ENABLED) {
+          useVoiceStore.getState().fetchCalls().catch(console.error);
+        }
         useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
         useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
       }
@@ -886,10 +951,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
 
         // Fetch background data without blocking UI
-        get().fetchWorkflows().catch(console.error);
-        get().fetchChannels().catch(console.error);
-        get().fetchLogs().catch(console.error);
-        get().fetchChartData().catch(console.error);
+
+
+
+
       }
 
       return { error: null };
@@ -1021,6 +1086,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /* ─── LOGOUT ─── */
   logout: async () => {
+    lastHydratedUserId = null;
+  hydratingUserId = null;
+  hydratingPromise = null;
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }
@@ -1065,73 +1133,54 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH WORKFLOWS ─── */
-  fetchWorkflows: async () => {
+  fetchWorkflows: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
 
     try {
-      const { data, error } = await supabase
-        .from('workflows')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        console.error('[StarX] Fetch workflows error:', error);
+      const myGen = ++workflowsFetchGen;
+      const res = await crmFetch<{ success: boolean; workflows?: Workflow[] }>('/api/workflows', {
+        cache: 'no-store',
+        headers: organizationId ? { 'x-organization-id': organizationId } : {},
+      });
+      if (myGen !== workflowsFetchGen || get().user?.id !== user.id) return;
+      if (!res.ok || !Array.isArray(res.data?.workflows)) {
+        if (res.error) console.error('[StarX] Fetch workflows error:', res.error);
+        set({ workflows: [], selectedWorkflowId: null });
         return;
       }
-
-      if (data) {
-        if (get().user?.id !== user.id) return;
-        const workflows = data.map(dbRowToWorkflow);
-        const currentSelectedId = get().selectedWorkflowId;
-        const preservedSelectedId =
-          currentSelectedId && workflows.some((w) => w.id === currentSelectedId)
-            ? currentSelectedId
-            : workflows.length > 0
-              ? workflows[0].id
-              : null;
-        set({
-          workflows,
-          selectedWorkflowId: preservedSelectedId,
-          logs: [
-            {
-              id: `log-loaded-${Date.now()}`,
-              timestamp: new Date().toLocaleTimeString(),
-              type: 'system',
-              channel: 'System',
-              message: `Loaded ${workflows.length} workflow nodes. ${workflows.filter(w => w.isActive).length} active.`,
-            },
-          ],
-        });
-      }
+      const workflows = res.data.workflows;
+      const currentSelectedId = get().selectedWorkflowId;
+      const preservedSelectedId =
+        currentSelectedId && workflows.some((w) => w.id === currentSelectedId)
+          ? currentSelectedId
+          : workflows.length > 0
+            ? workflows[0].id
+            : null;
+      set({
+        workflows,
+        selectedWorkflowId: preservedSelectedId,
+      });
     } catch (e) {
       console.error('[StarX] Fetch workflows exception:', e);
     }
   },
 
   /* ─── FETCH CHANNELS ─── */
-  fetchChannels: async () => {
+  fetchChannels: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('connected_channels')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('[StarX] Fetch channels error:', error);
-        return;
-      }
-
-      if (data) {
-        set({ connectedChannels: data.map(dbRowToChannel) });
-      }
-    } catch (e) {
-      console.error('[StarX] Fetch channels exception:', e);
+    const myGen = ++channelsFetchGen;
+    const result = await crmFetch<{ organizationId: string; channels: Record<string, unknown>[] }>(
+      '/api/integrations/channels/connect',
+      { cache: 'no-store', headers: organizationId ? { 'x-organization-id': organizationId } : {} }
+    );
+    if (myGen !== channelsFetchGen || get().user?.id !== user.id) return;
+    if (!result.ok || !result.data || (organizationId && result.data.organizationId !== organizationId)) {
+      set({ connectedChannels: [] });
+      return;
     }
+    set({ connectedChannels: result.data.channels.map(dbRowToChannel) });
   },
 
   /* ─── UPDATE CHANNEL CONNECTION ─── */
@@ -1140,57 +1189,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!user || !isSupabaseConfigured) return { error: 'Not authenticated' };
 
     try {
-      const updateData: any = { 
-        is_connected: isConnected,
-        last_synced: new Date().toISOString()
-      };
-      
-      if (credentials) {
-        updateData.credentials = credentials;
+      const allowed = ['WhatsApp', 'SMS', 'Reviews', 'Web', 'Instagram'];
+      if (!allowed.includes(channelKey)) {
+        return { error: 'Unsupported channel key.' };
       }
 
-      // Upsert the channel record (Supabase UNIQUE constraint on user_id + channel_key handles the conflict)
-      const { data, error } = await supabase
-        .from('connected_channels')
-        .upsert(
-          {
-            user_id: user.id,
-            channel_key: channelKey,
-            ...updateData
-          },
-          { onConflict: 'user_id, channel_key' }
-        )
-        .select()
-        .single();
+      const res = await crmFetch<{ success?: boolean; metadata?: Record<string, string> }>(
+        '/api/integrations/channels/connect',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            channelKey,
+            credentials: isConnected ? credentials || {} : {},
+            disconnect: !isConnected,
+          }),
+        }
+      );
 
-      if (error) {
-        console.error('[StarX] Update channel error:', error);
-        return { error: error.message };
+      if (!res.ok) {
+        return { error: res.error || 'Failed to update integration connection.' };
       }
 
-      if (data) {
-        // Optimistically update local state
-        const updatedChannel = dbRowToChannel(data);
-        set((state) => {
-          const exists = state.connectedChannels.find(c => c.channelKey === channelKey);
-          if (exists) {
-            return {
-              connectedChannels: state.connectedChannels.map(c => 
-                c.channelKey === channelKey ? updatedChannel : c
-              )
-            };
-          } else {
-            return {
-              connectedChannels: [...state.connectedChannels, updatedChannel]
-            };
-          }
-        });
-        
-        get().addLog('system', channelKey, isConnected ? `Integration connected successfully.` : `Integration disconnected.`);
-      }
-
+      await get().fetchChannels();
+      get().addLog(
+        'system',
+        channelKey,
+        isConnected ? 'Integration connected successfully.' : 'Integration disconnected.'
+      );
       return { error: null };
-    } catch (e) {
+    } catch {
       return { error: 'Network error. Please try again.' };
     }
   },
@@ -1251,21 +1278,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   addWorkflow: async (newWf) => {
     const user = get().user;
     if (!user) throw new Error('Sign in to save a workflow.');
-    const { data, error } = await supabase.from('workflows').insert({
-      user_id: user.id,
-      name: newWf.name.trim(),
-      description: newWf.description,
-      trigger: newWf.trigger,
-      action: newWf.action,
-      is_active: newWf.isActive,
-      channel: newWf.channel,
-      ai_tone: newWf.aiTone,
-      custom_prompt: newWf.customPrompt,
-      config: newWf.config || {},
-    }).select().single();
-    if (error || !data) throw new Error('Could not save this workflow. Please try again.');
+    const res = await crmFetch<{ success: boolean; workflow?: Record<string, any> }>('/api/workflows', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: newWf.name.trim(),
+        description: newWf.description,
+        trigger: newWf.trigger,
+        action: newWf.action,
+        isActive: newWf.isActive,
+        channel: newWf.channel,
+        aiTone: newWf.aiTone,
+        customPrompt: newWf.customPrompt,
+        config: newWf.config || {},
+      }),
+    });
+    if (!res.ok || !res.data?.workflow) {
+      throw new Error(res.error || 'Could not save this workflow. Please try again.');
+    }
     if (get().user?.id !== user.id) return;
-    const saved = dbRowToWorkflow(data);
+    const wf = res.data.workflow;
+    const saved: Workflow = {
+      id: String(wf.id),
+      editVersion: Number(wf.editVersion || 0),
+      name: String(wf.name),
+      description: String(wf.description || ''),
+      trigger: String(wf.trigger || ''),
+      action: String(wf.action || ''),
+      isActive: wf.isActive === true,
+      channel: wf.channel as Workflow['channel'],
+      aiTone: wf.aiTone as Workflow['aiTone'],
+      customPrompt: String(wf.customPrompt || ''),
+      executionsCount: Number(wf.executionsCount || 0),
+      successRate: Number(wf.successRate ?? 100),
+      savedHours: Number(wf.savedHours || 0),
+      config: wf.config || {},
+    };
     set((state) => ({ workflows: [...state.workflows.filter(w => w.id !== saved.id), saved] }));
     get().addLog('system', saved.channel, `Deployed new workflow: "${saved.name}"`);
   },
@@ -1276,49 +1323,102 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const user = get().user;
     if (!user || !workflow) throw new Error('This workflow is unavailable. Reopen the workflow list.');
 
-    // Map TS camelCase properties to DB snake_case columns
-    const dbUpdates: Record<string, any> = {};
-    if (updates.name !== undefined) dbUpdates.name = updates.name;
-    if (updates.description !== undefined) dbUpdates.description = updates.description;
-    if (updates.trigger !== undefined) dbUpdates.trigger = updates.trigger;
-    if (updates.action !== undefined) dbUpdates.action = updates.action;
-    if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-    if (updates.channel !== undefined) dbUpdates.channel = updates.channel;
-    if (updates.aiTone !== undefined) dbUpdates.ai_tone = updates.aiTone;
-    if (updates.customPrompt !== undefined) dbUpdates.custom_prompt = updates.customPrompt;
-    if (updates.config !== undefined) dbUpdates.config = updates.config;
+    const payload: Record<string, any> = {
+      expectedVersion: expectedVersion ?? workflow.editVersion ?? 0,
+    };
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.trigger !== undefined) payload.trigger = updates.trigger;
+    if (updates.action !== undefined) payload.action = updates.action;
+    if (updates.isActive !== undefined) payload.isActive = updates.isActive;
+    if (updates.channel !== undefined) payload.channel = updates.channel;
+    if (updates.aiTone !== undefined) payload.aiTone = updates.aiTone;
+    if (updates.customPrompt !== undefined) payload.customPrompt = updates.customPrompt;
+    if (updates.config !== undefined) payload.config = updates.config;
 
-    const { data, error } = await supabase.from('workflows')
-      .update(dbUpdates).eq('id', id).eq('user_id', user.id)
-      .eq('edit_version', expectedVersion ?? workflow.editVersion ?? 0).select().maybeSingle();
-    if (!error && !data) throw new Error('This workflow changed in another tab or was removed. Copy your edits, then reload to review the latest version.');
-    if (error || !data) throw new Error('Could not save this workflow. Please try again.');
+    const res = await crmFetch<{ success: boolean; workflow?: Record<string, any> }>(`/api/workflows/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok || !res.data?.workflow) {
+      throw new Error(
+        res.status === 409
+          ? 'This workflow changed in another tab or was removed. Copy your edits, then reload to review the latest version.'
+          : res.error || 'Could not save this workflow. Please try again.'
+      );
+    }
     if (get().user?.id !== user.id) return;
-    const saved = dbRowToWorkflow(data);
+    const wf = res.data.workflow;
+    const saved: Workflow = {
+      id: String(wf.id),
+      editVersion: Number(wf.editVersion || 0),
+      name: String(wf.name),
+      description: String(wf.description || ''),
+      trigger: String(wf.trigger || ''),
+      action: String(wf.action || ''),
+      isActive: wf.isActive === true,
+      channel: wf.channel as Workflow['channel'],
+      aiTone: wf.aiTone as Workflow['aiTone'],
+      customPrompt: String(wf.customPrompt || ''),
+      executionsCount: Number(wf.executionsCount || 0),
+      successRate: Number(wf.successRate ?? 100),
+      savedHours: Number(wf.savedHours || 0),
+      config: wf.config || {},
+    };
     set((state) => ({ workflows: state.workflows.map(w => w.id === id ? saved : w) }));
     get().addLog('system', saved.channel, `Updated workflow configuration: "${saved.name}"`);
   },
 
+  /* ─── UNSUBSCRIBE LOGS CHANNEL ─── */
+  unsubscribeLogsChannel: () => {
+    executionLogsSubGen++;
+    workflowsFetchGen++;
+    channelsFetchGen++;
+    logsFetchGen++;
+    chartFetchGen++;
+    if (executionLogsChannel) {
+      try {
+        void supabase.removeChannel(executionLogsChannel);
+      } catch {
+        // ignore teardown errors
+      }
+      executionLogsChannel = null;
+      executionLogsUserId = null;
+      executionLogsOrgId = null;
+    }
+  },
+
   /* ─── FETCH & SUBSCRIBE TO LOGS ─── */
-  fetchLogs: async () => {
+  fetchLogs: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)) {
+      set({ logs: [] });
+      return;
+    }
+    const myGen = ++logsFetchGen;
+    const targetUserId = user.id;
 
     try {
       // 1. Fetch recent logs
       const { data, error } = await supabase
         .from('execution_logs')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+        .select('id, timestamp, type, channel, message')
+        .eq('user_id', targetUserId)
+        .eq('organization_id', organizationId)
+        .order('timestamp', { ascending: false })
         .limit(50);
+
+      if (myGen !== logsFetchGen || get().user?.id !== targetUserId) return;
 
       if (error) {
         console.error('[StarX] Fetch logs error:', error);
+        set({ logs: [] });
+        return;
       } else if (data) {
         const dbLogs: SimulationLog[] = data.reverse().map(row => ({
           id: row.id,
-          timestamp: new Date(row.created_at).toLocaleTimeString(),
+          timestamp: new Date(row.timestamp).toLocaleTimeString(),
           type: row.type as SimulationLog['type'],
           channel: row.channel,
           message: row.message,
@@ -1326,23 +1426,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ logs: dbLogs });
       }
 
-      // 2. Subscribe to new logs via Realtime
-      supabase.channel('public:execution_logs')
+      // 2. Subscribe to new logs via user-scoped Realtime channel (replace any previous subscription)
+      if (typeof window === 'undefined') return;
+      if (executionLogsChannel && executionLogsUserId === targetUserId && executionLogsOrgId === organizationId) {
+        return;
+      }
+      if (executionLogsChannel) {
+        void supabase.removeChannel(executionLogsChannel);
+        executionLogsChannel = null;
+        executionLogsUserId = null;
+        executionLogsOrgId = null;
+      }
+      const subGen = ++executionLogsSubGen;
+      executionLogsUserId = targetUserId;
+      executionLogsOrgId = organizationId;
+      executionLogsChannel = supabase
+        .channel(`execution_logs:${targetUserId}:${organizationId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `user_id=eq.${user.id}` },
+          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `organization_id=eq.${organizationId}` },
           (payload) => {
+            if (subGen !== executionLogsSubGen || get().user?.id !== targetUserId) return;
             const row = payload.new;
+            if (!row || !row.id || row.user_id !== targetUserId || row.organization_id !== organizationId) return;
             const newLog: SimulationLog = {
               id: row.id,
-              timestamp: new Date(row.created_at).toLocaleTimeString(),
+              timestamp: new Date(row.timestamp).toLocaleTimeString(),
               type: row.type as SimulationLog['type'],
               channel: row.channel,
               message: row.message,
             };
-            set((state) => ({
-              logs: [...state.logs.slice(-49), newLog], // Keep last 50
-            }));
+            set((state) => {
+              if (state.logs.some((item) => item.id === newLog.id)) return state;
+              return { logs: [...state.logs.slice(-49), newLog] }; // Keep last 50
+            });
           }
         )
         .subscribe();
@@ -1353,9 +1470,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH CHART DATA ─── */
-  fetchChartData: async () => {
+  fetchChartData: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    const myGen = ++chartFetchGen;
+    const targetUserId = user.id;
 
     try {
       const sevenDaysAgo = new Date();
@@ -1363,13 +1482,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const { data, error } = await supabase
         .from('execution_logs')
-        .select('created_at')
-        .eq('user_id', user.id)
+        .select('timestamp')
+        .eq('user_id', targetUserId)
+        .eq('organization_id', organizationId)
         .eq('type', 'success')
-        .gte('created_at', sevenDaysAgo.toISOString());
+        .gte('timestamp', sevenDaysAgo.toISOString());
+
+      if (myGen !== chartFetchGen || get().user?.id !== targetUserId) return;
 
       if (error) {
         console.error('[StarX] Fetch chart data error:', error);
+        set({ chartData: [] });
         return;
       }
 
@@ -1386,7 +1509,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         // Count occurrences per day
         data.forEach(log => {
-          const logDate = new Date(log.created_at);
+          const logDate = new Date(log.timestamp);
           const dayName = days[logDate.getDay()];
           const bin = aggregated.find(a => a.day === dayName);
           if (bin) {
@@ -1406,14 +1529,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const user = get().user;
     
     if (isSupabaseConfigured && user) {
-      // Just write to DB. The Realtime subscription in fetchLogs will pick it up and update the UI.
-      const { error } = await supabase.from('execution_logs').insert({
-        user_id: user.id,
-        type,
-        channel,
-        message,
+      const res = await crmFetch('/api/dashboard/logs', {
+        method: 'POST',
+        body: JSON.stringify({ type, channel, message }),
       });
-      if (error) console.error('[StarX] Log insert error:', error);
+      if (!res.ok) console.error('[StarX] Log insert error:', res.error);
     } else {
       // Fallback if no DB
       const newLog: SimulationLog = {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Cpu, Database, Target, BarChart3, Terminal, Plus, Trash2,
   CheckCircle2, Clock, ShieldCheck, TrendingUp, Activity, Play,
@@ -324,6 +325,17 @@ export function BusinessOSSection() {
 
   return (
     <div className="h-full flex flex-col space-y-6 pb-16">
+      <div
+        role="note"
+        className="rounded-xl border border-action/30 bg-selected-surface/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary"
+      >
+        <span>
+          <strong className="text-ink">Business OS vs. Autopilot:</strong> Business memory and forecasting live here. Autonomous goals, approvals, and recovery loops have moved to the canonical Autopilot workspace.
+        </span>
+        <Link href="/dashboard/autopilot" className="font-semibold text-selected hover:underline whitespace-nowrap">
+          Open Autopilot →
+        </Link>
+      </div>
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-divider pb-4">
         <div>
           <h2 className={CONSOLE_HEADING}>Business OS</h2>

@@ -21,6 +21,12 @@
 -keep class com.starxflow.shared.data.sync.** { *; }
 -keep class com.starxflow.shared.auth.StoredSession** { *; }
 
+# Keep Room KMP & SQLite bundled driver classes
+-keep class androidx.room.** { *; }
+-keep class androidx.sqlite.** { *; }
+-keep class com.starxflow.shared.data.room.** { *; }
+-dontwarn androidx.room.**
+
 # Keep SQLDelight database schema & queries
 -keep class com.starxflow.shared.database.** { *; }
 

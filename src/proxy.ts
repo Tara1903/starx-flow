@@ -25,15 +25,22 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/api/mcp') ||
     pathname.startsWith('/api/developer') ||
     pathname.startsWith('/api/connect') ||
-    pathname.startsWith('/oauth')
+    pathname.startsWith('/oauth') ||
+    pathname.startsWith('/auth/native') ||
+    pathname.startsWith('/api/auth/native')
   ) {
     response.headers.set('Cache-Control', 'no-store');
     if (
       pathname.startsWith('/command') ||
       pathname.startsWith('/api/command') ||
-      pathname.startsWith('/oauth')
+      pathname.startsWith('/oauth') ||
+      pathname.startsWith('/auth/native') ||
+      pathname.startsWith('/api/auth/native')
     ) {
       response.headers.set('X-Frame-Options', 'DENY');
+    }
+    if (pathname.startsWith('/auth/native') || pathname.startsWith('/api/auth/native')) {
+      response.headers.set('Referrer-Policy', 'no-referrer');
     }
   }
 
@@ -42,6 +49,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/dashboard/:path*',
     '/command/:path*',
     '/admin/:path*',
     '/api/command/:path*',
@@ -50,6 +58,9 @@ export const config = {
     '/api/developer/:path*',
     '/api/connect/:path*',
     '/oauth/:path*',
+    '/auth/native',
+    '/auth/native/:path*',
+    '/api/auth/native/:path*',
     '/.well-known/:path*',
   ],
 };

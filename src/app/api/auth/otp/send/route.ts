@@ -1,32 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { sendEightCharOtp } from '@/lib/auth/otpService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { resolveTrustedClientIp } from '@/lib/security/trustedClientIp';
+
+const SendOtpBodySchema = z
+  .object({
+    email: z.string().trim().email('Please enter a valid email address.').max(254),
+    purpose: z.enum(['login', 'signup', 'verification']).optional().default('login'),
+    metadata: z
+      .object({
+        owner_name: z.string().trim().max(120).optional(),
+        business_name: z.string().trim().max(160).optional(),
+        business_type: z.string().trim().max(80).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const { email, purpose, metadata } = body;
+    const rawBody = await req.json().catch(() => null);
+    const parsed = SendOtpBodySchema.safeParse(rawBody);
 
-    if (!email || typeof email !== 'string') {
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: 'Email address is required.' },
+        { success: false, error: parsed.error.issues[0]?.message || 'Email address is required.' },
         { status: 400 }
       );
     }
 
-    const ipAddress = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
-
     const result = await sendEightCharOtp({
-      email,
-      purpose,
-      metadata,
-      ipAddress,
+      email: parsed.data.email,
+      purpose: parsed.data.purpose,
+      metadata: parsed.data.metadata,
+      ipAddress: resolveTrustedClientIp(req),
     });
 
     if (!result.success) {
+      const isRateLimited = result.code === 'RATE_LIMITED';
+      const isUnavailable = result.code === 'DELIVERY_FAILED' || result.code === 'SERVICE_UNAVAILABLE';
+      const headers =
+        isRateLimited && result.retryAfterSeconds
+          ? { 'Retry-After': String(result.retryAfterSeconds) }
+          : undefined;
       return NextResponse.json(
-        { success: false, error: result.error || 'Failed to send verification code.' },
-        { status: 400 }
+        {
+          success: false,
+          code: result.code,
+          retryAfterSeconds: result.retryAfterSeconds,
+          error: result.error || 'Failed to send verification code.',
+        },
+        { status: isRateLimited ? 429 : isUnavailable ? 503 : 400, headers }
       );
     }
 

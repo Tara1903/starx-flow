@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
-import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { INTERNAL_PLATFORM_ORG_ID } from '@/lib/meta/metaEnvGuard';
 import {
   getWhatsAppGraphVersion,
   maskSecretToken,
@@ -14,11 +15,64 @@ import {
 
 const ChannelConnectSchema = z
   .object({
-    channelKey: z.enum(['WhatsApp', 'SMS', 'Reviews', 'Web']),
+    channelKey: z.enum(['WhatsApp', 'SMS', 'Reviews', 'Web', 'Instagram']),
     credentials: z.record(z.string(), z.union([z.string().max(1500), z.boolean()])),
     disconnect: z.boolean().optional().default(false),
   })
   .strict();
+
+const ALLOWED_CHANNEL_METADATA_KEYS = [
+  'phone_number_id', 'twilio_phone', 'waba_id', 'domain', 'display_phone_number',
+  'verified_name', 'username', 'page_id', 'ig_account_id', 'mode', 'autonomous_ai_enabled',
+] as const;
+
+function sanitizeChannelMetadata(raw: unknown): Record<string, string | boolean> {
+  const metadata = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const normalized: Record<string, unknown> = {
+    ...metadata,
+    ...(metadata.page_id === undefined && typeof metadata.pageId === 'string'
+      ? { page_id: metadata.pageId }
+      : {}),
+    ...(metadata.ig_account_id === undefined && typeof metadata.igAccountId === 'string'
+      ? { ig_account_id: metadata.igAccountId }
+      : {}),
+  };
+  return Object.fromEntries(
+    ALLOWED_CHANNEL_METADATA_KEYS
+      .filter((key) => typeof normalized[key] === 'string' || typeof normalized[key] === 'boolean')
+      .map((key) => [key, normalized[key] as string | boolean])
+  );
+}
+
+// Only the workspace-owned account establishes connection status. Never expose
+// encrypted credentials or arbitrary metadata to the browser.
+export async function GET(req: NextRequest) {
+  const auth = await authenticateStaffRequest(req);
+  if (!auth.authenticated) {
+    return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
+  }
+  const { organizationId } = auth.session;
+  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel storage is unavailable.');
+  }
+  const labels: Record<string, string> = {
+    whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger',
+    sms: 'SMS', reviews: 'Reviews', web: 'Web',
+  };
+  const { data, error } = await supabaseAdmin.from('connected_accounts')
+    .select('id, provider, status, metadata, updated_at')
+    .eq('organization_id', organizationId)
+    .in('provider', Object.keys(labels));
+  if (error) return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel status is unavailable.');
+  const channels = (data || []).map(account => ({
+    id: account.id,
+    channel_key: labels[account.provider],
+    is_connected: account.status === 'connected',
+    credentials: sanitizeChannelMetadata(account.metadata),
+    last_synced: account.updated_at,
+  }));
+  return NextResponse.json({ organizationId, channels }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,22 +97,31 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = auth.session.user.id;
-    const orgId =
-      (await resolveValidOrganizationId(userId, auth.session.organizationId)) ||
-      auth.session.organizationId ||
-      userId;
+    const orgId = auth.session.organizationId;
 
     const providerKey = channelKey.toLowerCase();
 
-    if (!disconnect && (channelKey === 'WhatsApp' || channelKey === 'Web')) {
+    if (!disconnect) {
       const entCheck = await enforceEntitlement({
         organizationId: orgId,
         userId,
-        channel: channelKey === 'WhatsApp' ? 'whatsapp' : 'web_chat',
+        ...(channelKey === 'WhatsApp'
+          ? { channel: 'whatsapp' as const }
+          : channelKey === 'Web'
+            ? { channel: 'web_chat' as const }
+            : {}),
         category: 'db_writes_per_min',
         requireWriteAccess: true,
       });
       if (!entCheck.allowed) return entCheck.response;
+    }
+
+    if (channelKey === 'Instagram' && !disconnect) {
+      return apiErrorResponse(
+        400,
+        'OAUTH_REQUIRED',
+        'Instagram must be connected via Meta OAuth (/api/meta/auth?channel=instagram).'
+      );
     }
 
     if (channelKey === 'SMS' && !disconnect && process.env.ENABLE_DEFERRED_TWILIO !== 'true') {
@@ -91,20 +154,32 @@ export async function POST(req: NextRequest) {
     if (strCreds.waba_id) safeMetadata.waba_id = strCreds.waba_id.trim();
     if (strCreds.domain) safeMetadata.domain = strCreds.domain.trim();
 
+    if (!isSupabaseAdminConfigured || !isValidUuid(orgId)) {
+      return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel storage is unavailable.');
+    }
+
     if (isSupabaseAdminConfigured && isValidUuid(orgId)) {
       if (disconnect) {
-        await supabaseAdmin
+        const { error: accErr } = await supabaseAdmin
           .from('connected_accounts')
-          .update({ status: 'disconnected', updated_at: new Date().toISOString() })
+          .update({
+            status: 'disconnected',
+            encrypted_credentials: '',
+            token_expires_at: null,
+            metadata: { disconnectedAt: new Date().toISOString() },
+            updated_at: new Date().toISOString(),
+          })
           .eq('organization_id', orgId)
           .eq('provider', providerKey);
+        if (accErr) throw accErr;
 
-        if (isValidUuid(userId)) {
-          await supabaseAdmin
+        if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
+          const { error: chErr } = await supabaseAdmin
             .from('connected_channels')
             .upsert(
               {
                 user_id: userId,
+                organization_id: orgId,
                 channel_key: channelKey,
                 is_connected: false,
                 credentials: {},
@@ -112,6 +187,7 @@ export async function POST(req: NextRequest) {
               },
               { onConflict: 'user_id, channel_key' }
             );
+          if (chErr) throw chErr;
         }
 
         return NextResponse.json({ success: true, connected: false, channelKey });
@@ -122,7 +198,6 @@ export async function POST(req: NextRequest) {
           credentials.settings_only === true || strCreds.settings_only === 'true';
         const autonomousAiEnabled =
           credentials.autonomous_ai_enabled === true || strCreds.autonomous_ai_enabled === 'true';
-        const requestedMode = strCreds.mode === 'production' ? 'production' : 'test';
 
         const { data: existingAcc } = await supabaseAdmin
           .from('connected_accounts')
@@ -138,21 +213,30 @@ export async function POST(req: NextRequest) {
           const prevMeta = (existingAcc.metadata && typeof existingAcc.metadata === 'object'
             ? existingAcc.metadata
             : {}) as Record<string, any>;
+          const effectiveMode =
+            strCreds.mode === 'production' || strCreds.mode === 'test'
+              ? strCreds.mode
+              : prevMeta.mode === 'production'
+                ? 'production'
+                : 'test';
           const nextMeta = {
             ...prevMeta,
             autonomous_ai_enabled: autonomousAiEnabled,
-            mode: requestedMode,
+            mode: effectiveMode,
             updatedAt: new Date().toISOString(),
           };
-          await supabaseAdmin
+          const { error: waToggleErr } = await supabaseAdmin
             .from('connected_accounts')
             .update({ metadata: nextMeta, updated_at: new Date().toISOString() })
-            .eq('id', existingAcc.id);
+            .eq('id', existingAcc.id)
+            .eq('organization_id', orgId);
+          if (waToggleErr) throw waToggleErr;
 
-          if (isValidUuid(userId)) {
-            await supabaseAdmin.from('connected_channels').upsert(
+          if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
+            const { error: waChToggleErr } = await supabaseAdmin.from('connected_channels').upsert(
               {
                 user_id: userId,
+                organization_id: orgId,
                 channel_key: 'WhatsApp',
                 is_connected: true,
                 credentials: {
@@ -163,7 +247,7 @@ export async function POST(req: NextRequest) {
                   token_masked: prevMeta.token_masked || null,
                   has_access_token: true,
                   connection_type: 'meta_cloud_api',
-                  mode: requestedMode,
+                  mode: effectiveMode,
                   autonomous_ai_enabled: autonomousAiEnabled,
                   updated_at: new Date().toISOString(),
                 },
@@ -171,6 +255,7 @@ export async function POST(req: NextRequest) {
               },
               { onConflict: 'user_id, channel_key' }
             );
+            if (waChToggleErr) throw waChToggleErr;
           }
 
           return NextResponse.json({
@@ -178,7 +263,7 @@ export async function POST(req: NextRequest) {
             connected: true,
             channelKey,
             encryptedAtRest: true,
-            metadata: nextMeta,
+            metadata: sanitizeChannelMetadata(nextMeta),
           });
         }
 
@@ -191,7 +276,7 @@ export async function POST(req: NextRequest) {
           .from('connected_accounts')
           .select('organization_id')
           .eq('provider', 'whatsapp')
-          .eq('status', 'connected')
+          .in('status', ['connected', 'expired'])
           .eq('account_identifier', phoneNumberId)
           .neq('organization_id', orgId)
           .limit(1)
@@ -255,7 +340,7 @@ export async function POST(req: NextRequest) {
           lastApiSuccessAt: new Date().toISOString(),
         };
 
-        await supabaseAdmin.from('connected_accounts').upsert(
+        const { error: waAccErr } = await supabaseAdmin.from('connected_accounts').upsert(
           {
             organization_id: orgId,
             user_id: isValidUuid(userId) ? userId : orgId,
@@ -273,12 +358,14 @@ export async function POST(req: NextRequest) {
           },
           { onConflict: 'organization_id,provider' }
         );
+        if (waAccErr) throw waAccErr;
 
-        // Store ONLY masked, non-secret display metadata in client-readable connected_channels
-        if (isValidUuid(userId)) {
-          await supabaseAdmin.from('connected_channels').upsert(
+        // Mirror masked display metadata to legacy connected_channels strictly for internal platform support.
+        if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
+          const { error: waChErr } = await supabaseAdmin.from('connected_channels').upsert(
             {
               user_id: userId,
+              organization_id: orgId,
               channel_key: 'WhatsApp',
               is_connected: true,
               credentials: {
@@ -297,6 +384,7 @@ export async function POST(req: NextRequest) {
             },
             { onConflict: 'user_id, channel_key' }
           );
+          if (waChErr) throw waChErr;
         }
 
         return NextResponse.json({
@@ -304,12 +392,12 @@ export async function POST(req: NextRequest) {
           connected: true,
           channelKey,
           encryptedAtRest: true,
-          metadata: accountMeta,
+          metadata: sanitizeChannelMetadata(accountMeta),
         });
       }
 
       const encrypted = CredentialEncryption.encrypt(strCreds);
-      await supabaseAdmin.from('connected_accounts').upsert(
+      const { error: accUpsertErr } = await supabaseAdmin.from('connected_accounts').upsert(
         {
           organization_id: orgId,
           user_id: isValidUuid(userId) ? userId : orgId,
@@ -330,11 +418,13 @@ export async function POST(req: NextRequest) {
         },
         { onConflict: 'organization_id,provider' }
       );
+      if (accUpsertErr) throw accUpsertErr;
 
-      if (isValidUuid(userId)) {
-        await supabaseAdmin.from('connected_channels').upsert(
+      if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
+        const { error: chUpsertErr } = await supabaseAdmin.from('connected_channels').upsert(
           {
             user_id: userId,
+            organization_id: orgId,
             channel_key: channelKey,
             is_connected: true,
             credentials: {
@@ -346,6 +436,7 @@ export async function POST(req: NextRequest) {
           },
           { onConflict: 'user_id, channel_key' }
         );
+        if (chUpsertErr) throw chUpsertErr;
       }
     }
 

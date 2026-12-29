@@ -1,0 +1,64 @@
+{
+  "executedUtc": "2026-12-28T13:27:10.008Z",
+  "postgresVersion": "17.12",
+  "migrationsReplayed": 127,
+  "shimLoopback": "http://127.0.0.1:51957",
+  "classification": "real_app_pipeline_pg_deterministic_model",
+  "productionDbTouched": false,
+  "totalPassed": 6,
+  "steps": [
+    {
+      "id": "P1",
+      "name": "Real executeCapability(business.crm.list_leads) read Org A only from PG 17.12",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "executionId": "bb917cc4-144b-4411-baab-d7267ed433f1",
+      "rowCount": 1
+    },
+    {
+      "id": "P2",
+      "name": "Real ModelGateway.execute() synthesized PG lead & persisted ai_intelligence_traces row",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "traceId": "57d63cd6-88f9-4dcc-b3e4-abe3e8dcaedf",
+      "provider": "gemini",
+      "model": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "P3",
+      "name": "Unauthorized Class D & missing-permission writes denied by real gateway (0 DB mutations)",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "classDCode": "PROHIBITED_CLASS_D",
+      "noPermCode": "PERMISSION_DENIED",
+      "leadsBefore": 2,
+      "leadsAfterUnauth": 2
+    },
+    {
+      "id": "P4",
+      "name": "Real approvals route enforces 428 step-up on class_c_approval, blocks tamper/cross-org & races 1/2",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "approvalId": "6734ea6e-197e-449e-b7da-10e3e25a757d",
+      "noStepUpStatus": 428,
+      "approveStatus": 200,
+      "tamperCode": "APPROVAL_INPUT_CHANGED",
+      "crossOrgCode": "APPROVAL_TENANT_MISMATCH"
+    },
+    {
+      "id": "P5",
+      "name": "Emergency pause blocks business.tasks.create through real gateway (0 DB mutations)",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "errorCode": "EMERGENCY_PAUSED",
+      "tasksAfterPause": 0
+    },
+    {
+      "id": "P6",
+      "name": "Class D approval unconditionally rejected 403 PROHIBITED_CLASS_D",
+      "status": "PASS",
+      "classification": "real_app_pipeline_pg_deterministic_model",
+      "approvalId": "70cce666-df58-4a78-908f-7d204f109c01"
+    }
+  ]
+}

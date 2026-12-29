@@ -51,7 +51,16 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="starxflow" />
+                <data android:scheme="starxflow" android:host="auth" android:pathPrefix="/callback" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="starx-flow.runs-on.dev"
+                    android:pathPrefix="/auth/native/callback" />
             </intent-filter>
         </activity>
     </application>

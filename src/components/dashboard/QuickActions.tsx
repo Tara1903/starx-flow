@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
 import { useCrmStore, type CrmWorkspaceTab } from "../../store/crmStore";
+import { useOptionalWorkspaceContext } from "../workspace/WorkspaceContextProvider";
 import { CONSOLE_BADGE_LIVE, CONSOLE_BADGE_MUTED, CONSOLE_PANEL } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 
@@ -36,6 +37,9 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
   const leadsCount = useCrmStore((s) => s.leads.length);
   const analytics = useCrmStore((s) => s.analytics);
   const sequencesCount = useCrmStore((s) => s.sequences.length);
+  const wsCtx = useOptionalWorkspaceContext();
+  const fmtMoney = (n: number) =>
+    wsCtx ? wsCtx.formatWorkspaceCurrency(n) : `$${Math.round(n).toLocaleString()}`;
 
   const coreActions: ActionItem[] = [
     {
@@ -72,7 +76,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
       section: "crm",
       crmTab: "pipeline",
       badge: analytics?.weightedPipelineValue
-        ? `€${Math.round(analytics.weightedPipelineValue).toLocaleString()}`
+        ? fmtMoney(analytics.weightedPipelineValue)
         : undefined,
     },
     {
@@ -165,7 +169,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
               setCrmTab("pipeline");
               setActiveSection("crm");
             }}
-            className="text-[11px] font-medium text-action-hover hover:text-selected cursor-pointer"
+            className="inline-flex items-center min-h-[24px] text-[11px] font-medium text-action-hover hover:text-selected cursor-pointer"
           >
             Open CRM Hub
           </button>

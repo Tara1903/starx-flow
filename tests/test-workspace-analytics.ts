@@ -15,6 +15,12 @@ try {
     const url = new URL(input instanceof Request ? input.url : input);
     assert.equal(url.origin, 'http://127.0.0.1:9');
     if (url.pathname === '/auth/v1/user') return Response.json({ id: user });
+    if (url.pathname === '/rest/v1/rpc/check_native_session_device_status') {
+      return Response.json({ ok: true, deviceId: null });
+    }
+    if (url.pathname === '/rest/v1/rpc/get_workspace_analytics_summary') {
+      return Response.json({ code: 'PGRST202', message: 'Not found in fixture' }, { status: 404 });
+    }
     const table = url.pathname.split('/').at(-1)!;
     requestedTables.push(table);
     if (table === 'organization_members') {

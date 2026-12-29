@@ -1,0 +1,105 @@
+﻿{
+  "window": {
+    "before_utc": "2026-12-23T12:15:22.335863+00:00",
+    "after_utc": "2026-12-24T18:40:37.669663+00:00",
+    "elapsed_seconds": 109515.3,
+    "elapsed_hours": 30.421
+  },
+  "database": {
+    "delta_size_bytes": 589824,
+    "delta_xact_commit": 99438,
+    "delta_xact_rollback": 0,
+    "delta_blks_read": 1,
+    "delta_tup_inserted": 305,
+    "delta_tup_updated": 1115,
+    "delta_tup_deleted": 14,
+    "delta_temp_files": 3079,
+    "delta_temp_bytes": 8873634794,
+    "delta_temp_mib": 8462.56,
+    "projected_temp_gib_per_day": 6.52
+  },
+  "wal": {
+    "delta_wal_bytes": 3232220,
+    "delta_wal_mib": 3.082,
+    "projected_wal_mib_per_day": 2.43,
+    "delta_wal_records": 9571,
+    "delta_wal_fpi": 1507,
+    "delta_wal_buffers_full": 1423391,
+    "delta_wal_write": 1429400,
+    "delta_wal_sync": 5110,
+    "bytes_per_wal_buffers_full": 2.3
+  },
+  "checkpointer": {
+    "delta_num_timed": 363,
+    "delta_num_requested": 2,
+    "delta_buffers_written": 2663,
+    "delta_write_time_ms": 291093
+  },
+  "temp_query_deltas": [
+    {
+      "queryid": "2681866120146732867",
+      "delta_calls": 1,
+      "delta_temp_blks_written": 538,
+      "delta_temp_mib": 4.2
+    }
+  ],
+  "relation_deltas": {
+    "cron.job_run_details": {
+      "delta_total_bytes": 335872,
+      "delta_ins": 0,
+      "delta_upd": 0,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "net._http_response": {
+      "delta_total_bytes": 172032,
+      "delta_ins": 0,
+      "delta_upd": 0,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "net.http_request_queue": {
+      "delta_total_bytes": 0,
+      "delta_ins": 124,
+      "delta_upd": 0,
+      "delta_del": 0,
+      "delta_autovacuum": 1
+    },
+    "public.autopilot_scheduler_state": {
+      "delta_total_bytes": 0,
+      "delta_ins": 0,
+      "delta_upd": 228,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "public.developer_api_keys": {
+      "delta_total_bytes": 0,
+      "delta_ins": 0,
+      "delta_upd": 0,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "public.meta_catalogs": {
+      "delta_total_bytes": 0,
+      "delta_ins": 0,
+      "delta_upd": 20,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "public.scheduler_dispatch_receipts": {
+      "delta_total_bytes": 32768,
+      "delta_ins": 124,
+      "delta_upd": 248,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    },
+    "public.workspace_insights": {
+      "delta_total_bytes": 0,
+      "delta_ins": 3,
+      "delta_upd": 9,
+      "delta_del": 0,
+      "delta_autovacuum": 0
+    }
+  },
+  "attribution_warning": "pg_stat_statements.track = top avoids double-counting nested SQL, but wide diagnostic SELECTs against pg_stat_statements can themselves spill temp files under work_mem = 2184kB."
+}

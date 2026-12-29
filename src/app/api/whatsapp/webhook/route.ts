@@ -182,21 +182,15 @@ async function processStatusUpdate(statusEvt: WhatsAppWebhookStatusEvent): Promi
     }
 
     if (!rows || rows.length === 0) return;
+    if (!ws.organizationId) return;
 
     for (const row of rows) {
-      if (ws.organizationId || ws.userId) {
-        const { data: convo } = await supabaseAdmin
-          .from('conversations')
-          .select('user_id, organization_id')
-          .eq('id', row.conversation_id)
-          .maybeSingle();
-        if (convo) {
-          const sameTenant =
-            (ws.organizationId && convo.organization_id === ws.organizationId) ||
-            (ws.userId && convo.user_id === ws.userId);
-          if (!sameTenant) continue;
-        }
-      }
+      const { data: convo } = await supabaseAdmin
+        .from('conversations')
+        .select('user_id, organization_id')
+        .eq('id', row.conversation_id)
+        .maybeSingle();
+      if (!convo || convo.organization_id !== ws.organizationId) continue;
 
       const currentRank = STATUS_RANK[String(row.status || 'sent').toLowerCase()] ?? 1;
       const incomingRank = STATUS_RANK[statusEvt.status] ?? 1;
@@ -493,6 +487,7 @@ export async function POST(request: Request) {
           if (isSupabaseAdminConfigured && ws.userId && isValidUuid(ws.userId)) {
             await supabaseAdmin.from('execution_logs').insert({
               user_id: ws.userId,
+              organization_id: ws.organizationId || null,
               type: 'system',
               channel: 'WhatsApp',
               message: `[Outbound Delivery Failed] ${String(sendErr?.message || 'Error').slice(0, 300)}`,

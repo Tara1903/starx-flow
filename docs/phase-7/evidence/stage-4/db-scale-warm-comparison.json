@@ -1,0 +1,138 @@
+{
+  "executedUtc": "2026-12-29T11:39:16.462Z",
+  "methodology": "Same-session warm-vs-warm PG 17.12, 10 tenants (10% selectivity), 10k leads, 2k approvals, 200 devices",
+  "postgresVersion": "17.12",
+  "indexBuildMs": 61.27,
+  "indexSizes": [
+    {
+      "indexname": "idx_autopilot_approvals_ws_pending_org_created",
+      "pretty": "40 kB",
+      "bytes": "40960"
+    },
+    {
+      "indexname": "idx_leads_org_created_desc",
+      "pretty": "792 kB",
+      "bytes": "811008"
+    },
+    {
+      "indexname": "idx_leads_org_status",
+      "pretty": "88 kB",
+      "bytes": "90112"
+    },
+    {
+      "indexname": "idx_native_device_sessions_user_device",
+      "pretty": "40 kB",
+      "bytes": "40960"
+    }
+  ],
+  "before": [
+    {
+      "id": "Q2_leads_recent_org",
+      "p50Ms": 2.044,
+      "p95Ms": 3.116,
+      "execMs": 1.603,
+      "planMs": 0.22,
+      "sharedHits": 259,
+      "sharedReads": 0,
+      "nodes": [
+        "Limit",
+        "Sort",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan(idx_leads_org_stale)"
+      ]
+    },
+    {
+      "id": "Q4_approvals_pending_org",
+      "p50Ms": 1.016,
+      "p95Ms": 1.339,
+      "execMs": 0.235,
+      "planMs": 0.112,
+      "sharedHits": 79,
+      "sharedReads": 0,
+      "nodes": [
+        "Limit",
+        "Sort",
+        "Index Scan(idx_autopilot_approvals_pending)"
+      ]
+    },
+    {
+      "id": "Q5_device_revocation_lookup",
+      "p50Ms": 0.541,
+      "p95Ms": 1.041,
+      "execMs": 0.053,
+      "planMs": 0.107,
+      "sharedHits": 4,
+      "sharedReads": 0,
+      "nodes": [
+        "Seq Scan"
+      ]
+    },
+    {
+      "id": "Q6_leads_status_count_org",
+      "p50Ms": 0.911,
+      "p95Ms": 1.359,
+      "execMs": 0.323,
+      "planMs": 0.174,
+      "sharedHits": 3,
+      "sharedReads": 0,
+      "nodes": [
+        "Aggregate",
+        "Index Only Scan(idx_leads_org_stale)"
+      ]
+    }
+  ],
+  "after": [
+    {
+      "id": "Q2_leads_recent_org",
+      "p50Ms": 0.939,
+      "p95Ms": 2.772,
+      "execMs": 0.043,
+      "planMs": 0.128,
+      "sharedHits": 16,
+      "sharedReads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan(idx_leads_org_created_desc)"
+      ]
+    },
+    {
+      "id": "Q4_approvals_pending_org",
+      "p50Ms": 0.928,
+      "p95Ms": 1.253,
+      "execMs": 0.145,
+      "planMs": 0.088,
+      "sharedHits": 79,
+      "sharedReads": 0,
+      "nodes": [
+        "Limit",
+        "Sort",
+        "Index Scan(idx_autopilot_approvals_pending)"
+      ]
+    },
+    {
+      "id": "Q5_device_revocation_lookup",
+      "p50Ms": 0.67,
+      "p95Ms": 0.912,
+      "execMs": 0.04,
+      "planMs": 0.123,
+      "sharedHits": 3,
+      "sharedReads": 0,
+      "nodes": [
+        "Index Only Scan(idx_native_device_sessions_user_device)"
+      ]
+    },
+    {
+      "id": "Q6_leads_status_count_org",
+      "p50Ms": 0.839,
+      "p95Ms": 1.112,
+      "execMs": 0.295,
+      "planMs": 0.168,
+      "sharedHits": 4,
+      "sharedReads": 0,
+      "nodes": [
+        "Aggregate",
+        "Index Only Scan(idx_leads_org_status)"
+      ]
+    }
+  ]
+}

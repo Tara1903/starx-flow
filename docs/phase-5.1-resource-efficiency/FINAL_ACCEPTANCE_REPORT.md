@@ -1,7 +1,7 @@
 # Final Acceptance Report — Phase 5.1 (Controlled Production Release & 24h Observation Start)
 
-- **Status:** **`PHASE_5_1_DEPLOYED_24H_OBSERVATION_ACTIVE`**
-- **Date:** `2026-12-23`
+- **Status:** **`PHASE_5_1_OBSERVATION_CONDITIONAL`** *(Scheduler gate VERIFIED live: `-93.2%` idle HTTP dispatches, `-87.5%` heartbeat writes, `0` rollbacks, `1` disk block read; Temp IO **`6.52 GiB/day`** remains unresolved & `99.95%` unattributed — do NOT declare Disk IO incident closed!)*
+- **Date:** `2026-12-25` *(30.421h observation closed `2026-12-24T18:40:37Z`)*
 - **Production Commit (`origin/main`):** `0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1` (`0058e54`, Tokyo `hnd1`)
   - Code + schema fix commit: `fccf5e3686b19cd37e5f41cb32cb04e2ad07566e` (`fccf5e3`)
   - CI fixture commit (`iad1` release): `26a353dd418f72691c5388bc5f93d930b2d316cb` (`26a353d`, GHA run `51325709023`, `dpl_Kez3DXfdKSBxQSfXcv4UVTaLmGLt`)
@@ -9,7 +9,7 @@
   - Previous pre-Phase-5.1 rollback target: `dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF` (`5b620fc`)
 - **Hosted Supabase (`iotuxpcqewdzvqzncpad`, `ap-northeast-1`, PG 17.6, Free):** Ledger **`80`** (`max_version = 20261223060000`)
 - **Additional Spend:** `₹0` | **Retention Deletion:** **`OFF`** (`last_retention_prune_at = null`) | **`pg_net` Upgrade:** **`None (0.20.0)`**
-- **Honest Post-Deploy Score (Sec. 22 Rubric):** **`9.0 / 10`** *(NOT inflated to 9.7 — 24h quiet observation, `pg_net >= 0.20.3` upgrade, `7.17 GiB/day` active temp IO root cause, Vercel dashboard filter/period, and authenticated multi-query hosted latency remain open!)*
+- **Honest Post-Deploy Score (Sec. 22 Rubric):** **`9.0 / 10` (`CONDITIONAL`)** *(NOT inflated to 9.7 — scheduler gate live win verified over `30.421h`, but active `6.52 GiB/day` unattributed temp IO, `pg_net >= 0.20.3` upgrade, Vercel dashboard filter/period, and authenticated multi-query hosted latency remain open!)*
 
 ## 1. Applied Migrations (Exact SHA-256 Verified)
 | # | Migration | SHA-256 | Ledger |
@@ -51,19 +51,35 @@ All 13/13 new RPCs verified live: `SECURITY DEFINER`, `search_path=""`, `0` non-
   - *Caveat:* High single-ISP jitter observed; authenticated multi-query & multi-region global measurements pending. `"regions": ["hnd1"]` kept (reversible to `dpl_Kez3DXfdKSBxQSfXcv4UVTaLmGLt`).
 - **Local PGlite Scalability Benchmark (Simulated, NOT hosted capacity):** `0/1/10/100/1000` rows → `repeatUnchangedUpdatedRows: 0` at every scale; `dueCheck` `5.07–6.77 ms` warm, `entitlementsRpc` `3.56–5.00 ms` warm.
 
-## 4. Open Items & 24-Hour Observation Window
-- **Observation Baseline `T_obs0`:** Captured `2026-12-23T12:15:32Z` (quiet: `active_queries: []`) at scratch path `phase51-t-obs0.json`. Compare at `T_obs0 + 24h` using `scripts/phase51-db-snapshot.sql` + `scripts/phase51-compare-deltas.mjs`.
-- **Active Unresolved Temp IO:** `T_pre (10:54Z) → T_post (12:14Z)` still measured **`+408.73 MiB` (`+145` temp files = `7.17 GiB/day` projected)**; **do NOT declare the Disk IO incident resolved** until the quiet 24h delta completes and root cause is isolated!
-- **Owner-Gated Items:** `SCHEDULER_RETENTION_ENABLED=true` (separate authorization), Supabase Postgres image upgrade when `pg_net >= 0.20.3` becomes available, Vercel dashboard project filter/reporting period confirmation, and distributed edge/WAF rate limiting before unrestricted public launch.
+## 4. Elapsed 30.421-Hour Observation Window (`t-obs0 → t-obs24`, `CONDITIONAL`)
+- **Window:** `2026-12-23T12:15:22.335863+00:00` → `2026-12-24T18:40:37.669663+00:00` (**`109,515.3 s` = `30.421 h`**). Zero stats resets (`pg_stat_database.stats_reset = null`, `pg_stat_wal`/`pg_stat_checkpointer` `stats_reset = 2026-11-03T13:35:18Z` in both). Evidence: [`evidence/t-obs24-delta.json`](./evidence/t-obs24-delta.json).
+- **Verified Live Wins:**
+  - `net.http_request_queue`: `71,800 → 71,924` (**`+124` dispatches ≈ `97.8/day` vs `1,440/day` pre-Phase-5.1 = `-93.2%`**).
+  - `public.scheduler_dispatch_receipts`: **`+124` inserts / `+248` updates** (`1:1` dispatch/receipt parity, `+32 KiB`).
+  - `public.autopilot_scheduler_state`: **`+228` updates (`~7.5/hr` vs `60/hr` = `-87.5%`)**, `0` growth.
+  - `public.workspace_insights`: `+3` inserts / `+9` updates (`0` growth); `public.meta_catalogs`: `+20` updates.
+  - Database health: `delta_size_bytes = +589,824 B (+0.56 MiB)`, `delta_xact_commit = +99,438`, **`delta_xact_rollback = 0`**, **`delta_blks_read = 1`** (`99.99999%` cache hit).
+  - `cron.job_run_details`: `+335,872 B (+328 KiB)`; `net._http_response`: `+172,032 B (+168 KiB`, total `99.69 MiB`, `pg_net 0.20.0`).
+- **Unresolved Active Finding (`CONDITIONAL` — blocks declaring Disk IO closed):**
+  - `delta_temp_files = +3,079` (`~101.2/hr`), `delta_temp_bytes = +8,873,634,794 B` (**`+8.26 GiB` = `6.52 GiB/day` normalized**, avg `2.88 MiB/file`).
+  - `temp_query_deltas` captured only `1` query (`queryid = 2681866120146732867`: `+1` call, `538` blks = **`4.2 MiB` = `0.05%`**). **`99.95%` (`~8.26 GiB`) is unattributed** by `pg_stat_statements`.
+  - WAL anomaly to inspect alongside: `delta_wal_bytes = +3.082 MiB` (`2.43 MiB/day`), `delta_wal_buffers_full = +1,423,391` (`2.3 B/full`), `delta_wal_write = +1,429,400`, `delta_wal_sync = +5,110`.
+- **Next Bounded Read-Only Temp-IO Diagnostic Plan** *(zero global config changes, zero `pg_stat_reset()`, zero heavy scans)*:
+  1. Check `pg_stat_statements_info` (`dealloc`, `stats_reset`) to test for statement eviction.
+  2. Read-only `SHOW log_temp_files; SHOW pg_stat_statements.track_utility; SHOW pg_stat_statements.max; SHOW work_mem; SHOW wal_buffers; SHOW synchronous_commit;`.
+  3. Inspect Supabase Dashboard **Logs → Postgres Logs** (`temporary file` filter) and **Reports → Database** for the `2026-12-23T12:15Z → 2026-12-24T18:40Z` window.
+  4. Sample `pg_stat_activity` counts by `usename` / `application_name` once to separate app vs platform traffic.
+  5. If an app query owns the spills, optimize via query/index + `EXPLAIN`; if platform/internal owns them, open a Supabase Support inquiry with `evidence/t-obs24-delta.json`.
+- **Owner-Gated Items:** Temp-IO diagnostic authorization, `SCHEDULER_RETENTION_ENABLED=true`, Supabase Postgres image upgrade (`pg_net >= 0.20.3`), Vercel dashboard project filter/reporting period confirmation, and edge/WAF rate limiting before unrestricted public launch.
 
-## 5. Honest Rubric Score: **`9.0 / 10`**
+## 5. Honest Rubric Score: **`9.0 / 10` (`CONDITIONAL`)**
 | Dimension | Weight | Score | Weighted |
 |---|---|---|---|
 | Root cause & attribution honesty | 15% | `9.5` | `1.43` |
 | Database & temporary IO efficiency | 20% | `7.5` | `1.50` |
-| Scheduler & write amplification | 20% | `9.6` | `1.92` |
+| Scheduler & write amplification | 20% | `9.8` | `1.96` |
 | API & network performance | 15% | `8.8` | `1.32` |
 | Security, correctness & durability | 15% | `9.5` | `1.43` |
 | Scalability & resource tests | 10% | `8.6` | `0.86` |
-| Observability & release readiness | 5% | `9.4` | `0.47` |
-| **Total** | **100%** | — | **`8.93 → 9.0 / 10`** *(below `9.7/10` until 24h window + temp-IO root cause + `pg_net >= 0.20.3` close)* |
+| Observability & release readiness | 5% | `9.5` | `0.48` |
+| **Total** | **100%** | — | **`8.98 → 9.0 / 10`** *(strictly below `9.7/10` until temp-IO root cause + `pg_net >= 0.20.3` close)* |

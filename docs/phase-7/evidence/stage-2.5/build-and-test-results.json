@@ -1,0 +1,75 @@
+{
+  "stage": "phase-7-stage-2.5-agentic-functional-completion",
+  "baseCommit": "0f38ec1d4a41ec5fb492d52c9f97e79f95c94de2",
+  "branch": "feat/phase-7-native-kmp",
+  "timestampUtc": "2026-12-28T08:56:00Z",
+  "environmentLimits": {
+    "additionalExpenditure": "INR 0",
+    "productionDeployments": 0,
+    "productionDbMutations": 0,
+    "appleHostAvailable": false,
+    "appleStatus": "Source-ready only — no macOS/Xcode host",
+    "metaStatus": "11/11 live permissions & 4/4 webhooks active (Embedded Signup & 7d HUMAN_AGENT disabled)",
+    "billingProvider": "Creem (sole MoR; Polar: 0)"
+  },
+  "typescriptVerification": {
+    "tests/test-stage25-agentic-hardening.ts": "PASS (prior verified run task-74391)",
+    "tests/test-phase7-native-routes.ts": "PASS (prior verified run task-74391)",
+    "tests/test-workforce-v1.ts": "13/13 PASS (prior verified run task-74391)",
+    "tests/test-autopilot-v1.ts": "25/25 PASS — confirms 55 capabilities (31 business.*, 21 command.*, 3 prohibited)",
+    "tests/test-meta-activation.ts": "6/6 PASS (prior verified run task-74391)",
+    "tests/test-sxie-api-contracts.ts": "PASS — 10/10 auth gates + pagination (prior verified run task-74391)",
+    "tests/test-knowledge-conflict-abstention.ts": "PASS (prior verified run task-74391)",
+    "tests/test-connect-v1.ts": "16/16 PASS (fixed stale pre-Meta whatsapp assertion on lines 391-393; verified 2026-12-28)"
+  },
+  "kmpGradleVerification": {
+    "command": "gradlew.bat :shared:desktopTest :design-system:desktopTest :design-system:testDebugUnitTest :desktopApp:compileKotlinDesktop :composeApp:assembleDebug :wearApp:assembleDebug :tvApp:assembleDebug --no-daemon",
+    "exitCode": 0,
+    "suites": {
+      "shared:desktopTest": { "tests": 38, "failed": 0, "skipped": 0 },
+      "design-system:desktopTest": { "tests": 4, "failed": 0, "skipped": 0 },
+      "design-system:testDebugUnitTest": { "tests": 5, "failed": 0, "skipped": 0 },
+      "totalTests": 47,
+      "totalFailed": 0
+    },
+    "artifacts": {
+      "composeApp-debug.apk": { "bytes": 92425994 },
+      "wearApp-debug.apk": { "bytes": 81965593 },
+      "tvApp-debug.apk": { "bytes": 81998589 }
+    }
+  },
+  "liveHostWiring": {
+    "di": "mobile/shared/src/commonMain/kotlin/com/starxflow/shared/di/KoinModule.kt",
+    "sharedBridge": "mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAgenticLiveBridge.kt",
+    "windowsDesktop": "mobile/desktopApp/src/desktopMain/kotlin/com/starxflow/desktop/Main.kt",
+    "androidLiquidHost": "mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AndroidLiquidHost.kt",
+    "streamTeardownOnSwitchAndLogout": true
+  },
+  "windowsCaptures": {
+    "command": "gradlew.bat :desktopApp:run --args=\"--capture-stage25 ../../docs/phase-7/evidence/stage-2.5/windows\" --no-daemon",
+    "exitCode": 0,
+    "renderer": "CPU ImageComposeScene",
+    "count": 16,
+    "visualInspection": "All 16 PNGs inspected; zero clipping, overlap, or truncation regressions. Fixture preview labels explicitly shown."
+  },
+  "androidCaptures": {
+    "avd": "Pixel_10_Pro_XL (headless cold boot -no-snapshot-load -gpu swiftshader_indirect)",
+    "exitCode": 0,
+    "count": 6,
+    "video": "s25-and-interaction.mp4 (198275 bytes)",
+    "screenshots": [
+      "s25-and-studio-dark.png (1144698B)",
+      "s25-and-workforce-dark.png (783515B)",
+      "s25-and-autopilot-dark.png (770743B)",
+      "s25-and-sxie-traces-dark.png (643765B — verified 2x2 KPI fix)",
+      "s25-and-knowledge-dark.png (848840B)",
+      "s25-and-home-light.png (652014B)"
+    ],
+    "visualInspection": "All 6 PNGs inspected; caught and fixed compact-width 4-col KPI truncation in SxieScreen (now 2x2 grid below 680.dp) and re-verified pixel-clean."
+  },
+  "honestClassification": {
+    "liveLlmCallsExecuted": false,
+    "productionDbTested": false,
+    "providerTests": "Deterministic MockEngine + isolated TS unit/contract suites only; live NVIDIA/Gemini/Supabase hosted E2E pending owner test workspace credentials"
+  }
+}

@@ -160,31 +160,43 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     const messageId = message.mid || `fb-msg-${Date.now()}`;
     const text = message.text || '[Attachment or Quick Reply Received]';
 
-    // Resolve tenant strictly by Meta Page ID (in-memory registry first, then connected_accounts)
+    // Resolve tenant strictly by Meta Page ID (DB with ambiguity fail-closed first, then in-memory registry)
     let resolvedOrgId: string | undefined = options?.organizationId;
     let resolvedUserId: string | undefined = options?.userId;
     if ((!resolvedOrgId || !resolvedUserId) && pageId) {
-      const memPage = FacebookMessengerAdapter.inMemoryConnectedPages.get(pageId);
-      if (memPage) {
-        resolvedOrgId = resolvedOrgId || memPage.organizationId;
-        resolvedUserId = resolvedUserId || memPage.userId;
-      }
-      if ((!resolvedOrgId || !resolvedUserId) && isSupabaseAdminConfigured) {
+      let ambiguous = false;
+      if (isSupabaseAdminConfigured) {
         try {
-          const { data: acc } = await supabaseAdmin
+          const { data: accs } = await supabaseAdmin
             .from('connected_accounts')
             .select('organization_id, user_id')
             .eq('provider', 'messenger')
             .eq('account_identifier', String(pageId))
             .eq('status', 'connected')
-            .limit(1)
-            .maybeSingle();
-          if (acc?.organization_id) {
-            resolvedOrgId = resolvedOrgId || acc.organization_id;
-            resolvedUserId = resolvedUserId || acc.user_id || undefined;
+            .limit(2);
+          const distinctOrgs = Array.from(
+            new Set((accs || []).map((row) => row.organization_id).filter(Boolean))
+          );
+          if (distinctOrgs.length > 1) {
+            ambiguous = true;
+            resolvedOrgId = undefined;
+            resolvedUserId = undefined;
+            console.warn(
+              `[FacebookMessengerAdapter] Ambiguous account mapping: ${distinctOrgs.length} organizations linked to page ${pageId}. Routing rejected.`
+            );
+          } else if (accs?.[0]?.organization_id) {
+            resolvedOrgId = resolvedOrgId || accs[0].organization_id;
+            resolvedUserId = resolvedUserId || accs[0].user_id || undefined;
           }
         } catch {
           // Leave unresolved if DB query fails (never fall back cross-tenant)
+        }
+      }
+      if (!ambiguous && (!resolvedOrgId || !resolvedUserId)) {
+        const memPage = FacebookMessengerAdapter.inMemoryConnectedPages.get(pageId);
+        if (memPage) {
+          resolvedOrgId = resolvedOrgId || memPage.organizationId;
+          resolvedUserId = resolvedUserId || memPage.userId;
         }
       }
     }

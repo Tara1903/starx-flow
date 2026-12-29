@@ -13,6 +13,7 @@ import {
 import { useTaskStore } from "../../store/taskStore";
 import { Task } from "../../types/database";
 import { crmFetch, type WorkspaceSelection } from "../../lib/crm/crmApi";
+import { useOptionalWorkspaceContext } from "../../components/workspace/WorkspaceContextProvider";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -49,14 +50,29 @@ export function TasksSection() {
   const [canAssign, setCanAssign] = useState(false);
   const [teamMembers, setTeamMembers] = useState<Array<{ userId: string; name: string }>>([]);
 
+  const workspaceCtx = useOptionalWorkspaceContext();
+  const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
+
   useEffect(() => {
     fetchTasks();
+    const targetTaskId = new URLSearchParams(window.location.search).get("taskId");
+    if (targetTaskId) setHighlightedTaskId(targetTaskId);
+    const onWorkspaceChanged = () => {
+      setHighlightedTaskId(null);
+      void fetchTasks();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [fetchTasks]);
 
   useEffect(() => {
     let current = true;
+    const scopeFromCtx = workspaceCtx?.scope;
+    const scopePromise = scopeFromCtx
+      ? Promise.resolve({ ok: true, data: scopeFromCtx })
+      : crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' });
     void Promise.all([
-      crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' }),
+      scopePromise,
       crmFetch<{ members: Array<{ userId?: string; name: string; status: string }> }>('/api/team', { cache: 'no-store' }),
     ]).then(([scope, team]) => {
       if (!current) return;
@@ -67,7 +83,7 @@ export function TasksSection() {
         .map(member => ({ userId: member.userId!, name: member.name })) : []);
     });
     return () => { current = false; };
-  }, []);
+  }, [workspaceCtx?.scope?.organizationId, workspaceCtx?.scope?.role]);
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +149,15 @@ export function TasksSection() {
         {columnTasks.map((task) => {
           const pBadge = PRIORITY_BADGES[task.priority] || PRIORITY_BADGES.medium;
           return (
-            <div key={task.id} className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5 text-xs")}>
+            <div
+              key={task.id}
+              data-task-id={task.id}
+              className={cn(
+                CONSOLE_SUBCARD,
+                "p-3.5 space-y-2.5 text-xs",
+                highlightedTaskId === task.id && "ring-2 ring-selected/70 border-selected"
+              )}
+            >
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-medium text-ink leading-snug">{task.title}</h3>
                 <button

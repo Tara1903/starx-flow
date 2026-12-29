@@ -36,13 +36,24 @@ const SUGGESTIONS_PLATFORM = [
   "Run commercial reconciliation check",
 ];
 
+export const ASSISTANT_TOGGLE_EVENT = "starx:toggle-assistant";
+
+export interface AssistantActiveContext {
+  route: string;
+  module?: string;
+  selectedEntityType?: string;
+  selectedEntityId?: string;
+}
+
 export function AutopilotAssistant({
   scope,
   currentRoute,
+  activeContext,
   defaultOpen = false,
 }: {
   scope: "workspace" | "platform";
   currentRoute: string;
+  activeContext?: AssistantActiveContext;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -56,9 +67,25 @@ export function AutopilotAssistant({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) setOpen(false);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    const onToggle = () => setOpen((prev) => !prev);
+    const onWorkspaceChanged = () => {
+      setConversationId(undefined);
+      setMessages([]);
+      setError(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(ASSISTANT_TOGGLE_EVENT, onToggle);
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(ASSISTANT_TOGGLE_EVENT, onToggle);
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -103,7 +130,13 @@ export function AutopilotAssistant({
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-          body: JSON.stringify({ message: text, conversationId, currentRoute, stream: true }),
+          body: JSON.stringify({
+            message: text,
+            conversationId,
+            currentRoute,
+            activeContext: activeContext ?? { route: currentRoute },
+            stream: true,
+          }),
         });
         if (!res.ok || !res.body) {
           const json = await res.json().catch(() => null);
@@ -178,7 +211,7 @@ export function AutopilotAssistant({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={scope === "platform" ? "Open Command Autopilot" : "Open StarX Autopilot"}
-          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-4 md:right-5 z-40 inline-flex items-center gap-2 rounded-full bg-action hover:bg-action-hover text-on-action px-4 py-2.5 text-xs font-medium shadow-lg border border-selected/30 transition-transform active:scale-[0.98] cursor-pointer"
+          className="hidden md:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 rounded-full bg-action hover:bg-action-hover text-on-action px-4 py-2.5 text-xs font-medium shadow-lg border border-selected/30 transition-transform active:scale-[0.98] cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
           <span>{scope === "platform" ? "Command Autopilot" : "Autopilot"}</span>
@@ -197,7 +230,7 @@ export function AutopilotAssistant({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-ink truncate">StarX Autopilot</p>
-                <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted uppercase tracking-wider truncate">
+                <p className="text-[10px] font-mono text-ink-muted uppercase tracking-wider truncate">
                   {scope === "platform" ? "Platform Scope · Command" : "Workspace Scope"}
                 </p>
               </div>
@@ -233,7 +266,7 @@ export function AutopilotAssistant({
                   Every tool call runs through the Unified Tool Gateway with RBAC, hierarchical autonomy limits, and verified outcomes.
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-[family-name:var(--font-sx-mono)] uppercase tracking-wider text-ink-muted px-0.5">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-ink-muted px-0.5">
                     Suggested checks
                   </p>
                   {suggestions.map((s) => (
@@ -285,7 +318,7 @@ export function AutopilotAssistant({
                           )}
                           <span className="truncate">{c.title}</span>
                           {c.status && (
-                            <span className="ml-auto text-[9px] font-[family-name:var(--font-sx-mono)] uppercase px-1.5 py-0.5 rounded bg-surface border border-divider shrink-0">
+                            <span className="ml-auto text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface border border-divider shrink-0">
                               {c.status}
                             </span>
                           )}
@@ -297,7 +330,7 @@ export function AutopilotAssistant({
                 )}
 
                 {m.role === "assistant" && m.streamingMode && (
-                  <span className="text-[9px] font-[family-name:var(--font-sx-mono)] text-ink-muted px-1">
+                  <span className="text-[9px] font-mono text-ink-muted px-1">
                     {m.provider ? `${m.provider}${m.model ? ` · ${m.model}` : ""} · ` : ""}
                     {m.streamingMode}
                   </span>

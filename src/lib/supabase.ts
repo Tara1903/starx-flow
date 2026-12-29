@@ -13,6 +13,21 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const REALTIME_BACKOFF_STEPS_MS = [1000, 2000, 5000, 10000, 30000, 60000];
+
+/** Bounded progressive backoff for Supabase Realtime reconnects (1s..60s cap). */
+export function realtimeReconnectAfterMs(tries: number): number {
+  const index = Math.min(Math.max(0, Math.floor(tries) - 1), REALTIME_BACKOFF_STEPS_MS.length - 1);
+  return REALTIME_BACKOFF_STEPS_MS[index];
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    flowType: 'pkce',
+  },
+  realtime: {
+    reconnectAfterMs: realtimeReconnectAfterMs,
+  },
+});
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);

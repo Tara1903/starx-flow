@@ -35,7 +35,10 @@ internal class SecureSessionPersistence(private val storage: SecureStorage) : Se
         check(read() == value) { "Secure session could not be saved" }
     }
 
-    override fun clear() = storage.clearAll()
+    override fun clear() {
+        // Remove ONLY the session entry so `native_device_id` and device-binding survive logouts and workspace switches.
+        storage.remove(SESSION_KEY)
+    }
 
     private companion object {
         const val SESSION_KEY = "starx_verified_session_v2"
@@ -97,7 +100,10 @@ class MobileSessionStore internal constructor(
         loggedIn.value = true
     }
 
+    private var sessionEpoch = 0L
+
     internal fun clear() {
+        sessionEpoch++
         unpublish()
         try {
             persistence.clear()
@@ -106,9 +112,20 @@ class MobileSessionStore internal constructor(
         }
     }
 
+    suspend fun signOutSerialized() = lock.withLock { clear() }
+
+    fun signOut() = clear()
+
     private fun unpublish() {
         active.value = null
         user.value = null
         loggedIn.value = false
+    }
+
+    companion object {
+        fun createWithSecureStorage(
+            storage: SecureStorage,
+            clearOfflineCache: () -> Unit
+        ): MobileSessionStore = MobileSessionStore(SecureSessionPersistence(storage), clearOfflineCache)
     }
 }

@@ -119,6 +119,48 @@ export class InboxService {
   }
 
   /**
+   * Lightweight conversation authorization check for high-frequency endpoints (e.g., presence heartbeats).
+   * Selects only ownership/scope columns instead of hydrating full leads + message history.
+   */
+  static async verifyConversationAccessLite(
+    conversationId: string,
+    session: { user: { id: string }; organizationId?: string }
+  ): Promise<{ authorized: boolean; status?: 403 | 404; error?: string }> {
+    const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const cached = isSupabaseAdminConfigured ? undefined : this.inMemoryConversations.get(conversationId);
+    let convo: { id: string; user_id: string; organization_id?: string | null } | null = cached ?? null;
+
+    if (!convo) {
+      try {
+        const { data, error } = await client
+          .from('conversations')
+          .select('id, user_id, organization_id')
+          .eq('id', conversationId)
+          .maybeSingle();
+        if (!error && data) {
+          convo = data;
+        }
+      } catch {
+        // Fallback
+      }
+    }
+
+    if (!convo) {
+      return { authorized: false, status: 404, error: 'Conversation not found' };
+    }
+
+    if (!conversationInWorkspace(convo as Conversation, session.user.id, session.organizationId)) {
+      return {
+        authorized: false,
+        status: 403,
+        error: 'Forbidden: You do not have access to this conversation',
+      };
+    }
+
+    return { authorized: true };
+  }
+
+  /**
    * Fetches organization-scoped conversations with filtering, search, and pagination.
    */
   static async fetchConversations(options: InboxFilterOptions): Promise<{ conversations: any[]; totalCount: number }> {
@@ -298,14 +340,18 @@ export class InboxService {
     };
 
     // Update in-memory thread, hydrating from DB if running in a fresh serverless worker
-    let cached = durableOperationId ? undefined : this.inMemoryConversations.get(conversationId);
+    const workspaceId = options.organizationId || userId;
+    let cached = isSupabaseAdminConfigured ? undefined : this.inMemoryConversations.get(conversationId);
+    if (cached && !conversationInWorkspace(cached, userId, workspaceId)) {
+      throw new Error('Conversation is unavailable in this workspace.');
+    }
     if (!cached && isValidUuid(conversationId)) {
       try {
         let conversation = client
           .from('conversations')
           .select('*')
           .eq('id', conversationId);
-        if (durableOperationId) conversation = conversation.eq('organization_id', options.organizationId!);
+        if (isSupabaseAdminConfigured) conversation = conversation.or(leadWorkspaceFilter(workspaceId, userId));
         const { data: dbConvo } = await conversation.maybeSingle();
         if (dbConvo) {
           cached = { ...(dbConvo as any), messages: [] };
@@ -316,7 +362,7 @@ export class InboxService {
       }
     }
     if (!cached) {
-      if (durableOperationId) throw new Error('Governed message conversation is unavailable.');
+      if (isSupabaseAdminConfigured) throw new Error('Conversation is unavailable in this workspace.');
       const newConvo: Conversation & { messages: Message[]; priority?: string } = {
         id: conversationId,
         user_id: userId,
@@ -374,7 +420,7 @@ export class InboxService {
               updated_at: timestamp,
             })
             .eq('id', conversationId);
-          if (durableOperationId) update = update.eq('organization_id', options.organizationId!);
+          if (isSupabaseAdminConfigured) update = update.or(leadWorkspaceFilter(workspaceId, userId));
           const { error: updateError } = await update;
           if (updateError) throw new Error('Could not update conversation');
         }
@@ -403,7 +449,7 @@ export class InboxService {
             .eq('lead_id', (cached as any).lead_id)
             .eq('channel', String(cached.channel || '').toLowerCase())
             .limit(1);
-          if (durableOperationId) identity = identity.eq('organization_id', options.organizationId!);
+          if (isSupabaseAdminConfigured) identity = identity.eq('organization_id', workspaceId);
           const { data: ident } = await identity.maybeSingle();
           if (ident?.external_user_id) {
             recipient = ident.external_user_id;
@@ -604,9 +650,21 @@ export class InboxService {
       lastSeenAt: Date.now(),
     });
 
-    // Distributed serverless presence persistence
+    // Distributed serverless presence persistence (throttled SQL RPC avoids redundant writes/WAL)
     try {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+      if (typeof window === 'undefined' && isSupabaseAdminConfigured) {
+        const rpc = await client.rpc('upsert_conversation_presence_if_stale', {
+          p_conversation_id: conversationId,
+          p_agent_id: agentId,
+          p_agent_name: agentName,
+          p_organization_id: organizationId || null,
+          p_min_refresh_seconds: 15,
+          p_ttl_seconds: Math.round(this.PRESENCE_TIMEOUT_MS / 1000),
+        });
+        if (!rpc.error) return;
+        if (rpc.error.code !== 'PGRST202' && rpc.error.code !== '42883') return;
+      }
       const now = new Date();
       const expiresAt = new Date(now.getTime() + this.PRESENCE_TIMEOUT_MS);
       await client.from('conversation_presence').upsert({

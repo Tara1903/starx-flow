@@ -409,7 +409,7 @@ export async function revokeWorkspaceMetaConnection(params: {
           ? 'Messenger'
           : null;
 
-  if (channelKey && isValidUuid(params.actorUserId)) {
+  if (channelKey && isValidUuid(params.actorUserId) && params.organizationId === INTERNAL_PLATFORM_ORG_ID) {
     await supabaseAdmin
       .from('connected_channels')
       .update({ is_connected: false, credentials: {}, last_synced: new Date().toISOString() })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -23,15 +23,12 @@ const UpdatePreferencesSchema = z
 
 export async function GET(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
-    if (!appCheck.allowed) {
-      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/preferences', auth.session);
+    if (!sec.allowed) return apiErrorResponse(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.');
 
     const preferences = await PushNotificationService.getPreferences({
       userId: auth.session.user.id,
@@ -46,15 +43,12 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
-    if (!appCheck.allowed) {
-      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/preferences', auth.session);
+    if (!sec.allowed) return apiErrorResponse(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.');
 
     const body = await req.json().catch(() => null);
     const parsed = UpdatePreferencesSchema.safeParse(body);

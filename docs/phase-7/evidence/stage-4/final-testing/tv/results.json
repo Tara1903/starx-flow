@@ -1,0 +1,13 @@
+﻿{
+    "image":  "system-images;android-30;android-tv;x86",
+    "executedUtc":  "2026-12-29T13:05:06.3335409Z",
+    "pidAlive":  true,
+    "avd":  "Temp_StarX_TV",
+    "api":  "30",
+    "installResult":  "Performing Incremental Install Performing Streamed Install Success",
+    "amStart":  "Starting: Intent { cmp=com.starxflow.tv/.TvMainActivity } | Status: ok | LaunchState: COLD | Activity: com.starxflow.tv/.TvMainActivity | TotalTime: 1004 | WaitTime: 1051 | Complete",
+    "status":  "PASS",
+    "meminfoSummary":  "           TOTAL PSS:    29924            TOTAL RSS:   138500       TOTAL SWAP PSS:       75",
+    "wmSize":  "Physical size: 1920x1080",
+    "fatalOrAnrCount":  0
+}

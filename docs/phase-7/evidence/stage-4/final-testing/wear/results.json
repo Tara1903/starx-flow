@@ -1,0 +1,13 @@
+﻿{
+    "image":  "system-images;android-34;android-wear;x86_64",
+    "executedUtc":  "2026-12-29T13:06:24.0324494Z",
+    "pidAlive":  true,
+    "avd":  "Temp_StarX_Wear",
+    "api":  "34",
+    "installResult":  "Performing Incremental Install Performing Streamed Install Success",
+    "amStart":  "Starting: Intent { cmp=com.starxflow.wear/.WearMainActivity } | Status: ok | LaunchState: COLD | Activity: com.starxflow.wear/.WearMainActivity | TotalTime: 1230 | WaitTime: 1234 | Complete",
+    "status":  "PASS",
+    "meminfoSummary":  "           TOTAL PSS:    26411            TOTAL RSS:   155060      TOTAL SWAP (KB):        0",
+    "wmSize":  "Physical size: 454x454",
+    "fatalOrAnrCount":  0
+}

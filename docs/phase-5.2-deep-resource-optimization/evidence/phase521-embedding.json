@@ -1,0 +1,70 @@
+{
+  "controlledProfiles": [
+    {
+      "total": 10,
+      "duplicates": 0,
+      "calls": 10,
+      "accountingRpcs": 22
+    },
+    {
+      "total": 10,
+      "duplicates": 1,
+      "calls": 9,
+      "accountingRpcs": 20
+    },
+    {
+      "total": 12,
+      "duplicates": 3,
+      "calls": 9,
+      "accountingRpcs": 20
+    },
+    {
+      "total": 12,
+      "duplicates": 6,
+      "calls": 6,
+      "accountingRpcs": 14
+    },
+    {
+      "total": 10,
+      "duplicates": 9,
+      "calls": 1,
+      "accountingRpcs": 4
+    },
+    {
+      "total": 12,
+      "duplicates": 11,
+      "calls": 1,
+      "accountingRpcs": 4
+    },
+    {
+      "timeoutMs": 2505.9629999999997,
+      "attempts": 1
+    }
+  ],
+  "prose": [
+    {
+      "name": "handbook",
+      "chunks": 19,
+      "baseline": 12,
+      "calls": 12
+    },
+    {
+      "name": "faq",
+      "chunks": 21,
+      "baseline": 12,
+      "calls": 12
+    },
+    {
+      "name": "repeatedPolicy",
+      "chunks": 21,
+      "baseline": 12,
+      "calls": 8
+    },
+    {
+      "name": "mixedLanguage",
+      "chunks": 27,
+      "baseline": 12,
+      "calls": 12
+    }
+  ]
+}

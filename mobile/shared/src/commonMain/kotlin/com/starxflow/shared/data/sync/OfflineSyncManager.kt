@@ -183,8 +183,10 @@ class ApiMutationDispatcher(
                 val res = apiClient.updateAgent(mutation.entityId, payload.isActive)
                 if (res is StarXResult.Success && res.data && database != null) {
                     database.starXDatabaseQueries.updateAgentStatus(
-                        if (payload.isActive) 1L else 0L,
-                        mutation.entityId
+                        isActive = if (payload.isActive) 1L else 0L,
+                        id = mutation.entityId,
+                        userId = mutation.userId,
+                        organizationId = mutation.organizationId
                     )
                 }
                 res
@@ -194,8 +196,10 @@ class ApiMutationDispatcher(
                 val res = apiClient.updateWorkflow(mutation.entityId, payload.isActive)
                 if (res is StarXResult.Success && res.data && database != null) {
                     database.starXDatabaseQueries.updateWorkflowStatus(
-                        if (payload.isActive) 1L else 0L,
-                        mutation.entityId
+                        isActive = if (payload.isActive) 1L else 0L,
+                        id = mutation.entityId,
+                        userId = mutation.userId,
+                        organizationId = mutation.organizationId
                     )
                 }
                 res
@@ -209,9 +213,11 @@ class ApiMutationDispatcher(
                 )
                 if (res is StarXResult.Success && res.data && database != null) {
                     database.starXDatabaseQueries.updateConversationMode(
-                        payload.controlMode,
-                        payload.handoffReason,
-                        mutation.entityId
+                        controlMode = payload.controlMode,
+                        handoffReason = payload.handoffReason,
+                        id = mutation.entityId,
+                        userId = mutation.userId,
+                        organizationId = mutation.organizationId
                     )
                 }
                 res
@@ -272,7 +278,12 @@ class ApiMutationDispatcher(
                 val payload = json.decodeFromString<LeadStatusMutationPayload>(mutation.payloadJson)
                 when (val res = apiClient.patchOrderStatus(mutation.entityId, payload.status)) {
                     is StarXResult.Success -> {
-                        database?.starXDatabaseQueries?.updateOrderStatus(res.data.status, mutation.entityId)
+                        database?.starXDatabaseQueries?.updateOrderStatus(
+                            status = res.data.status,
+                            id = mutation.entityId,
+                            userId = mutation.userId,
+                            organizationId = mutation.organizationId
+                        )
                         StarXResult.Success(true)
                     }
                     is StarXResult.Error -> res
@@ -283,7 +294,12 @@ class ApiMutationDispatcher(
                 val payload = json.decodeFromString<LeadStatusMutationPayload>(mutation.payloadJson)
                 when (val res = apiClient.updateTaskStatus(mutation.entityId, payload.status)) {
                     is StarXResult.Success -> {
-                        database?.starXDatabaseQueries?.updateTaskStatus(res.data.status, mutation.entityId)
+                        database?.starXDatabaseQueries?.updateTaskStatus(
+                            status = res.data.status,
+                            id = mutation.entityId,
+                            userId = mutation.userId,
+                            organizationId = mutation.organizationId
+                        )
                         StarXResult.Success(true)
                     }
                     is StarXResult.Error -> res

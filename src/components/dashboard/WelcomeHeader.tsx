@@ -2,14 +2,19 @@
 
 import React from "react";
 import { useAuthStore } from "../../store/authStore";
+import { useOptionalWorkspaceContext } from "../workspace/WorkspaceContextProvider";
 import { CONSOLE_HEADING } from "../../lib/consoleSurface";
 
 export function WelcomeHeader() {
   const user = useAuthStore((s) => s.user);
   const workflows = useAuthStore((s) => s.workflows);
+  const workspaceCtx = useOptionalWorkspaceContext();
   const activeCount = workflows.filter((w) => w.isActive).length;
 
-  const businessName = user?.businessName || "Workspace overview";
+  const activeWorkspace = workspaceCtx?.scope?.workspaces.find(
+    (w) => w.id === workspaceCtx.scope?.organizationId
+  );
+  const businessName = activeWorkspace?.name || user?.businessName || "Workspace overview";
   const businessMeta = [user?.businessType, user?.name].filter(Boolean).join(" · ");
 
   return (

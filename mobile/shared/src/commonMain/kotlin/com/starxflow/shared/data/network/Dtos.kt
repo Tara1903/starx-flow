@@ -35,6 +35,8 @@ data class SendOtpResponse(
     val success: Boolean,
     val message: String? = null,
     val expiresAt: String? = null,
+    val code: String? = null,
+    val retryAfterSeconds: Int? = null,
     val error: String? = null
 )
 
@@ -66,11 +68,45 @@ data class VerifyOtpResponse(
 )
 
 @Serializable
+data class SupabaseAuthUserDto(
+    val id: String? = null,
+    val email: String? = null
+)
+
+@Serializable
 data class SupabaseTokenResponse(
     @SerialName("access_token") val accessToken: String? = null,
     @SerialName("refresh_token") val refreshToken: String? = null,
     @SerialName("token_type") val tokenType: String? = null,
-    @SerialName("expires_in") val expiresIn: Long? = null
+    @SerialName("expires_in") val expiresIn: Long? = null,
+    @SerialName("user") val user: SupabaseAuthUserDto? = null
+)
+
+@Serializable
+data class NativeTokenUserDto(
+    val id: String,
+    val email: String,
+    val name: String = "",
+    val businessName: String = "Personal Workspace",
+    val businessType: String = "General",
+    val role: String = "owner",
+    val onboardingComplete: Boolean = true,
+    val organizationId: String
+)
+
+@Serializable
+data class NativeTokenExchangeResponse(
+    @SerialName("access_token") val accessToken: String? = null,
+    @SerialName("refresh_token") val refreshToken: String? = null,
+    @SerialName("token_type") val tokenType: String? = null,
+    @SerialName("expires_in") val expiresIn: Long? = null,
+    val user: NativeTokenUserDto? = null,
+    @SerialName("organization_id") val organizationId: String? = null,
+    @SerialName("provider_used") val providerUsed: String? = null,
+    @SerialName("device_registered") val deviceRegistered: Boolean = false,
+    @SerialName("session_bound") val sessionBound: Boolean = false,
+    val error: String? = null,
+    @SerialName("error_description") val errorDescription: String? = null
 )
 
 @Serializable

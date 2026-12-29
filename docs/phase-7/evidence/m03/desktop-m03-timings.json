@@ -1,0 +1,11 @@
+{
+  "platform": "Windows JVM Compose Desktop (Skia SKSL raster surface)",
+  "resolution": "1280x720",
+  "frames": 20,
+  "refractionAvgMs": 265.478,
+  "refractionP95Ms": 326.409,
+  "blurBaselineAvgMs": 52.214,
+  "blurBaselineP95Ms": 59.557,
+  "liveRefractionShaderCompiled": true,
+  "outputImage": "desktop-m03-refraction-comparison.png"
+}

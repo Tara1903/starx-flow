@@ -1,0 +1,91 @@
+{
+  "passed": 14,
+  "failed": 0,
+  "total": 14,
+  "results": [
+    {
+      "id": "AUTH-1",
+      "name": "Protected customer APIs return 401 when unauthenticated",
+      "status": "PASS",
+      "ms": 262
+    },
+    {
+      "id": "VOICE-1",
+      "name": "POST /api/voice/simulate returns 403 FEATURE_DISABLED by default",
+      "status": "PASS",
+      "ms": 109
+    },
+    {
+      "id": "OVERVIEW-1",
+      "name": "GET /api/dashboard/overview returns real workspace counts & locale",
+      "status": "PASS",
+      "ms": 192
+    },
+    {
+      "id": "FAULT-1",
+      "name": "Injected DB failure marks overview partial without leaking SQL details",
+      "status": "PASS",
+      "ms": 89
+    },
+    {
+      "id": "NOTIF-1",
+      "name": "Admin/owner can mark notification read; non-admin member gets 403",
+      "status": "PASS",
+      "ms": 147
+    },
+    {
+      "id": "SEARCH-1",
+      "name": "Search returns entity-specific deep links with workspace currency",
+      "status": "PASS",
+      "ms": 273
+    },
+    {
+      "id": "TENANT-1",
+      "name": "Cross-tenant access rejected on business/agent memory & goal routes",
+      "status": "PASS",
+      "ms": 316
+    },
+    {
+      "id": "ONBOARD-1",
+      "name": "Onboarding rejects invalid step IDs and oversized payloads",
+      "status": "PASS",
+      "ms": 135
+    },
+    {
+      "id": "E2E-A",
+      "name": "Scenario A (Dental): create memory, goal, agent memory, verify persistence",
+      "status": "PASS",
+      "ms": 309
+    },
+    {
+      "id": "E2E-B",
+      "name": "Scenario B (Fabrication Org B): workflow + INR goal isolated from Org A",
+      "status": "PASS",
+      "ms": 206
+    },
+    {
+      "id": "E2E-C",
+      "name": "Scenario C (Coaching): update goal progress & mark achieved persisted",
+      "status": "PASS",
+      "ms": 154
+    },
+    {
+      "id": "E2E-D",
+      "name": "Scenario D (Restaurant): save & delete business memory persisted",
+      "status": "PASS",
+      "ms": 255
+    },
+    {
+      "id": "E2E-E",
+      "name": "Scenario E (Service Business): workflow scope read & forged assistant context blocked",
+      "status": "PASS",
+      "ms": 340
+    },
+    {
+      "id": "CONNECT-1",
+      "name": "Connect keys/grants isolated per workspace; Instagram manual connect rejected",
+      "status": "PASS",
+      "ms": 173
+    }
+  ]
+}

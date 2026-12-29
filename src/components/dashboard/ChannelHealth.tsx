@@ -99,24 +99,30 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
   const [report, setReport] = useState<WorkspaceIntegrationHealthReport | null>(null);
   const [probing, setProbing] = useState(false);
+  const fetchGenRef = React.useRef(0);
 
   const loadHealth = useCallback(async (probe = false) => {
+    const myGen = ++fetchGenRef.current;
     if (probe) setProbing(true);
     try {
       const res = await crmFetch<{ success: boolean } & WorkspaceIntegrationHealthReport>(
         `/api/integrations/health${probe ? "?probe=true" : ""}`,
         { cache: "no-store" }
       );
+      if (myGen !== fetchGenRef.current) return;
       if (res.ok && res.data?.integrations) {
         setReport(res.data);
       }
     } finally {
-      if (probe) setProbing(false);
+      if (myGen === fetchGenRef.current && probe) setProbing(false);
     }
   }, []);
 
   useEffect(() => {
     void loadHealth(false);
+    const onSwitch = () => void loadHealth(false);
+    window.addEventListener("starx:workspace-changed", onSwitch);
+    return () => window.removeEventListener("starx:workspace-changed", onSwitch);
   }, [loadHealth]);
 
   const byKey = new Map((report?.integrations || []).map((item) => [item.key, item]));

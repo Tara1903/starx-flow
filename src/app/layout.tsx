@@ -21,12 +21,14 @@ const cormorantGaramond = Cormorant_Garamond({
   variable: '--font-cormorant',
   weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
+  preload: false,
 });
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-jakarta',
   display: 'swap',
+  preload: false,
 });
 
 const inter = Inter({
@@ -40,6 +42,7 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 const playfairDisplay = localFont({
@@ -47,6 +50,7 @@ const playfairDisplay = localFont({
   variable: '--font-serif',
   weight: '400 700',
   display: 'swap',
+  preload: false,
 });
 
 const interTight = Inter_Tight({
@@ -54,6 +58,7 @@ const interTight = Inter_Tight({
   variable: '--font-sx-sans',
   weight: ['400', '500', '600', '700'],
   display: 'swap',
+  preload: false,
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -62,6 +67,7 @@ const instrumentSerif = Instrument_Serif({
   weight: '400',
   style: ['normal', 'italic'],
   display: 'swap',
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -69,6 +75,7 @@ const geistMono = Geist_Mono({
   variable: '--font-sx-mono',
   weight: ['400', '500', '600'],
   display: 'swap',
+  preload: false,
 });
 
 const barlow = Barlow({
@@ -76,6 +83,7 @@ const barlow = Barlow({
   variable: '--font-barlow',
   weight: ['300', '400', '500', '600'],
   display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {

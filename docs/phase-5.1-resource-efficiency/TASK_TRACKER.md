@@ -18,5 +18,6 @@
 | `M13` | `DONE_LOCAL` | `scripts/phase51-db-snapshot.sql` + `scripts/phase51-compare-deltas.mjs` |
 | `M14` | `DONE_LOCAL` | Independent `security-auditor` completed; `1 HIGH` + `7 MEDIUM` + `5 LOW` repaired & retested |
 | `M15` | `DONE_LOCAL` | All docs updated, clean commit prepared, stopped at `M16` production approval gate |
-| `M16` | `AWAITING_OWNER_APPROVAL` | Exact migration SHA-256 allowlist + prod deploy + optional retention/region approvals |
-| `M17–M20` | `PENDING_M16` | Hosted 24h delta, `pg_net >= 0.20.3` upgrade when offered by Supabase, final score |
+| `M16` | `DONE` | Controlled production release `0058e54` (`hnd1`, `dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY`, ledger `80`, 3 additive migrations verified) |
+| `M17` | `DONE_CONDITIONAL` | Elapsed `30.421 h` observation (`t-obs0 → t-obs24`, [`evidence/t-obs24-delta.json`](./evidence/t-obs24-delta.json)): scheduler **PASS** (`-93.2%` idle dispatches, `-87.5%` heartbeats, `0` rollbacks, `1` disk block read), **Temp IO `OPEN` (`6.52 GiB/day`, `99.95%` unattributed)** |
+| `M18–M20` | `OPEN` | Execute bounded temp-IO diagnostic plan, upgrade `pg_net >= 0.20.3` when offered by Supabase, confirm Vercel filter/period, re-score |

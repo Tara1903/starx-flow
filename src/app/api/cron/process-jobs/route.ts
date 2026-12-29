@@ -4,6 +4,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { runSchedulerRetention } from '@/lib/jobs/schedulerRetention';
 import crypto from 'crypto';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
@@ -538,25 +539,44 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         : Promise.resolve({ skipped: true, degraded: false, reason: 'not_due', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
       isSupabaseAdminConfigured && activeSubsystems.dailyMaintenance && retentionEnabled
         ? measure('scheduler-retention', async () => {
-            const [cronRes, rcptRes] = await Promise.all([
-              supabaseAdmin.rpc('purge_old_cron_run_details', { p_retain_days: 7, p_limit: 1000 }),
-              supabaseAdmin.rpc('purge_old_scheduler_dispatch_receipts', { p_retain_days: 14, p_limit: 1000 }),
-            ]);
-            if (cronRes.error || rcptRes.error) {
-              console.error('[Cron] scheduler-retention failed', {
-                dispatchId,
-                cronErr: cronRes.error?.code,
-                rcptErr: rcptRes.error?.code,
-              });
+            const ret = await runSchedulerRetention(deadlineMs).catch((err: unknown) => {
+              console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+              return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
+            });
+            // Bounded expired-presence cleanup (up to 3 batches of 1,000 rows, isolated try/catch)
+            try {
+              for (let batch = 0; batch < 3; batch++) {
+                const remainingMs = deadlineMs - Date.now() - 1000;
+                if (remainingMs <= 0) break;
+                const { data: pruned, error: pruneErr } = await supabaseAdmin
+                  .rpc('prune_expired_conversation_presence', { p_grace_seconds: 3600, p_limit: 1000 })
+                  .abortSignal(AbortSignal.timeout(Math.min(remainingMs, 2000)));
+                if (pruneErr) {
+                  if (pruneErr.code !== 'PGRST202' && pruneErr.code !== '42883') {
+                    console.warn('[Cron] presence-retention failed', { dispatchId, code: pruneErr.code });
+                  }
+                  break;
+                }
+                if (typeof pruned !== 'number' || pruned < 1000) break;
+              }
+            } catch (err) {
+              console.warn('[Cron] presence-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
             }
-            return {
-              pruned: !cronRes.error && !rcptRes.error,
-              cronDeleted: Number(cronRes.data || 0),
-              receiptsDeleted: Number(rcptRes.data || 0),
-            };
-          }).catch((err: unknown) => {
-            console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
-            return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
+            // Bounded Phase 7 native OTP/pairing/watch TTL cleanup (M4, non-fatal if migration pending)
+            try {
+              const remainingMs = deadlineMs - Date.now() - 1000;
+              if (remainingMs > 0) {
+                const { error: p7Err } = await supabaseAdmin
+                  .rpc('prune_expired_native_phase7_records', { p_grace_seconds: 3600, p_limit: 1000 })
+                  .abortSignal(AbortSignal.timeout(Math.min(remainingMs, 2000)));
+                if (p7Err && p7Err.code !== 'PGRST202' && p7Err.code !== '42883') {
+                  console.warn('[Cron] phase7-retention failed', { dispatchId, code: p7Err.code });
+                }
+              }
+            } catch (err) {
+              console.warn('[Cron] phase7-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            }
+            return ret;
           })
         : Promise.resolve({ pruned: false, cronDeleted: 0, receiptsDeleted: 0 }),
     ] as const);
@@ -587,6 +607,9 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         { status: 503 }
       );
     }
+    if (retentionEnabled && activeSubsystems.dailyMaintenance && !schedRetention.pruned) {
+      console.error('[Cron] Scheduler retention incomplete, retry at next daily maintenance', { dispatchId });
+    }
     const success =
       summary.success &&
       (!isSupabaseAdminConfigured || knowledgeProjection.available) &&
@@ -604,7 +627,8 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
       aiReconcile: activeSubsystems.aiReconcile,
       sxieSweep: activeSubsystems.sxieSweep && !('skipped' in sxieBackground && sxieBackground.skipped) && sxieBackground.eventsFailed === 0,
       autopilot: activeSubsystems.autopilot && !autopilotProactive.skipped && !autopilotProactive.degraded,
-      dailyMaintenance: activeSubsystems.dailyMaintenance && keyMaintOk && (!retentionEnabled || Boolean(schedRetention.pruned)),
+      // A failed optional prune must not repeatedly trigger unrelated daily work.
+      dailyMaintenance: activeSubsystems.dailyMaintenance && keyMaintOk,
       retentionPruned: Boolean(schedRetention.pruned),
     };
     if (!await acknowledge(success, summary, completedSubsystems)) {

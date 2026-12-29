@@ -24,7 +24,7 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AutopilotAssistant } from "@/components/autopilot/AutopilotAssistant";
+import { ClassCStepUpModal, type StepUpApprovalTarget } from "@/components/autopilot/ClassCStepUpModal";
 import { AUTONOMY_LEVEL_META, type AutonomyLevel } from "@/lib/autopilot/types";
 import {
   CUSTOMER_OBJECTIVE_TEMPLATES,
@@ -77,6 +77,7 @@ export default function CustomerAutopilotPage() {
   const [detections, setDetections] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [approvals, setApprovals] = useState<any[]>([]);
+  const [stepUpTarget, setStepUpTarget] = useState<StepUpApprovalTarget | null>(null);
   const [executions, setExecutions] = useState<any[]>([]);
   const [selectedExec, setSelectedExec] = useState<{ execution: any; events: any[] } | null>(null);
   const [quotations, setQuotations] = useState<any[]>([]);
@@ -120,33 +121,45 @@ export default function CustomerAutopilotPage() {
   const [wfName, setWfName] = useState("");
   const [wfTrigger, setWfTrigger] = useState<"inquiry_received" | "quote_requested" | "appointment_cancelled" | "lead_stale" | "manual">("lead_stale");
 
+  const loadGenRef = React.useRef(0);
+  const loadAbortRef = React.useRef<AbortController | null>(null);
+
   const loadAll = useCallback(async () => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    const myGen = ++loadGenRef.current;
+
     setLoading(true);
     setError(null);
     try {
-      const hRes = await fetch("/api/autopilot/health", { credentials: "include" });
+      const hRes = await fetch("/api/autopilot/health", { credentials: "include", signal: controller.signal });
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       if (hRes.status === 401) {
         setAuthRequired(true);
         setLoading(false);
         return;
       }
       setAuthRequired(false);
+      const getJson = (url: string) =>
+        fetch(url, { credentials: "include", signal: controller.signal }).then((r) => r.json()).catch(() => null);
       const [h, caps, convs, objs, dets, notifs, apps, execs, qs, wl, imp, mems, roles, pols] = await Promise.all([
         hRes.json().catch(() => null),
-        fetch("/api/autopilot/capabilities", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/conversations", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/objectives", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/proactive", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/notifications", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/approvals", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/executions", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/quotations", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/waitlist", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/impact", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/memory", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/roles", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/policies", { credentials: "include" }).then((r) => r.json()).catch(() => null),
+        getJson("/api/autopilot/capabilities"),
+        getJson("/api/autopilot/conversations"),
+        getJson("/api/autopilot/objectives"),
+        getJson("/api/autopilot/proactive"),
+        getJson("/api/autopilot/notifications"),
+        getJson("/api/autopilot/approvals"),
+        getJson("/api/autopilot/executions"),
+        getJson("/api/autopilot/quotations"),
+        getJson("/api/autopilot/waitlist"),
+        getJson("/api/autopilot/impact"),
+        getJson("/api/autopilot/memory"),
+        getJson("/api/autopilot/roles"),
+        getJson("/api/autopilot/policies"),
       ]);
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       setHealth(h?.data ?? null);
       setCapabilities(caps?.data?.capabilities ?? []);
       setConversations(convs?.data?.conversations ?? []);
@@ -177,14 +190,42 @@ export default function CustomerAutopilotPage() {
         }
       }
     } catch {
+      if (controller.signal.aborted || myGen !== loadGenRef.current) return;
       setError("Failed to load Autopilot data.");
     } finally {
-      setLoading(false);
+      if (myGen === loadGenRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedTab = params.get("tab") as TabId | null;
+    if (requestedTab && TABS.some((t) => t.id === requestedTab)) {
+      setTab(requestedTab);
+    }
     void loadAll();
+    const onWorkspaceChanged = () => {
+      setSelectedConv(null);
+      setSelectedObj(null);
+      setSelectedExec(null);
+      setConversations([]);
+      setObjectives([]);
+      setDetections([]);
+      setNotifications([]);
+      setApprovals([]);
+      setExecutions([]);
+      setQuotations([]);
+      setWaitlist([]);
+      setMemories([]);
+      void loadAll();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      loadAbortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [loadAll]);
 
   const flash = (msg: string) => {
@@ -238,8 +279,8 @@ export default function CustomerAutopilotPage() {
   const unreadNotifs = notifications.filter((n) => !n.read_at).length;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-divider bg-canvas/90 backdrop-blur-md px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="text-ink flex flex-col">
+      <div className="border-b border-divider pb-4 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard"
@@ -252,7 +293,7 @@ export default function CustomerAutopilotPage() {
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-selected shrink-0" />
             <h1 className="text-sm font-semibold truncate">StarX Autopilot</h1>
-            <span className="hidden md:inline text-[10px] font-[family-name:var(--font-sx-mono)] px-2 py-0.5 rounded bg-selected-surface text-selected border border-selected/25 shrink-0">
+            <span className="hidden md:inline text-[10px] font-mono px-2 py-0.5 rounded bg-selected-surface text-selected border border-selected/25 shrink-0">
               Level {health?.effectiveMaxLevel ?? 2}
             </span>
           </div>
@@ -265,9 +306,9 @@ export default function CustomerAutopilotPage() {
           <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
           <span className="hidden sm:inline">Refresh</span>
         </button>
-      </header>
+      </div>
 
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 pb-28 md:pb-12 space-y-5">
+      <div className="flex-1 w-full space-y-5">
         {health?.emergencyPaused && (
           <div className="rounded-xl bg-state-error/10 border border-state-error/30 px-4 py-3 text-xs text-state-error-ink flex items-center gap-2">
             <Pause className="w-4 h-4 shrink-0" />
@@ -287,7 +328,7 @@ export default function CustomerAutopilotPage() {
           </div>
         )}
 
-        <nav aria-label="Autopilot workspace sections" className="flex gap-1 overflow-x-auto pb-1 border-b border-divider">
+        <nav aria-label="Autopilot workspace sections" className="flex flex-wrap gap-1 pb-2 border-b border-divider">
           {TABS.map((t) => {
             const Icon = t.icon;
             return (
@@ -335,7 +376,7 @@ export default function CustomerAutopilotPage() {
                 <p className="text-xs text-ink-secondary leading-relaxed">
                   {health?.billingNote || "Usage measurement is strictly separated from customer billing (flat 1 credit/turn preserved)."}
                 </p>
-                <div className="flex flex-wrap gap-2 text-[10px] font-[family-name:var(--font-sx-mono)]">
+                <div className="flex flex-wrap gap-2 text-[10px] font-mono">
                   <span className="px-2 py-1 rounded bg-raised border border-divider">
                     NVIDIA: {health?.providers?.nvidia?.healthy ? "healthy" : "degraded"}
                   </span>
@@ -413,7 +454,7 @@ export default function CustomerAutopilotPage() {
                         <p className={cn("font-medium", n.read_at ? "text-ink-secondary" : "text-ink")}>{n.title}</p>
                         <p className="text-[11px] text-ink-muted mt-0.5">{n.body}</p>
                       </div>
-                      <span className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted shrink-0">{n.severity}</span>
+                      <span className="text-[10px] font-mono text-ink-muted shrink-0">{n.severity}</span>
                     </div>
                   ))}
                 </div>
@@ -469,7 +510,7 @@ export default function CustomerAutopilotPage() {
                 <div className="space-y-2.5 text-xs">
                   {selectedConv.messages.map((m) => (
                     <div key={m.id} className={cn("rounded-lg p-3 border", m.role === "user" ? "bg-selected-surface border-selected/25" : "bg-canvas-alt border-divider")}>
-                      <p className="text-[10px] font-[family-name:var(--font-sx-mono)] uppercase text-ink-muted mb-1">
+                      <p className="text-[10px] font-mono uppercase text-ink-muted mb-1">
                         {m.role} {m.streaming_mode ? `· ${m.streaming_mode}` : ""}
                       </p>
                       <p className="whitespace-pre-wrap text-ink">{m.content}</p>
@@ -525,7 +566,7 @@ export default function CustomerAutopilotPage() {
                     <div key={o.id} className="rounded-lg bg-canvas-alt border border-divider p-3.5 text-xs space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-ink truncate">{o.name}</span>
-                        <span className="text-[10px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-raised border border-divider">{o.status}</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-raised border border-divider">{o.status}</span>
                       </div>
                       <p className="text-ink-secondary">{o.natural_goal}</p>
                       <p className="text-[10px] text-ink-muted tabular-nums">Target: {o.target_value} {o.unit} · Current: {o.current_value ?? "—"} · Budget: {o.credits_used}/{o.budget_credits} cr</p>
@@ -558,7 +599,7 @@ export default function CustomerAutopilotPage() {
                     <p className="text-ink-muted">No scheduled observations recorded yet.</p>
                   ) : (
                     selectedObj.observations.map((obs) => (
-                      <p key={obs.id} className="font-[family-name:var(--font-sx-mono)] text-[10px] text-ink-secondary">
+                      <p key={obs.id} className="font-mono text-[10px] text-ink-secondary">
                         {new Date(obs.observed_at).toLocaleString()} · value={obs.observed_value ?? "null"} · completeness={obs.data_completeness} · {obs.status_snapshot}
                       </p>
                     ))
@@ -575,7 +616,7 @@ export default function CustomerAutopilotPage() {
                     <p className="font-medium text-ink">{tpl.name}</p>
                     <p className="text-[11px] text-ink-secondary flex-1">{tpl.naturalGoal}</p>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">Rec. L{tpl.recommendedAutonomy}</span>
+                      <span className="text-[10px] font-mono text-ink-muted">Rec. L{tpl.recommendedAutonomy}</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -634,7 +675,7 @@ export default function CustomerAutopilotPage() {
                     <div className="space-y-1">
                       <p className="font-medium text-ink">{d.title}</p>
                       <p className="text-[11px] text-ink-secondary">{d.recommended_action_summary}</p>
-                      <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">{d.severity} · seen {d.occurrence_count}× · {d.status}</p>
+                      <p className="text-[10px] font-mono text-ink-muted">{d.severity} · seen {d.occurrence_count}× · {d.status}</p>
                     </div>
                     {d.status === "open" && (
                       <div className="flex gap-1.5 shrink-0">
@@ -663,14 +704,44 @@ export default function CustomerAutopilotPage() {
                     <div className="space-y-1 min-w-0">
                       <p className="font-medium text-ink truncate">{a.capability_id}</p>
                       <p className="text-[11px] text-ink-secondary">{a.reason}</p>
-                      <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted truncate">
+                      <p className="text-[10px] font-mono text-ink-muted truncate">
                         {a.status} · digest {String(a.input_digest || "").slice(0, 12)}… · plan v{a.plan_version} · pol v{a.policy_version} · exp {a.expires_at ? new Date(a.expires_at).toLocaleDateString() : "—"}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5 shrink-0">
-                      {a.status === "pending" && (
+                      {a.status === "pending" && String(a.risk_class || "").toLowerCase() === "class_d_prohibited" && (
+                        <span className="px-2.5 py-1 rounded-md bg-state-error/15 text-state-error-ink text-[11px] font-medium">Prohibited (Class D)</span>
+                      )}
+                      {a.status === "pending" && String(a.risk_class || "").toLowerCase() !== "class_d_prohibited" && (
                         <>
-                          <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "approve" }) }), "Approval granted (single-use).")} className="px-2.5 py-1 rounded-md bg-action text-on-action text-[11px] font-medium cursor-pointer">Approve</button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rc = String(a.risk_class || "").toLowerCase();
+                              if (rc === "class_c_approval" || rc === "high" || rc === "critical") {
+                                setStepUpTarget({ id: a.id, capability_id: a.capability_id, risk_class: a.risk_class, input_digest: a.input_digest, reason: a.reason });
+                                return;
+                              }
+                              void (async () => {
+                                setError(null);
+                                const res = await fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "approve" }) });
+                                if (res.status === 428) {
+                                  setStepUpTarget({ id: a.id, capability_id: a.capability_id, risk_class: a.risk_class, input_digest: a.input_digest, reason: a.reason });
+                                  return;
+                                }
+                                const json = await res.json().catch(() => null);
+                                if (!res.ok || json?.ok === false) {
+                                  setError(json?.error || `Action failed (${res.status}).`);
+                                  return;
+                                }
+                                flash("Approval granted (single-use).");
+                                void loadAll();
+                              })();
+                            }}
+                            className="px-2.5 py-1 rounded-md bg-action text-on-action text-[11px] font-medium cursor-pointer"
+                          >
+                            {["class_c_approval", "high", "critical"].includes(String(a.risk_class || "").toLowerCase()) ? "Verify & Approve" : "Approve"}
+                          </button>
                           <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "request_changes" }) }), "Changes requested.")} className="px-2.5 py-1 rounded-md bg-raised border border-divider text-[11px] cursor-pointer">Changes</button>
                           <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "reject" }) }), "Approval rejected.")} className="px-2.5 py-1 rounded-md bg-state-error/15 text-state-error-ink text-[11px] cursor-pointer">Reject</button>
                         </>
@@ -707,7 +778,7 @@ export default function CustomerAutopilotPage() {
                     <tbody className="divide-y divide-divider">
                       {executions.map((e) => (
                         <tr key={e.id}>
-                          <td className="py-2 pr-3 font-[family-name:var(--font-sx-mono)] text-[11px]">{e.capability_id}</td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">{e.capability_id}</td>
                           <td className="py-2 pr-3">{e.state}</td>
                           <td className="py-2 pr-3 text-ink-secondary">{e.risk_class}</td>
                           <td className="py-2 pr-3">{e.verification_json?.verified ? "Yes" : "No"}</td>
@@ -738,7 +809,7 @@ export default function CustomerAutopilotPage() {
                 ) : (
                   selectedExec.events.map((ev) => (
                     <div key={ev.id} className="rounded-lg bg-canvas-alt border border-divider p-2.5">
-                      <p className="font-[family-name:var(--font-sx-mono)] text-[10px] text-selected">{ev.event_type} · {ev.from_state || "—"} → {ev.to_state || "—"}</p>
+                      <p className="font-mono text-[10px] text-selected">{ev.event_type} · {ev.from_state || "—"} → {ev.to_state || "—"}</p>
                       <p className="text-ink mt-0.5">{ev.summary}</p>
                     </div>
                   ))
@@ -762,7 +833,7 @@ export default function CustomerAutopilotPage() {
                 <input type="number" min={0} max={100} value={quoteDiscount} onChange={(e) => setQuoteDiscount(Number(e.target.value))} placeholder="Discount %" className="rounded-lg bg-canvas-alt border border-control-border px-3 py-2 text-ink" />
                 <input type="number" min={0} max={50} value={quoteTax} onChange={(e) => setQuoteTax(Number(e.target.value))} placeholder="Tax %" className="rounded-lg bg-canvas-alt border border-control-border px-3 py-2 text-ink" />
               </div>
-              <div className="rounded-lg bg-canvas-alt border border-divider p-2.5 text-[11px] font-[family-name:var(--font-sx-mono)] text-ink-secondary">
+              <div className="rounded-lg bg-canvas-alt border border-divider p-2.5 text-[11px] font-mono text-ink-secondary">
                 Preview: sub ${(previewSubtotalCents / 100).toFixed(2)} − disc ${(previewDiscountCents / 100).toFixed(2)} + tax ${(previewTaxCents / 100).toFixed(2)} = <span className="text-ink font-semibold">${(previewTotalCents / 100).toFixed(2)}</span>
               </div>
               <button
@@ -797,7 +868,7 @@ export default function CustomerAutopilotPage() {
                       <p className="text-[11px] text-ink-secondary">{q.customer_name} · {q.status}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-[family-name:var(--font-sx-mono)] text-ink">${(Number(q.total_cents || 0) / 100).toFixed(2)}</span>
+                      <span className="font-mono text-ink">${(Number(q.total_cents || 0) / 100).toFixed(2)}</span>
                       {q.status === "draft" && (
                         <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/quotations", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: q.id, status: "approved" }) }), "Quotation approved.")} className="px-2 py-1 rounded bg-selected-surface text-selected text-[10px] cursor-pointer">Approve</button>
                       )}
@@ -858,7 +929,7 @@ export default function CustomerAutopilotPage() {
                 </button>
               </div>
               {waitlistMatches && (
-                <p className="text-[11px] font-[family-name:var(--font-sx-mono)] text-selected">Matches found: {waitlistMatches.length}</p>
+                <p className="text-[11px] font-mono text-selected">Matches found: {waitlistMatches.length}</p>
               )}
               <div className="space-y-2 pt-2">
                 {waitlist.map((w) => (
@@ -868,7 +939,7 @@ export default function CustomerAutopilotPage() {
                       <p className="text-[11px] text-ink-secondary">{w.service_name} · priority {w.priority} · consent={w.consent_granted ? "yes" : "no"}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-[family-name:var(--font-sx-mono)] text-[10px] text-ink-muted">{w.status}</span>
+                      <span className="font-mono text-[10px] text-ink-muted">{w.status}</span>
                       {w.status === "waiting" && w.consent_granted && (
                         <button
                           type="button"
@@ -913,7 +984,7 @@ export default function CustomerAutopilotPage() {
                     <div key={r.key} className="rounded-lg bg-canvas-alt border border-divider p-3.5 flex flex-col gap-2 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-ink">{r.name}</span>
-                        <span className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">{active ? `${active.status} · L${active.autonomy_level}` : `Rec L${r.recommendedAutonomy}`}</span>
+                        <span className="text-[10px] font-mono text-ink-muted">{active ? `${active.status} · L${active.autonomy_level}` : `Rec L${r.recommendedAutonomy}`}</span>
                       </div>
                       <p className="text-[11px] text-ink-secondary flex-1">{r.description}</p>
                       <div className="flex gap-1.5">
@@ -957,7 +1028,7 @@ export default function CustomerAutopilotPage() {
                   <div key={ind.key} className="rounded-lg bg-canvas-alt border border-divider p-3.5 text-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-ink">{ind.name}</span>
-                      <span className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">v{ind.version}</span>
+                      <span className="text-[10px] font-mono text-ink-muted">v{ind.version}</span>
                     </div>
                     <p className="text-[11px] text-ink-secondary">{ind.terminology.customer} · {ind.terminology.booking} · {ind.terminology.offer}</p>
                     <p className="text-[10px] text-ink-muted">Guardrail: {ind.safetyGuardrails[0]}</p>
@@ -1026,7 +1097,7 @@ export default function CustomerAutopilotPage() {
               {impact?.byOutcomeType && Object.keys(impact.byOutcomeType).length > 0 && (
                 <div className="pt-2 space-y-1">
                   {Object.entries(impact.byOutcomeType).map(([k, v]: [string, any]) => (
-                    <div key={k} className="flex justify-between font-[family-name:var(--font-sx-mono)] text-[11px] border-b border-divider py-1">
+                    <div key={k} className="flex justify-between font-mono text-[11px] border-b border-divider py-1">
                       <span>{k}</span>
                       <span>{v}</span>
                     </div>
@@ -1067,7 +1138,7 @@ export default function CustomerAutopilotPage() {
               {memories.map((m, i) => (
                 <div key={m.id || i} className="rounded-lg bg-canvas-alt border border-divider p-3 text-xs flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-[family-name:var(--font-sx-mono)] text-[10px] text-selected">{m.memoryKey || m.key}</p>
+                    <p className="font-mono text-[10px] text-selected">{m.memoryKey || m.key}</p>
                     <p className="text-ink mt-0.5">{m.content}</p>
                   </div>
                   {m.id && (
@@ -1179,14 +1250,20 @@ export default function CustomerAutopilotPage() {
             >
               Save Autonomy Policy
             </button>
-            <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">
+            <p className="text-[10px] font-mono text-ink-muted">
               Current policy version: v{policyData?.effective?.policyVersion ?? 1}
             </p>
           </div>
         )}
       </div>
-
-      <AutopilotAssistant scope="workspace" currentRoute="/dashboard/autopilot" />
+      <ClassCStepUpModal
+        approval={stepUpTarget}
+        onClose={() => setStepUpTarget(null)}
+        onApproved={(msg) => {
+          flash(msg);
+          void loadAll();
+        }}
+      />
     </div>
   );
 }

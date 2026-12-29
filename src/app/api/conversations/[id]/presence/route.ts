@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { InboxService } from '@/lib/inbox/inboxService';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -10,16 +11,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const { id } = await params;
-    const access = await InboxService.verifyConversationAccess(id, auth.session);
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: 'Invalid conversation ID' }, { status: 400 });
+    }
+
+    const access = await InboxService.verifyConversationAccessLite(id, auth.session);
     if (!access.authorized) {
       return NextResponse.json({ error: access.error }, { status: access.status || 403 });
     }
 
-    const body = await req.json().catch(() => ({}));
-    const agentName = body.agentName || auth.session.user.email || 'Staff Agent';
+    const rawBody = await req.json().catch(() => null);
+    const body = rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)
+      ? (rawBody as Record<string, unknown>)
+      : {};
+    const rawName = typeof body.agentName === 'string' ? body.agentName.trim() : '';
+    const agentName = (rawName || auth.session.user.email || 'Staff Agent').slice(0, 120);
+    const resolvedOrg = auth.session.memberships?.length ? auth.session.organizationId : null;
 
     // Register active viewer heartbeat backed by distributed persistence
-    await InboxService.registerViewer(id, auth.session.user.id, agentName, auth.session.organizationId);
+    await InboxService.registerViewer(id, auth.session.user.id, agentName, resolvedOrg);
 
     // Check collision state
     const collision = await InboxService.getCollisionState(id, auth.session.user.id);
@@ -29,8 +39,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       hasCollision: collision.hasCollision,
       activeViewers: collision.activeViewers,
     });
-  } catch (err: any) {
-    console.error('[API /api/conversations/[id]/presence POST error]:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+  } catch (err) {
+    console.error('[API /api/conversations/[id]/presence POST error]:', err instanceof Error ? err.message : 'unknown');
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

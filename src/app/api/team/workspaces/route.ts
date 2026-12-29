@@ -53,6 +53,8 @@ export async function GET(req: NextRequest) {
         plan: org?.plan || 'free',
         archivedAt,
         billingOrganizationId: typeof settings.billingOrganizationId === 'string' ? settings.billingOrganizationId : null,
+        timezone: typeof settings.timezone === 'string' && settings.timezone.trim() ? settings.timezone.trim() : 'UTC',
+        currency: typeof settings.currency === 'string' && /^[A-Z]{3}$/.test(settings.currency.trim()) ? settings.currency.trim() : 'USD',
       };
     })
     .filter(item => includeArchived || !item.archivedAt);

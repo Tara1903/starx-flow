@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-25",
+  "hostConstraints": {
+    "jdkPinned": "17.0.20+8-LTS (C:/Program Files/Microsoft/jdk-17.0.20.8-hotspot)",
+    "ramFreeGb": 2.23,
+    "ramTotalGb": 15.69,
+    "gradleMode": "--no-daemon, workers.max=2, -Xmx1792M"
+  },
+  "toolchain": {
+    "gradle": "8.9",
+    "kotlin": "2.1.20",
+    "composeMultiplatform": "1.7.3",
+    "agp": "8.7.3",
+    "androidMinSdk": 29,
+    "androidCompileSdk": 35,
+    "wearMinSdk": 30
+  },
+  "tests": {
+    "totalPassed": 21,
+    "totalFailed": 0,
+    "suites": [
+      "com.starxflow.shared.FirebaseIntegrationTest (2/2)",
+      "com.starxflow.shared.MobileApiContractsAndSyncTest (5/5)",
+      "com.starxflow.shared.OfflineSyncAndSessionTest (4/4)",
+      "com.starxflow.shared.OtpAndEnvironmentTest (4/4)",
+      "com.starxflow.shared.RealtimeAndContractsTest (3/3)",
+      "com.starxflow.designsystem.StarXLiquidTokensTest (3/3)"
+    ],
+    "secretScan": "PASS (0/2563)"
+  },
+  "artifacts": [
+    {
+      "module": ":composeApp",
+      "file": "mobile/composeApp/build/outputs/apk/debug/composeApp-debug.apk",
+      "sha256": "3F6AAE9D2495248350AC9430B6A98537310E863313DA8D4C68525034D91919E4",
+      "status": "build-verified (rebuilt after alpha security-crypto removal)"
+    },
+    {
+      "module": ":wearApp",
+      "file": "mobile/wearApp/build/outputs/apk/debug/wearApp-debug.apk",
+      "sha256": "9B1438BA83C7F50A707B54C6914AAD76CCAD1724E31CCEDDA7DBD1467809C129",
+      "status": "build-verified"
+    },
+    {
+      "module": ":tvApp",
+      "file": "mobile/tvApp/build/outputs/apk/debug/tvApp-debug.apk",
+      "sha256": "28556E6200E7F7F38FD398F7D31A5248ADA67AC7CC0C8EAF0CEC605AECCDDDE1",
+      "status": "build-verified"
+    }
+  ],
+  "appleTargets": "source-ready only (native Xcode compilation, signing, TestFlight and App Store deferred — no macOS host locally)"
+}

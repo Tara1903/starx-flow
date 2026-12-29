@@ -1,0 +1,67 @@
+{
+  "htmlPath": "C:/Web Apps/starx-flow-phase7/docs/phase-7/design-handoff-reference/STARX_LIQUID_CONCEPT.html",
+  "outDir": "C:/Web Apps/starx-flow-phase7/docs/phase-7/evidence/concept-validation",
+  "screenshotCount": 17,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "checks": [
+    {
+      "check": "desktop-dark loaded",
+      "ok": true
+    },
+    {
+      "check": "period toggle 7d updates metric",
+      "ok": true,
+      "detail": "€12,840"
+    },
+    {
+      "check": "Alt+Shift+T reveals desktop toolbar",
+      "ok": true
+    },
+    {
+      "check": "Ctrl+K palette opens and filters",
+      "ok": true,
+      "detail": "filtered=1"
+    },
+    {
+      "check": "Apps launcher renders modules",
+      "ok": true,
+      "detail": "tiles=15"
+    },
+    {
+      "check": "Inbox conversation switch works",
+      "ok": true,
+      "detail": "Jordan Davis"
+    },
+    {
+      "check": "P hotkey toggles preview tools",
+      "ok": true
+    }
+  ],
+  "overflowChecks": [
+    {
+      "viewport": "390x844",
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false
+    },
+    {
+      "viewport": "700x900",
+      "scrollW": 700,
+      "clientW": 700,
+      "overflowX": false
+    },
+    {
+      "viewport": "840x900",
+      "scrollW": 840,
+      "clientW": 840,
+      "overflowX": false
+    },
+    {
+      "viewport": "1440x900",
+      "scrollW": 1440,
+      "clientW": 1440,
+      "overflowX": false
+    }
+  ]
+}

@@ -39,8 +39,10 @@ export interface ModelGatewayRequest<T = string> {
 
 export interface ModelGatewayResponse<T = string> {
   ok: boolean;
+  /** Provider candidate id; callers MUST check `isFixture === true` before attributing a live provider call. */
   provider?: ModelProviderId;
   model?: string;
+  isFixture?: boolean;
   text: string;
   structured?: T;
   usage: {
@@ -202,6 +204,8 @@ export class ModelGateway {
         const totalTokens = completion.usage?.totalTokens ?? promptTokens + completionTokens;
         const latencyMs = Date.now() - started;
 
+        const isFixture = Boolean(req.fixtureResponder);
+        const reportedModel = isFixture ? 'fixture-responder' : model;
         recordTelemetrySpan({
           correlationId: req.correlationId,
           organizationId: req.organizationId,
@@ -209,13 +213,14 @@ export class ModelGateway {
           provider,
           status: 'ok',
           durationMs: latencyMs,
-          detail: { model, fallbackUsed, totalTokens },
+          detail: { model: reportedModel, fallbackUsed, totalTokens, isFixture },
         });
 
         return {
           ok: true,
           provider,
-          model,
+          model: reportedModel,
+          isFixture,
           text: rawText,
           structured,
           usage: {
@@ -304,6 +309,12 @@ export class ModelGateway {
     let lastError = 'No streaming provider available';
 
     for (const provider of providers) {
+      const health = this.getProviderHealth(provider);
+      if (!health.healthy) {
+        lastError = `Provider ${provider} circuit open (${health.retryAfterMs}ms remaining).`;
+        continue;
+      }
+
       const model = CONFIGURED_PROVIDER_MODELS[provider];
       const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       const signal = req.signal ? AbortSignal.any([req.signal, timeoutSignal]) : timeoutSignal;
@@ -313,10 +324,10 @@ export class ModelGateway {
         if (provider === 'nvidia') {
           const apiKey = process.env.NVIDIA_API_KEY?.trim();
           if (!apiKey || apiKey.includes('your-')) {
-            lastError = 'NVIDIA provider not configured';
+            if (lastError === 'No streaming provider available') lastError = 'NVIDIA provider not configured';
             continue;
           }
-          res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+          res = await recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -335,14 +346,14 @@ export class ModelGateway {
               stream_options: { include_usage: true },
               temperature: req.temperature ?? 0.2,
             }),
-          });
+          }));
         } else {
           const apiKey = process.env.GEMINI_API_KEY?.trim();
           if (!apiKey || apiKey.includes('your-')) {
-            lastError = 'Gemini provider not configured';
+            if (lastError === 'No streaming provider available') lastError = 'Gemini provider not configured';
             continue;
           }
-          res = await fetch(
+          res = await recordedAiRequest('gemini', model, () => fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
             {
               method: 'POST',
@@ -357,7 +368,7 @@ export class ModelGateway {
                 },
               }),
             }
-          );
+          ));
         }
 
         if (!res.ok || !res.body) {

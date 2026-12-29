@@ -12,7 +12,7 @@ import { IdentityResolver } from '../../crm/identityResolver';
 import { InboxService } from '../../inbox/inboxService';
 import { AIOrchestrator } from '../../ai/orchestrator';
 import { CredentialEncryption } from '../../security/encryption';
-import { isValidUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
+import { isValidUuid } from '../../crm/organizationHelper';
 import { getWhatsAppGraphVersion } from '../whatsapp/whatsappCloudProvider';
 import {
   assertNoDevMetaTokenInProduction,
@@ -270,38 +270,6 @@ export class InstagramAdapter {
             undefined;
         }
 
-        // Unified channel table lookup strictly scoped to this workspace's verified members (never cross-tenant)
-        if (!pageAccessToken) {
-          assertNoDevMetaTokenInProduction();
-          let allowedUserIds: string[] = [];
-          if (isValidUuid(organizationId)) {
-            const { data: members } = await client
-              .from('organization_members')
-              .select('user_id')
-              .eq('organization_id', organizationId);
-            allowedUserIds = Array.from(
-              new Set([organizationId, ...(members || []).map((m: { user_id: string }) => m.user_id)])
-            );
-          }
-
-          if (allowedUserIds.length > 0) {
-            const { data: igChannels } = await client
-              .from('connected_channels')
-              .select('user_id, credentials, last_synced')
-              .eq('channel_key', 'Instagram')
-              .eq('is_connected', true)
-              .in('user_id', allowedUserIds)
-              .order('last_synced', { ascending: false })
-              .limit(1);
-
-            const matchedChannel = igChannels?.[0];
-            if (matchedChannel?.credentials) {
-              pageAccessToken = matchedChannel.credentials.access_token || undefined;
-              accountIdForSend =
-                matchedChannel.credentials.page_id || matchedChannel.credentials.ig_account_id || undefined;
-            }
-          }
-        }
       } catch {
         // Fallback
       }
@@ -501,18 +469,54 @@ export class InstagramAdapter {
         let resolvedUserId: string | undefined;
 
         if (!resolvedOrgId && candidateAccountIds.length > 0) {
+          let ambiguous = false;
           if (isSupabaseAdminConfigured) {
             try {
               const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-              const { data: accounts } = await client
-                .from('connected_accounts')
-                .select('organization_id, user_id, account_identifier, metadata')
-                .eq('provider', 'instagram')
-                .eq('status', 'connected');
+              const numericIds = candidateAccountIds.filter((id) => /^\d+$/.test(id));
+              let accounts: any[] = [];
+              if (numericIds.length > 0) {
+                const orFilter = [
+                  ...numericIds.map((id) => `account_identifier.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>pageId.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>igAccountId.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>page_id.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>ig_account_id.eq.${id}`),
+                ].join(',');
+                const [directRes, ...secondaryResults] = await Promise.all([
+                  client
+                    .from('connected_accounts')
+                    .select('organization_id, user_id, account_identifier, metadata')
+                    .eq('provider', 'instagram')
+                    .eq('status', 'connected')
+                    .or(orFilter)
+                    .limit(10),
+                  ...numericIds.map((cid) =>
+                    client
+                      .from('connected_accounts')
+                      .select('organization_id, user_id, account_identifier, metadata')
+                      .eq('provider', 'instagram')
+                      .eq('status', 'connected')
+                      .contains('metadata', { secondaryAccountIds: [cid] })
+                      .limit(5)
+                  ),
+                ]);
+                const seen = new Set<string>();
+                for (const acc of [
+                  ...(directRes.data || []),
+                  ...secondaryResults.flatMap((res) => res.data || []),
+                ]) {
+                  const key = `${acc.organization_id || ''}:${acc.account_identifier || ''}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    accounts.push(acc);
+                  }
+                }
+              }
 
-              const matchedAccounts = (accounts || []).filter((acc: any) => {
-                const metaPageId = acc.metadata?.pageId;
-                const metaIgId = acc.metadata?.igAccountId;
+              const matchedAccounts = accounts.filter((acc: any) => {
+                const metaPageId = acc.metadata?.pageId || acc.metadata?.page_id;
+                const metaIgId = acc.metadata?.igAccountId || acc.metadata?.ig_account_id;
                 const secondaryIds = Array.isArray(acc.metadata?.secondaryAccountIds)
                   ? acc.metadata.secondaryAccountIds.map((id: any) => String(id))
                   : [];
@@ -528,7 +532,6 @@ export class InstagramAdapter {
               const distinctAccountOrgs = Array.from(
                 new Set(matchedAccounts.map((a: any) => a.organization_id).filter(Boolean))
               );
-              let ambiguous = false;
               if (distinctAccountOrgs.length === 1) {
                 resolvedOrgId = distinctAccountOrgs[0];
                 resolvedUserId = matchedAccounts[0].user_id || undefined;
@@ -540,56 +543,12 @@ export class InstagramAdapter {
                 resolvedOrgId = undefined;
               }
 
-              // Fallback lookup on connected_channels (written by /setup/instagram, /api/meta/callback, and Admin Cell)
-              if (!resolvedOrgId && !ambiguous && distinctAccountOrgs.length === 0) {
-                const { data: igChannels } = await client
-                  .from('connected_channels')
-                  .select('user_id, credentials')
-                  .eq('channel_key', 'Instagram')
-                  .eq('is_connected', true);
-
-                const matchedChannels = (igChannels || []).filter((ch: any) => {
-                  const igId = ch.credentials?.ig_account_id;
-                  const pgId = ch.credentials?.page_id;
-                  return candidateAccountIds.some((cid) => igId === cid || pgId === cid);
-                });
-
-                const distinctChannelUsers = Array.from(
-                  new Set(matchedChannels.map((ch: any) => ch.user_id).filter(Boolean))
-                );
-                if (distinctChannelUsers.length === 1) {
-                  const chUserId = distinctChannelUsers[0];
-                  resolvedUserId = chUserId;
-                  resolvedOrgId = isValidUuid(chUserId)
-                    ? (await resolveValidOrganizationId(chUserId)) || chUserId
-                    : chUserId;
-                } else if (distinctChannelUsers.length > 1) {
-                  ambiguous = true;
-                  console.warn(
-                    `[InstagramAdapter] Ambiguous connected_channels mapping for ${candidateAccountIds.join(',')}. Routing rejected.`
-                  );
-                }
-              }
-              if (!resolvedOrgId && !ambiguous) {
-                const memOrgs = new Set<string>();
-                for (const cid of candidateAccountIds) {
-                  const memAcc = InstagramAdapter.inMemoryConnectedAccounts.get(cid);
-                  if (memAcc?.organizationId) memOrgs.add(memAcc.organizationId);
-                }
-                if (memOrgs.size === 1) {
-                  resolvedOrgId = Array.from(memOrgs)[0];
-                } else if (memOrgs.size > 1) {
-                  console.warn(
-                    `[InstagramAdapter] Ambiguous in-memory account mapping: ${memOrgs.size} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
-                  );
-                }
-              }
             } catch {
               // Handled
             }
           }
 
-          if (!resolvedOrgId && !isSupabaseAdminConfigured) {
+          if (!resolvedOrgId && !ambiguous) {
             const memOrgs = new Set<string>();
             for (const cid of candidateAccountIds) {
               const memAcc = InstagramAdapter.inMemoryConnectedAccounts.get(cid);
@@ -620,7 +579,7 @@ export class InstagramAdapter {
                   targetAccountId,
                   senderIgsid,
                   messageId,
-                  reason: 'Meta Page ID or Instagram Account ID does not match any registered connected_accounts or connected_channels record',
+                  reason: 'Meta Page ID or Instagram Account ID does not match any registered connected_accounts record',
                 },
               });
             } catch {

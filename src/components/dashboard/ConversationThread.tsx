@@ -251,7 +251,7 @@ export function ConversationThread() {
       }
     };
     void pingPresence();
-    const interval = setInterval(pingPresence, 20000);
+    const interval = setInterval(pingPresence, 25000);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       clearInterval(interval);

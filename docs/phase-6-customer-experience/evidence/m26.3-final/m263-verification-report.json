@@ -1,0 +1,429 @@
+{
+  "timestamp": "2026-12-25T14:51:49.756Z",
+  "consoleSummary": {
+    "ws404Errors": 19,
+    "faviconErrors": 0,
+    "other404Errors": 16,
+    "otherConsoleErrors": 0,
+    "otherSamples": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "pageErrors": [],
+  "initialDashboard": {
+    "loadMs": 4057,
+    "apiRequests": 15,
+    "apiBreakdown": {
+      "/api/agents": 1,
+      "/api/agents/memories": 1,
+      "/api/business/memories": 1,
+      "/api/business/goals": 1,
+      "/api/team/workspaces": 1,
+      "/api/entitlements": 1,
+      "/api/workflows": 1,
+      "/api/integrations/channels/connect": 1,
+      "/api/notifications": 1,
+      "/api/conversations": 1,
+      "/api/onboarding/checklist": 1,
+      "/api/sxie/overview": 1,
+      "/api/ai/activity": 1,
+      "/api/integrations/health": 1,
+      "/api/dashboard/overview": 1
+    },
+    "dbOps": 85,
+    "dbBreakdown": {
+      "GET profiles": 2,
+      "GET organization_members": 18,
+      "GET agents": 2,
+      "GET agent_memories": 1,
+      "GET business_memories": 1,
+      "GET business_goals": 1,
+      "GET organizations": 6,
+      "GET ai_intelligence_traces": 2,
+      "POST rpc/get_organization_entitlements_snapshot": 4,
+      "GET execution_logs": 2,
+      "GET workflows": 2,
+      "GET connected_accounts": 3,
+      "GET subscriptions": 1,
+      "GET subscription_addons": 1,
+      "GET ai_credit_reservations": 1,
+      "GET usage_ledger": 1,
+      "POST rpc/get_usage_period_totals": 1,
+      "POST rpc/get_billed_ai_period_totals": 1,
+      "POST rpc/get_billed_ai_reservation_totals": 1,
+      "HEAD leads": 2,
+      "HEAD tasks": 2,
+      "HEAD workflows": 2,
+      "HEAD organization_members": 1,
+      "HEAD appointments": 2,
+      "HEAD orders": 2,
+      "GET conversations": 2,
+      "GET sxie_action_executions": 3,
+      "GET workspace_insights": 3,
+      "GET autopilot_notifications": 1,
+      "GET workspace_setup_state": 1,
+      "GET workspace_knowledge_conflicts": 1,
+      "GET learning_proposals": 1,
+      "POST rpc/sxie_booking_demand_series": 1,
+      "HEAD conversations": 1,
+      "HEAD knowledge_documents": 2,
+      "HEAD workspace_knowledge_gaps": 1,
+      "GET business_receptionist_profiles": 1,
+      "GET receptionist_jobs": 1,
+      "GET usage_records": 1,
+      "HEAD ai_intelligence_traces": 1,
+      "HEAD connected_accounts": 2
+    }
+  },
+  "contrast": {
+    "businessOsLight": {
+      "checked": 187,
+      "failCount": 0,
+      "failures": [],
+      "touchSummary": null
+    },
+    "businessOsDark": {
+      "checked": 187,
+      "failCount": 0,
+      "failures": [],
+      "touchSummary": null
+    },
+    "connectLight": {
+      "checked": 60,
+      "failCount": 0,
+      "failures": [],
+      "touchSummary": null
+    }
+  },
+  "mobileTargets": {
+    "businessOs390": {
+      "total": 59,
+      "below24Count": 1,
+      "below24": [
+        {
+          "label": "Skip to main content",
+          "w": 1,
+          "h": 1
+        }
+      ],
+      "below36Count": 26,
+      "below36": [
+        {
+          "label": "Skip to main content",
+          "w": 1,
+          "h": 1
+        },
+        {
+          "label": "Open Autopilot objectives & recove",
+          "w": 246,
+          "h": 24
+        },
+        {
+          "label": "Review queue",
+          "w": 80,
+          "h": 24
+        },
+        {
+          "label": "Skip for now",
+          "w": 71,
+          "h": 32
+        },
+        {
+          "label": "Skip for now",
+          "w": 71,
+          "h": 32
+        },
+        {
+          "label": "Skip for now",
+          "w": 71,
+          "h": 32
+        },
+        {
+          "label": "Resolve",
+          "w": 74,
+          "h": 34
+        },
+        {
+          "label": "Dismiss insight",
+          "w": 36,
+          "h": 28
+        },
+        {
+          "label": "7d avg 0.1",
+          "w": 80,
+          "h": 26
+        },
+        {
+          "label": "WhatsApp",
+          "w": 71,
+          "h": 24
+        },
+        {
+          "label": "Open CRM Hub",
+          "w": 79,
+          "h": 24
+        },
+        {
+          "label": "all",
+          "w": 31,
+          "h": 24
+        }
+      ],
+      "below44Count": 44
+    }
+  },
+  "jsDelivery": {
+    "businessOs": {
+      "loadedScriptCount": 42,
+      "prefetchedScriptCount": 1,
+      "transferKiB": 0.6,
+      "encodedKiB": 442.1,
+      "decodedKiB": 1497.3,
+      "domContentLoadedMs": 88,
+      "loadEventMs": 129,
+      "hasThreeOrWebglChunk": false,
+      "largest": [
+        {
+          "file": "chunks/3806-80492e9a98f85d7d.js",
+          "decoded": 242367,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/999aff68-f5a84ed173da5dd7.js",
+          "decoded": 203727,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/8219-e6cf36277d92a658.js",
+          "decoded": 156965,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/4238-afb087567a632d60.js",
+          "decoded": 126069,
+          "transfer": 0
+        },
+        {
+          "file": "app/layout-4a8c7ca0de848d34.js",
+          "decoded": 106777,
+          "transfer": 0
+        },
+        {
+          "file": "autopilot/page-3cd1bd06b30689d3.js",
+          "decoded": 73985,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/06517eb0-b9d9a1a0b6bbfdb6.js",
+          "decoded": 67462,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/7133-878794d9ec28a4f9.js",
+          "decoded": 65928,
+          "transfer": 0
+        }
+      ]
+    },
+    "workforce": {
+      "loadedScriptCount": 45,
+      "prefetchedScriptCount": 1,
+      "transferKiB": 0.6,
+      "encodedKiB": 501.8,
+      "decodedKiB": 1724.2,
+      "domContentLoadedMs": 268,
+      "loadEventMs": 269,
+      "hasThreeOrWebglChunk": false,
+      "largest": [
+        {
+          "file": "chunks/3806-80492e9a98f85d7d.js",
+          "decoded": 242367,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/999aff68-f5a84ed173da5dd7.js",
+          "decoded": 203727,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/8219-e6cf36277d92a658.js",
+          "decoded": 156965,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/4238-afb087567a632d60.js",
+          "decoded": 126069,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/2207-38d1a9c4acf3df40.js",
+          "decoded": 120655,
+          "transfer": 0
+        },
+        {
+          "file": "app/layout-4a8c7ca0de848d34.js",
+          "decoded": 106777,
+          "transfer": 0
+        },
+        {
+          "file": "workforce/page-6b1f77ab44faa250.js",
+          "decoded": 105123,
+          "transfer": 0
+        },
+        {
+          "file": "autopilot/page-3cd1bd06b30689d3.js",
+          "decoded": 73985,
+          "transfer": 0
+        }
+      ]
+    },
+    "autopilot": {
+      "loadedScriptCount": 40,
+      "prefetchedScriptCount": 1,
+      "transferKiB": 0.6,
+      "encodedKiB": 428.5,
+      "decodedKiB": 1450.7,
+      "domContentLoadedMs": 132,
+      "loadEventMs": 133,
+      "hasThreeOrWebglChunk": false,
+      "largest": [
+        {
+          "file": "chunks/3806-80492e9a98f85d7d.js",
+          "decoded": 242367,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/999aff68-f5a84ed173da5dd7.js",
+          "decoded": 203727,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/8219-e6cf36277d92a658.js",
+          "decoded": 156965,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/4238-afb087567a632d60.js",
+          "decoded": 126069,
+          "transfer": 0
+        },
+        {
+          "file": "app/layout-4a8c7ca0de848d34.js",
+          "decoded": 106777,
+          "transfer": 0
+        },
+        {
+          "file": "autopilot/page-3cd1bd06b30689d3.js",
+          "decoded": 73985,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/06517eb0-b9d9a1a0b6bbfdb6.js",
+          "decoded": 67462,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/7133-878794d9ec28a4f9.js",
+          "decoded": 65928,
+          "transfer": 0
+        }
+      ]
+    },
+    "connect": {
+      "loadedScriptCount": 46,
+      "prefetchedScriptCount": 1,
+      "transferKiB": 0.6,
+      "encodedKiB": 507.2,
+      "decodedKiB": 1742,
+      "domContentLoadedMs": 164,
+      "loadEventMs": 215,
+      "hasThreeOrWebglChunk": false,
+      "largest": [
+        {
+          "file": "chunks/3806-80492e9a98f85d7d.js",
+          "decoded": 242367,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/999aff68-f5a84ed173da5dd7.js",
+          "decoded": 203727,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/8219-e6cf36277d92a658.js",
+          "decoded": 156965,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/4238-afb087567a632d60.js",
+          "decoded": 126069,
+          "transfer": 0
+        },
+        {
+          "file": "chunks/2207-38d1a9c4acf3df40.js",
+          "decoded": 120655,
+          "transfer": 0
+        },
+        {
+          "file": "app/layout-4a8c7ca0de848d34.js",
+          "decoded": 106777,
+          "transfer": 0
+        },
+        {
+          "file": "workforce/page-6b1f77ab44faa250.js",
+          "decoded": 105123,
+          "transfer": 0
+        },
+        {
+          "file": "autopilot/page-3cd1bd06b30689d3.js",
+          "decoded": 73985,
+          "transfer": 0
+        }
+      ]
+    }
+  },
+  "uiWorkspaceSwitch": {
+    "tested": true,
+    "control": "SELECT",
+    "options": [
+      "BrightSmile Dental Clinic",
+      "Apex Steel Fabrication"
+    ],
+    "beforeA": "BrightSmile Dental Clinic",
+    "afterB": "Apex Steel Fabrication",
+    "afterA": "BrightSmile Dental Clinic",
+    "switched": true
+  },
+  "realtimeBackoff": {
+    "elapsedMs": 120000,
+    "wsReconnectAttempts": 6,
+    "interAttemptGapsMs": [
+      4118,
+      4907,
+      6873,
+      14043,
+      32277
+    ],
+    "apiRequests": 0,
+    "dbOps": 0
+  },
+  "overflowFailures": [],
+  "http404": {
+    "other": 16
+  }
+}

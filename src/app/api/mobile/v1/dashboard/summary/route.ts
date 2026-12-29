@@ -4,12 +4,17 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { summarizePaidOrderAmounts } from '@/lib/mobile/dashboardRevenue';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/dashboard/summary', auth.session);
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
 
     const userId = auth.session.user.id;
@@ -22,43 +27,127 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Dashboard data is unavailable.' }, { status: 503 });
     }
 
-    const ordersQuery = supabaseAdmin.from('orders').select('total_amount, payment_status, currency, created_at');
-    const leadsQuery = supabaseAdmin.from('leads').select('id, status, created_at');
-    const apptsQuery = supabaseAdmin.from('appointments').select('id, status').in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
+    const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+    const sevenDaysAgoIso = sevenDaysAgo.toISOString();
+
+    const ordersQuery = supabaseAdmin
+      .from('orders')
+      .select('total_amount, payment_status, currency, created_at')
+      .eq('payment_status', 'paid')
+      .gte('created_at', sevenDaysAgoIso);
+    const leadsTrendQuery = supabaseAdmin
+      .from('leads')
+      .select('id, status, created_at')
+      .gte('created_at', sevenDaysAgoIso);
+    const leadsAllFallbackQuery = supabaseAdmin.from('leads').select('id, status, created_at');
+    const apptsQuery = supabaseAdmin
+      .from('appointments')
+      .select('id, status')
+      .in('status', ['scheduled', 'confirmed'])
+      .gte('start_time', now.toISOString());
     const convosQuery = supabaseAdmin
       .from('conversations')
       .select('id, customer_name, channel, status, unread_count, last_message, last_message_at, control_mode')
       .order('last_message_at', { ascending: false })
       .limit(20);
+    const agentsQuery = supabaseAdmin
+      .from('agents')
+      .select('id, is_active, lifecycle_state');
 
-    // Parallel fetch for optimal mobile latency (org- & user-scoped cleanly)
-    const [ordersRes, leadsRes, apptsRes, agentsRes, convosRes] = await Promise.all([
+    // Parallel fetch: reuse SQL analytics + paid revenue aggregate RPCs (exact past 1k rows, bounded trend queries)
+    const [ordersRes, leadsTrendRes, apptsRes, agentsRes, convosRes, analyticsRpcRes, revenueRpcRes] = await Promise.all([
       organizationScoped ? ordersQuery.eq('organization_id', tenantId) : ordersQuery.eq('user_id', userId).is('organization_id', null),
-      organizationScoped ? leadsQuery.eq('organization_id', tenantId) : leadsQuery.eq('user_id', userId).is('organization_id', null),
+      organizationScoped ? leadsTrendQuery.eq('organization_id', tenantId) : leadsTrendQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? apptsQuery.eq('organization_id', tenantId) : apptsQuery.eq('user_id', userId).is('organization_id', null),
-      // Legacy agents have user ownership only. They cannot be attributed to a selected organization.
-      organizationScoped ? { data: [], error: null } : supabaseAdmin
-        .from('agents')
-        .select('id, is_active')
-        .eq('user_id', userId),
+      organizationScoped
+        ? agentsQuery.eq('organization_id', tenantId).eq('domain_scope', 'workspace')
+        : agentsQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? convosQuery.eq('organization_id', tenantId) : convosQuery.eq('user_id', userId).is('organization_id', null),
+      supabaseAdmin.rpc('get_workspace_analytics_summary', {
+        p_org_id: organizationScoped ? tenantId : null,
+        p_user_id: userId,
+        p_now: now.toISOString(),
+      }),
+      supabaseAdmin.rpc('get_workspace_paid_revenue_summary', {
+        p_org_id: organizationScoped ? tenantId : null,
+        p_user_id: userId,
+      }),
     ]);
 
-    if ([ordersRes, leadsRes, apptsRes, agentsRes, convosRes].some(result => result.error)) {
+    if ([ordersRes, leadsTrendRes, apptsRes, agentsRes, convosRes].some(result => result.error)) {
       return NextResponse.json({ error: 'Could not load dashboard data. Please try again.' }, { status: 503 });
     }
 
-    const { paidOrders, revenueByCurrency, revenueCurrency, totalRevenue } = summarizePaidOrderAmounts(ordersRes.data || []);
+    const analyticsSummary =
+      !analyticsRpcRes.error && analyticsRpcRes.data && typeof analyticsRpcRes.data === 'object'
+        ? (analyticsRpcRes.data as {
+            operations?: Record<string, number>;
+            revenueAndCrm?: { totalLeads?: number; qualifiedLeads?: number; upcomingBookings?: number };
+          })
+        : null;
 
-    const allLeads = leadsRes.data || [];
-    const activeLeadsCount = allLeads.filter((l: any) => l.status !== 'lost').length;
-    const convertedLeadsCount = allLeads.filter((l: any) => l.status === 'converted').length;
-    const conversionRate = allLeads.length > 0
-      ? Math.round((convertedLeadsCount / allLeads.length) * 1000) / 10
+    const trendPaidOrders = summarizePaidOrderAmounts(ordersRes.data || []).paidOrders;
+    const sqlRev =
+      !revenueRpcRes.error && revenueRpcRes.data && typeof revenueRpcRes.data === 'object'
+        ? (revenueRpcRes.data as {
+            revenueByCurrency?: Array<{ currency: string; amount: number }>;
+            revenueCurrency?: string | null;
+            totalRevenue?: number;
+          })
+        : null;
+    const fallbackRev = summarizePaidOrderAmounts(ordersRes.data || []);
+    const revenueByCurrency = sqlRev?.revenueByCurrency ?? fallbackRev.revenueByCurrency;
+    const revenueCurrency = sqlRev ? (sqlRev.revenueCurrency ?? null) : fallbackRev.revenueCurrency;
+    const totalRevenue = sqlRev ? Number(sqlRev.totalRevenue ?? 0) : fallbackRev.totalRevenue;
+    const paidOrders = trendPaidOrders;
+
+    let trendLeads = leadsTrendRes.data || [];
+    let totalLeadsCount = Number(analyticsSummary?.revenueAndCrm?.totalLeads ?? 0);
+    let convertedLeadsCount = 0;
+    let activeLeadsCount = 0;
+    let upcomingBookingsCount = Number(
+      analyticsSummary?.revenueAndCrm?.upcomingBookings ?? (apptsRes.data || []).length
+    );
+
+    if (!analyticsSummary) {
+      const allLeadsRes = await (organizationScoped
+        ? leadsAllFallbackQuery.eq('organization_id', tenantId)
+        : leadsAllFallbackQuery.eq('user_id', userId).is('organization_id', null));
+      if (allLeadsRes.error) {
+        return NextResponse.json({ error: 'Could not load dashboard data. Please try again.' }, { status: 503 });
+      }
+      const allLeads = allLeadsRes.data || [];
+      trendLeads = allLeads;
+      totalLeadsCount = allLeads.length;
+      activeLeadsCount = allLeads.filter((l: any) => l.status !== 'lost').length;
+      convertedLeadsCount = allLeads.filter((l: any) => l.status === 'converted').length;
+    } else {
+      const activeLeadsQuery = supabaseAdmin
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .neq('status', 'lost');
+      const convertedLeadsQuery = supabaseAdmin
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'converted');
+      const [activeCntRes, convCntRes] = await Promise.all([
+        organizationScoped ? activeLeadsQuery.eq('organization_id', tenantId) : activeLeadsQuery.eq('user_id', userId).is('organization_id', null),
+        organizationScoped ? convertedLeadsQuery.eq('organization_id', tenantId) : convertedLeadsQuery.eq('user_id', userId).is('organization_id', null),
+      ]);
+      if (activeCntRes.error || convCntRes.error) {
+        return NextResponse.json({ error: 'Could not load dashboard metrics. Please try again.' }, { status: 503 });
+      }
+      activeLeadsCount = Number(activeCntRes.count ?? totalLeadsCount);
+      convertedLeadsCount = Number(convCntRes.count ?? 0);
+    }
+
+    const conversionRate = totalLeadsCount > 0
+      ? Math.round((convertedLeadsCount / totalLeadsCount) * 1000) / 10
       : 0.0;
 
-    const upcomingBookingsCount = (apptsRes.data || []).length;
-    const activeAgentsCount = (agentsRes.data || []).filter((a: any) => a.is_active).length;
+    const activeAgentsCount = (agentsRes.data || []).filter((a: any) =>
+      a.is_active && !['archived', 'paused', 'suspended', 'draft'].includes(String(a.lifecycle_state || 'active'))
+    ).length;
 
     // Calculate real 7-day trend series based on actual database record timestamps
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -88,7 +177,7 @@ export async function GET(req: NextRequest) {
     }) : [];
 
     const leadTrend = last7Days.map(day => {
-      const dayCount = allLeads.filter((l: any) => {
+      const dayCount = trendLeads.filter((l: any) => {
         if (!l.created_at) return false;
         const t = new Date(l.created_at).getTime();
         return t >= day.start && t <= day.end;
@@ -122,11 +211,22 @@ export async function GET(req: NextRequest) {
       lastMessageAt: c.last_message_at
     }));
 
-    const entitlements = await loadOrganizationEntitlements(tenantId);
+    let entitlements: Awaited<ReturnType<typeof loadOrganizationEntitlements>> | null = null;
+    if (organizationScoped) {
+      try {
+        entitlements = await loadOrganizationEntitlements(tenantId);
+      } catch {
+        return NextResponse.json({ error: 'Could not verify workspace entitlements. Please try again.' }, { status: 503 });
+      }
+    }
 
     return NextResponse.json({
       success: true,
+      apiVersion: '1.1',
+      partial: Boolean(!sqlRev || !analyticsSummary),
+      revenueWindow: sqlRev ? 'all_time' : 'last_7_days_fallback',
       entitlements,
+      analyticsSummary,
       summary: {
         totalRevenue,
         revenueCurrency,

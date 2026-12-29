@@ -337,6 +337,11 @@ try {
           return;
         }
         const rpc = url.pathname.split('/').at(-1);
+        if (rpc === 'get_organization_entitlements_snapshot') {
+          assert.equal(item.p_organization_id, org);
+          reply(await value(db, 'SELECT public.get_organization_entitlements_snapshot($1)', [org]));
+          return;
+        }
         if (rpc === 'sxie_claim_events') {
           assert.equal(item.p_organization_id, org);
           const { rows } = await db.query('SELECT * FROM sxie_claim_events($1,$2,$3,$4)',
@@ -384,7 +389,10 @@ try {
       }
       if (url.pathname === '/rest/v1/organization_members') {
         assert.equal(url.searchParams.get('organization_id'), 'eq.' + org);
-        reply([{ user_id: actor }]);
+        if (url.searchParams.has('user_id')) {
+          assert.equal(url.searchParams.get('user_id'), 'eq.' + actor);
+        }
+        reply([{ user_id: actor, organization_id: org }]);
         return;
       }
       if (url.pathname === '/rest/v1/workflows') {

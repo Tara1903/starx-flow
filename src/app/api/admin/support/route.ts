@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
       supabaseAdmin
         .from('execution_logs')
         .select('id, type, channel, message, timestamp')
+        .eq('organization_id', ADMIN_SUPPORT_ORG_ID)
         .in('user_id', userCandidates)
         .in('channel', ['WhatsApp', 'Instagram'])
         .order('timestamp', { ascending: false })

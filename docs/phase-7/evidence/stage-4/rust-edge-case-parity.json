@@ -1,0 +1,67 @@
+{
+  "executedUtc": "2026-12-29T11:38:38.942Z",
+  "addonLoaded": true,
+  "edgeCases": [
+    "default_ts_fallback",
+    "absent_binding_fallback",
+    "oversized_64mib_reject",
+    "duplicates",
+    "near_ties",
+    "zero_query",
+    "nan_inf_query",
+    "nan_inf_matrix",
+    "mismatched_dim",
+    "f32_large_magnitude_1e20_f64_parity",
+    "nonzero_byte_offset",
+    "shadow_mode_telemetry",
+    "concurrent_calls"
+  ],
+  "multiSeedParity": [
+    {
+      "count": 1000,
+      "dim": 768,
+      "seed": 11,
+      "tsMs": 7.45,
+      "rustMs": 1.954,
+      "speedup": 3.81,
+      "recallAt10": 1
+    },
+    {
+      "count": 1000,
+      "dim": 768,
+      "seed": 22,
+      "tsMs": 4.07,
+      "rustMs": 1.782,
+      "speedup": 2.28,
+      "recallAt10": 1
+    },
+    {
+      "count": 1000,
+      "dim": 768,
+      "seed": 33,
+      "tsMs": 4.685,
+      "rustMs": 1.962,
+      "speedup": 2.39,
+      "recallAt10": 1
+    },
+    {
+      "count": 10000,
+      "dim": 768,
+      "seed": 44,
+      "tsMs": 42.595,
+      "rustMs": 14.568,
+      "speedup": 2.92,
+      "recallAt10": 1
+    },
+    {
+      "count": 10000,
+      "dim": 768,
+      "seed": 55,
+      "tsMs": 30.765,
+      "rustMs": 13.462,
+      "speedup": 2.29,
+      "recallAt10": 1
+    }
+  ],
+  "status": "PASS"
+}
