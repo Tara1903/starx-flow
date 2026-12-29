@@ -10,7 +10,9 @@ private data class PersistedPkceTx(
     val state: String,
     val codeVerifier: String,
     val redirectUri: String,
-    val expiresAtEpochMs: Long
+    val expiresAtEpochMs: Long,
+    val clientId: String = "",
+    val provider: String = "starx"
 )
 
 data class PendingPkceAuthorization(
@@ -49,6 +51,8 @@ class PkceAuthFlowCoordinator(
         val codeVerifier: String,
         val redirectUri: String,
         val expiresAtEpochMs: Long,
+        val clientId: String = "",
+        val provider: String = "starx",
         var consumed: Boolean = false
     )
 
@@ -131,6 +135,57 @@ class PkceAuthFlowCoordinator(
         )
     }
 
+    fun beginFirstPartyAuth(
+        apiBaseUrl: String,
+        clientId: String,
+        redirectUri: String,
+        provider: String = "starx",
+        deviceId: String? = null,
+        deviceLabel: String? = null,
+        platform: String? = null,
+        appVersion: String? = null,
+        allowLoopbackHttp: Boolean = false,
+        ttlMs: Long = DEFAULT_TTL_MS
+    ): PendingPkceAuthorization {
+        require(isAllowedRedirectUri(redirectUri)) { "Redirect URI must be loopback HTTP or app-link HTTPS/starxflow scheme." }
+        pruneExpired(nowMs())
+
+        val verifier = PkceHelper.generateCodeVerifier()
+        val challenge = PkceHelper.sha256CodeChallenge(verifier)
+        val state = PkceHelper.generateState()
+        val expiresAt = nowMs() + ttlMs.coerceIn(60_000L, 900_000L)
+        val normalizedProvider = if (provider.equals("google", ignoreCase = true)) "google" else "starx"
+        val url = PkceHelper.buildFirstPartyAuthorizeUrl(
+            apiBaseUrl = apiBaseUrl,
+            clientId = clientId,
+            redirectUri = redirectUri,
+            state = state,
+            codeChallenge = challenge,
+            provider = normalizedProvider,
+            deviceId = deviceId,
+            deviceLabel = deviceLabel,
+            platform = platform,
+            appVersion = appVersion,
+            allowLoopbackHttp = allowLoopbackHttp
+        )
+        pending[state] = StoredTx(
+            state = state,
+            codeVerifier = verifier,
+            redirectUri = redirectUri,
+            expiresAtEpochMs = expiresAt,
+            clientId = clientId,
+            provider = normalizedProvider
+        )
+        return PendingPkceAuthorization(
+            state = state,
+            codeVerifier = verifier,
+            codeChallenge = challenge,
+            redirectUri = redirectUri,
+            authorizeUrl = url,
+            expiresAtEpochMs = expiresAt
+        )
+    }
+
     fun exportPendingTx(state: String): String? {
         val tx = pending[state] ?: return null
         if (tx.consumed || nowMs() > tx.expiresAtEpochMs) return null
@@ -139,7 +194,9 @@ class PkceAuthFlowCoordinator(
                 state = tx.state,
                 codeVerifier = tx.codeVerifier,
                 redirectUri = tx.redirectUri,
-                expiresAtEpochMs = tx.expiresAtEpochMs
+                expiresAtEpochMs = tx.expiresAtEpochMs,
+                clientId = tx.clientId,
+                provider = tx.provider
             )
         )
     }
@@ -153,9 +210,15 @@ class PkceAuthFlowCoordinator(
             state = parsed.state,
             codeVerifier = parsed.codeVerifier,
             redirectUri = parsed.redirectUri,
-            expiresAtEpochMs = parsed.expiresAtEpochMs
+            expiresAtEpochMs = parsed.expiresAtEpochMs,
+            clientId = parsed.clientId,
+            provider = parsed.provider
         )
         return true
+    }
+
+    fun cancelPending(state: String? = null) {
+        if (state == null) pending.clear() else pending.remove(state)
     }
 
     fun validateAndConsumeCallback(callbackUri: String): PkceCallbackResult {

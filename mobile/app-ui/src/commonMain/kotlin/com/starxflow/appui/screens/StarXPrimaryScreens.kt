@@ -105,14 +105,20 @@ import com.starxflow.designsystem.tokens.StarXTypographyTracking
 import com.starxflow.shared.core.OtpValidator
 
 /**
- * First-party StarX Flow Sign-In & Onboarding — V3 Calm Split-Canvas Entry.
- * Human-language copy; quick 8-character sign-in code or system-browser sign-in.
+ * First-party StarX Flow Sign-In & Onboarding — V3.1 Calm Split-Canvas Entry.
+ * Hierarchy:
+ * - Primary: Continue with StarX Flow (first-party website auth, reuses existing session & 8-char OTP)
+ * - Secondary: Continue with Google (same first-party flow with Google preselected)
+ * - Optional collapsed disclosure: direct 8-character email code sign-in
  */
 @Composable
 fun StarXAuthScreen(
     onSendOtp: (String) -> Unit,
     onVerifyOtp: (String, String) -> Unit,
     onStartBrowserPkce: () -> Unit,
+    onStartGoogleAuth: () -> Unit = onStartBrowserPkce,
+    onCancelAuth: () -> Unit = {},
+    awaitingBrowser: Boolean = false,
     statusMessage: String? = null,
     errorMessage: String? = null,
     cooldownSeconds: Int = 0,
@@ -124,8 +130,9 @@ fun StarXAuthScreen(
     val fonts = LocalStarXFonts.current
     var email by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
+    var showDirectOtp by remember { mutableStateOf(codeSent) }
     androidx.compose.runtime.LaunchedEffect(codeSent) {
-        if (!codeSent) otpCode = ""
+        if (codeSent) showDirectOtp = true else otpCode = ""
     }
     val normalized = OtpValidator.normalize(otpCode)
     val otpInvalid = otpCode.isNotEmpty() && OtpValidator.rejectionReason(normalized) != null
@@ -193,8 +200,8 @@ fun StarXAuthScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("•  Unified inbox, CRM, bookings, and governed AI employees", color = colors.textSecondary, fontSize = 13.sp)
-                        Text("•  Quick 8-character sign-in code or system browser sign-in", color = colors.textSecondary, fontSize = 13.sp)
-                        Text("•  Offline-ready local cache for uninterrupted triage", color = colors.textSecondary, fontSize = 13.sp)
+                        Text("•  One StarX Flow sign-in across web, mobile, and desktop", color = colors.textSecondary, fontSize = 13.sp)
+                        Text("•  PKCE S256 security — zero tokens in redirect links", color = colors.textSecondary, fontSize = 13.sp)
                     }
                 }
                 Box(Modifier.width(0.5.dp).height(460.dp).background(colors.hairline.copy(alpha = 0.7f)))
@@ -209,19 +216,24 @@ fun StarXAuthScreen(
                         otpCode = otpCode,
                         onOtp = { otpCode = it.uppercase().take(9) },
                         codeSent = codeSent,
+                        showDirectOtp = showDirectOtp,
+                        onToggleDirectOtp = { showDirectOtp = !showDirectOtp },
                         otpInvalid = otpInvalid,
                         normalized = normalized,
                         statusMessage = statusMessage,
                         errorMessage = errorMessage,
                         cooldownSeconds = cooldownSeconds,
                         busy = busy,
+                        awaitingBrowser = awaitingBrowser,
                         canSubmit = canSubmit,
                         onPrimary = {
                             if (!codeSent) { onSendOtp(email.trim()) } else { onVerifyOtp(email.trim(), normalized) }
                         },
                         onResend = { onSendOtp(email.trim()) },
                         onChangeEmail = { otpCode = ""; onChangeEmail() },
-                        onStartBrowserPkce = onStartBrowserPkce
+                        onStartBrowserPkce = onStartBrowserPkce,
+                        onStartGoogleAuth = onStartGoogleAuth,
+                        onCancelAuth = onCancelAuth
                     )
                 }
             }
@@ -248,19 +260,24 @@ fun StarXAuthScreen(
                     otpCode = otpCode,
                     onOtp = { otpCode = it.uppercase().take(9) },
                     codeSent = codeSent,
+                    showDirectOtp = showDirectOtp,
+                    onToggleDirectOtp = { showDirectOtp = !showDirectOtp },
                     otpInvalid = otpInvalid,
                     normalized = normalized,
                     statusMessage = statusMessage,
                     errorMessage = errorMessage,
                     cooldownSeconds = cooldownSeconds,
                     busy = busy,
+                    awaitingBrowser = awaitingBrowser,
                     canSubmit = canSubmit,
                     onPrimary = {
                         if (!codeSent) { onSendOtp(email.trim()) } else { onVerifyOtp(email.trim(), normalized) }
                     },
                     onResend = { onSendOtp(email.trim()) },
                     onChangeEmail = { otpCode = ""; onChangeEmail() },
-                    onStartBrowserPkce = onStartBrowserPkce
+                    onStartBrowserPkce = onStartBrowserPkce,
+                    onStartGoogleAuth = onStartGoogleAuth,
+                    onCancelAuth = onCancelAuth
                 )
             }
         }
@@ -274,90 +291,154 @@ private fun AuthFormBody(
     otpCode: String,
     onOtp: (String) -> Unit,
     codeSent: Boolean,
+    showDirectOtp: Boolean,
+    onToggleDirectOtp: () -> Unit,
     otpInvalid: Boolean,
     normalized: String,
     statusMessage: String?,
     errorMessage: String?,
     cooldownSeconds: Int,
     busy: Boolean,
+    awaitingBrowser: Boolean,
     canSubmit: Boolean,
     onPrimary: () -> Unit,
     onResend: () -> Unit,
     onChangeEmail: () -> Unit,
-    onStartBrowserPkce: () -> Unit
+    onStartBrowserPkce: () -> Unit,
+    onStartGoogleAuth: () -> Unit,
+    onCancelAuth: () -> Unit
 ) {
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Sign in", color = colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-        if (!errorMessage.isNullOrBlank()) StarXErrorBanner(errorMessage)
-        if (!statusMessage.isNullOrBlank()) Text(statusMessage, color = colors.textSecondary, fontSize = 13.sp)
-        OutlinedTextField(
-            value = email,
-            onValueChange = onEmail,
-            label = { Text("Work email") },
-            placeholder = { Text("you@company.com", color = colors.textMuted) },
-            enabled = !busy && !codeSent,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+        Text(
+            "Use your StarX Flow account in the system browser to stay synced across devices.",
+            color = colors.textSecondary,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
         )
-        if (codeSent) {
-            OutlinedTextField(
-                value = otpCode,
-                onValueChange = onOtp,
-                label = { Text("8-character sign-in code") },
-                supportingText = {
-                    Text(if (otpInvalid) OtpValidator.rejectionReason(normalized).orEmpty() else "Enter the code sent to your work email.")
-                },
-                isError = otpInvalid,
-                singleLine = true,
-                textStyle = TextStyle(fontFamily = fonts.mono, fontFeatureSettings = "tnum", letterSpacing = 1.6.sp),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Button(
-            onClick = onPrimary,
-            enabled = canSubmit,
-            colors = starXPrimaryButtonColors(),
-            border = if (!canSubmit) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
-            modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
-        ) {
-            Text(
-                text = if (codeSent) "Verify code" else "Send 8-character code",
-                fontWeight = FontWeight.SemiBold,
-                color = if (canSubmit) colors.onAccent else colors.textSecondary
-            )
-        }
-        if (codeSent) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onResend,
-                    enabled = !busy && cooldownSeconds <= 0,
-                    modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
-                ) {
-                    Text(if (cooldownSeconds > 0) "Resend (${cooldownSeconds}s)" else "Resend code", color = colors.textPrimary)
-                }
-                TextButton(
-                    onClick = onChangeEmail,
-                    enabled = !busy,
-                    modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
-                ) {
-                    Text("Change email", color = colors.textSecondary)
-                }
+        if (!errorMessage.isNullOrBlank()) StarXErrorBanner(errorMessage)
+        if (!statusMessage.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.elevatedSurface)
+                    .border(0.5.dp, colors.hairline, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text(statusMessage, color = colors.textSecondary, fontSize = 13.sp)
             }
         }
-        HorizontalDivider(color = colors.hairline.copy(alpha = 0.6f))
-        OutlinedButton(
+
+        // Primary: Continue with StarX Flow (first-party browser auth + 8-char email OTP + existing web session)
+        Button(
             onClick = onStartBrowserPkce,
+            enabled = !busy,
+            colors = starXPrimaryButtonColors(),
+            border = if (busy) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
+            modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
+        ) {
+            Icon(
+                Icons.Default.OpenInBrowser,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = if (!busy) colors.onAccent else colors.textSecondary
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (awaitingBrowser) "Waiting for browser…" else "Continue with StarX Flow",
+                fontWeight = FontWeight.SemiBold,
+                color = if (!busy) colors.onAccent else colors.textSecondary
+            )
+        }
+
+        // Secondary: Continue with Google (routed through same first-party authorization flow)
+        OutlinedButton(
+            onClick = onStartGoogleAuth,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
         ) {
-            Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.accentOnSurface)
-            Spacer(Modifier.width(8.dp))
-            Text("Continue with Google in browser", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("Continue with Google", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-        if (statusMessage.isNullOrBlank() || !email.contains("@")) {
-            Text("Enter a valid work email (e.g. you@company.com) to enable your 8-character sign-in code.", color = colors.textMuted, fontSize = 11.sp)
+
+        if (awaitingBrowser) {
+            TextButton(
+                onClick = onCancelAuth,
+                modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
+            ) {
+                Text("Cancel browser sign-in", color = colors.textSecondary, fontSize = 13.sp)
+            }
+        }
+
+        HorizontalDivider(color = colors.hairline.copy(alpha = 0.6f))
+
+        TextButton(
+            onClick = onToggleDirectOtp,
+            enabled = !awaitingBrowser,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = if (showDirectOtp) "Hide direct email code" else "Use 8-character email code directly",
+                color = colors.textSecondary,
+                fontSize = 12.sp
+            )
+        }
+
+        if (showDirectOtp || codeSent) {
+            OutlinedTextField(
+                value = email,
+                onValueChange = onEmail,
+                label = { Text("Work email") },
+                placeholder = { Text("you@company.com", color = colors.textMuted) },
+                enabled = !busy && !codeSent,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (codeSent) {
+                OutlinedTextField(
+                    value = otpCode,
+                    onValueChange = onOtp,
+                    label = { Text("8-character sign-in code") },
+                    supportingText = {
+                        Text(if (otpInvalid) OtpValidator.rejectionReason(normalized).orEmpty() else "Enter the code sent to your work email.")
+                    },
+                    isError = otpInvalid,
+                    singleLine = true,
+                    textStyle = TextStyle(fontFamily = fonts.mono, fontFeatureSettings = "tnum", letterSpacing = 1.6.sp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            OutlinedButton(
+                onClick = onPrimary,
+                enabled = canSubmit,
+                modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
+            ) {
+                Text(
+                    text = if (codeSent) "Verify code" else "Send 8-character code",
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (canSubmit) colors.textPrimary else colors.textMuted
+                )
+            }
+            if (codeSent) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onResend,
+                        enabled = !busy && cooldownSeconds <= 0,
+                        modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
+                    ) {
+                        Text(if (cooldownSeconds > 0) "Resend (${cooldownSeconds}s)" else "Resend code", color = colors.textPrimary)
+                    }
+                    TextButton(
+                        onClick = onChangeEmail,
+                        enabled = !busy,
+                        modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
+                    ) {
+                        Text("Change email", color = colors.textSecondary)
+                    }
+                }
+            }
         }
     }
 }

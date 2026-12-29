@@ -19,6 +19,17 @@
     <string>Scan StarX Flow TV or Watch pairing QR codes.</string>
     <key>NSFaceIDUsageDescription</key>
     <string>Protect access to your StarX Flow Business OS workspace.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.starxflow.auth</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>starxflow</string>
+            </array>
+        </dict>
+    </array>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

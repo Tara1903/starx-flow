@@ -124,12 +124,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         val dataUri = intent?.data
-        if (dataUri != null &&
+        val isCustomSchemeCallback = dataUri != null &&
             dataUri.scheme.equals("starxflow", ignoreCase = true) &&
             dataUri.host.equals("auth", ignoreCase = true) &&
             dataUri.path?.trimEnd('/') == "/callback"
-        ) {
-            pendingAuthCallbackUri = dataUri.toString()
+        val isVerifiedAppLinkCallback = dataUri != null &&
+            dataUri.scheme.equals("https", ignoreCase = true) &&
+            dataUri.host.equals("starx-flow.runs-on.dev", ignoreCase = true) &&
+            dataUri.path?.trimEnd('/') == "/auth/native/callback"
+        if (isCustomSchemeCallback || isVerifiedAppLinkCallback) {
+            pendingAuthCallbackUri = dataUri!!.toString()
             intent.data = null
             return
         }

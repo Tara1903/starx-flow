@@ -81,6 +81,47 @@ object PkceHelper {
             "&code_challenge_method=S256"
     }
 
+    /**
+     * Builds the unified first-party StarX Flow browser authorization URL (`/auth/native`).
+     * Reuses the official website session & 8-character email OTP flow (`provider = "starx"`)
+     * or routes Google directly through the same first-party authorization flow (`provider = "google"`).
+     * Never places tokens in browser URLs; only PKCE S256 challenge + CSPRNG state.
+     */
+    fun buildFirstPartyAuthorizeUrl(
+        apiBaseUrl: String,
+        clientId: String,
+        redirectUri: String,
+        state: String,
+        codeChallenge: String,
+        provider: String = "starx",
+        deviceId: String? = null,
+        deviceLabel: String? = null,
+        platform: String? = null,
+        appVersion: String? = null,
+        allowLoopbackHttp: Boolean = false
+    ): String {
+        val cleanBase = apiBaseUrl.trim().trimEnd('/')
+        val isHttps = cleanBase.startsWith("https://", ignoreCase = true)
+        val isLocalDevHttp = allowLoopbackHttp &&
+            (cleanBase.startsWith("http://127.0.0.1", ignoreCase = true) ||
+                cleanBase.startsWith("http://localhost", ignoreCase = true))
+        require(isHttps || isLocalDevHttp) { "First-party authorize endpoint must use HTTPS." }
+        val normalizedProvider = if (provider.equals("google", ignoreCase = true)) "google" else "starx"
+        val sb = StringBuilder("$cleanBase/auth/native")
+            .append("?client_id=").append(enc(clientId))
+            .append("&redirect_uri=").append(enc(redirectUri))
+            .append("&response_type=code")
+            .append("&code_challenge=").append(enc(codeChallenge))
+            .append("&code_challenge_method=S256")
+            .append("&state=").append(enc(state))
+            .append("&provider=").append(normalizedProvider)
+        if (!deviceId.isNullOrBlank()) sb.append("&device_id=").append(enc(deviceId))
+        if (!deviceLabel.isNullOrBlank()) sb.append("&device_label=").append(enc(deviceLabel.take(120)))
+        if (!platform.isNullOrBlank()) sb.append("&platform=").append(enc(platform))
+        if (!appVersion.isNullOrBlank()) sb.append("&app_version=").append(enc(appVersion.take(40)))
+        return sb.toString()
+    }
+
     private fun enc(v: String) = buildString {
         for (b in v.encodeToByteArray()) {
             val c = b.toInt() and 0xFF

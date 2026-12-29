@@ -66,7 +66,10 @@ private fun parseCooldownSeconds(statusCode: Int?, message: String): Int {
 }
 
 private fun openSystemBrowser(context: Context, url: String): Boolean {
-    if (!isAllowedStarXExternalUrl(url)) return false
+    val env = EnvironmentConfig.current
+    val isDevLoopback = env.environment == com.starxflow.shared.core.StarXEnvironment.DEV &&
+        (url.startsWith("http://127.0.0.1:", ignoreCase = true) || url.startsWith("http://localhost:", ignoreCase = true))
+    if (!isAllowedStarXExternalUrl(url) && !isDevLoopback) return false
     return runCatching {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -164,6 +167,7 @@ fun StarXAndroidLiquidApp(
     var authStatus by remember { mutableStateOf<String?>(null) }
     var authError by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
+    var awaitingBrowser by remember { mutableStateOf(false) }
     var otpCodeSent by remember { mutableStateOf(false) }
     var otpCooldownSeconds by remember { mutableStateOf(0) }
     val showcaseEnabled = showShowcasePreview && EnvironmentConfig.current.allowDesignLab
@@ -714,8 +718,9 @@ fun StarXAndroidLiquidApp(
         onAuthCallbackHandled()
         if (showcaseEnabled) return@LaunchedEffect
         authBusy = true
+        awaitingBrowser = false
         authError = null
-        authStatus = "Completing browser sign-in…"
+        authStatus = "Completing sign-in…"
         try {
             val savedTx = secureStorage.getString(KEY_PENDING_PKCE_TX)
             secureStorage.remove(KEY_PENDING_PKCE_TX)
@@ -724,9 +729,19 @@ fun StarXAndroidLiquidApp(
             }
             when (val res = pkceCoordinator.validateAndConsumeCallback(cbUri)) {
                 is PkceCallbackResult.Verified -> {
-                    when (val done = withContext(Dispatchers.IO) {
-                        apiClient.completePkceSignIn(res.code, res.codeVerifier)
-                    }) {
+                    val done = withContext(Dispatchers.IO) {
+                        if (res.code.startsWith("sxna_")) {
+                            apiClient.completeFirstPartyBrowserSignIn(
+                                code = res.code,
+                                codeVerifier = res.codeVerifier,
+                                clientId = "starx-android",
+                                redirectUri = res.redirectUri
+                            )
+                        } else {
+                            apiClient.completePkceSignIn(res.code, res.codeVerifier)
+                        }
+                    }
+                    when (done) {
                         is StarXResult.Success -> {
                             val (ok, note) = registerCurrentDevice()
                             if (!ok) {
@@ -786,17 +801,66 @@ fun StarXAndroidLiquidApp(
             }
         )
     } else {
+        fun launchFirstPartyAuth(provider: String) {
+            val env = EnvironmentConfig.current
+            val isTablet = context.resources.configuration.smallestScreenWidthDp >= 600
+            val platform = if (isTablet) "android_tablet" else "android_phone"
+            val label = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80).ifBlank { "Android Device" }
+            authError = null
+            val tx = runCatching {
+                pkceCoordinator.beginFirstPartyAuth(
+                    apiBaseUrl = env.apiBaseUrl,
+                    clientId = "starx-android",
+                    redirectUri = ANDROID_AUTH_REDIRECT_URI,
+                    provider = provider,
+                    deviceId = secureStorage.getString("native_device_id"),
+                    deviceLabel = label,
+                    platform = platform,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    allowLoopbackHttp = env.environment == com.starxflow.shared.core.StarXEnvironment.DEV
+                )
+            }.getOrElse {
+                authError = it.message ?: "Could not start browser sign-in."
+                return
+            }
+            pkceCoordinator.exportPendingTx(tx.state)?.let { encoded ->
+                secureStorage.putString(KEY_PENDING_PKCE_TX, encoded)
+            }
+            val opened = openSystemBrowser(context, tx.authorizeUrl)
+            if (opened) {
+                awaitingBrowser = true
+                authBusy = true
+                authStatus = if (provider == "google") {
+                    "Complete Google sign-in in your browser to return to StarX Flow…"
+                } else {
+                    "Complete sign-in in your browser (existing web session or 8-character email code)…"
+                }
+            } else {
+                pkceCoordinator.cancelPending(tx.state)
+                secureStorage.remove(KEY_PENDING_PKCE_TX)
+                authError = "Could not open your system browser. Verify a browser is installed and retry."
+            }
+        }
+
         StarXLiquidTheme(themeMode = initialTheme) {
             StarXAuthScreen(
                 statusMessage = authStatus,
                 errorMessage = authError,
                 cooldownSeconds = otpCooldownSeconds,
                 busy = authBusy,
+                awaitingBrowser = awaitingBrowser,
                 codeSent = otpCodeSent,
                 onChangeEmail = {
                     otpCodeSent = false
                     authError = null
                     authStatus = null
+                },
+                onCancelAuth = {
+                    pkceCoordinator.cancelPending()
+                    secureStorage.remove(KEY_PENDING_PKCE_TX)
+                    awaitingBrowser = false
+                    authBusy = false
+                    authStatus = "Browser sign-in cancelled."
                 },
                 onSendOtp = { email ->
                     scope.launch {
@@ -821,7 +885,7 @@ fun StarXAndroidLiquidApp(
                         authBusy = true; authError = null
                         val env = EnvironmentConfig.current
                         if (env.supabaseUrl.isBlank() || env.supabaseAnonKey.isBlank()) {
-                            authError = "This build is missing Supabase configuration (starx.supabaseUrl / starx.supabaseAnonKey). Rebuild before signing in."
+                            authError = "Direct OTP requires Supabase configuration. Use Continue with StarX Flow above."
                             authBusy = false
                             return@launch
                         }
@@ -864,34 +928,8 @@ fun StarXAndroidLiquidApp(
                         authBusy = false
                     }
                 },
-                onStartBrowserPkce = {
-                    val env = EnvironmentConfig.current
-                    if (!env.supabaseUrl.startsWith("https://") || env.supabaseAnonKey.isBlank()) {
-                        authError = "This build is missing Supabase HTTPS configuration (starx.supabaseUrl / starx.supabaseAnonKey)."
-                        return@StarXAuthScreen
-                    }
-                    authError = null
-                    val tx = runCatching {
-                        pkceCoordinator.beginSupabaseOAuth(
-                            supabaseUrl = env.supabaseUrl,
-                            redirectUri = ANDROID_AUTH_REDIRECT_URI,
-                            provider = "google"
-                        )
-                    }.getOrElse {
-                        authError = it.message ?: "Could not start browser sign-in."
-                        return@StarXAuthScreen
-                    }
-                    pkceCoordinator.exportPendingTx(tx.state)?.let { encoded ->
-                        secureStorage.putString(KEY_PENDING_PKCE_TX, encoded)
-                    }
-                    val opened = openSystemBrowser(context, tx.authorizeUrl)
-                    if (opened) {
-                        authStatus = "Finish Google sign-in in your browser to return to StarX Flow…"
-                    } else {
-                        secureStorage.remove(KEY_PENDING_PKCE_TX)
-                        authError = "Could not open system browser for sign-in."
-                    }
-                }
+                onStartBrowserPkce = { launchFirstPartyAuth("starx") },
+                onStartGoogleAuth = { launchFirstPartyAuth("google") }
             )
         }
     }

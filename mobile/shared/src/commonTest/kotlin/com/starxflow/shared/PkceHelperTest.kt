@@ -149,4 +149,51 @@ class PkceHelperTest {
         val afterExpiry = PkceAuthFlowCoordinator(nowMs = { clockMs })
         assertTrue(!afterExpiry.restorePendingTx(serialized))
     }
+
+    @Test
+    fun firstPartyBrowserAuthBuildsSecureUrlSupportsCancelAndBlocksHttpInProd() {
+        val coord = PkceAuthFlowCoordinator()
+        val starxTx = coord.beginFirstPartyAuth(
+            apiBaseUrl = "https://starx-flow.runs-on.dev",
+            clientId = "starx-windows",
+            redirectUri = "http://127.0.0.1:54321/auth/callback",
+            provider = "starx",
+            deviceId = "win-device-123456",
+            deviceLabel = "Surface",
+            platform = "windows",
+            appVersion = "1.1.0"
+        )
+        assertTrue(starxTx.authorizeUrl.startsWith("https://starx-flow.runs-on.dev/auth/native?"))
+        assertTrue(starxTx.authorizeUrl.contains("client_id=starx-windows"))
+        assertTrue(starxTx.authorizeUrl.contains("code_challenge_method=S256"))
+        assertTrue(starxTx.authorizeUrl.contains("provider=starx"))
+        assertTrue(!starxTx.authorizeUrl.contains("access_token"))
+        assertTrue(!starxTx.authorizeUrl.contains("refresh_token"))
+
+        // Cancel clears pending state so late callback is rejected
+        coord.cancelPending(starxTx.state)
+        val afterCancel = coord.validateAndConsumeCallback(
+            "http://127.0.0.1:54321/auth/callback?code=sxna_late&state=${starxTx.state}"
+        )
+        assertTrue(afterCancel is PkceCallbackResult.Rejected)
+
+        // Google provider routes through same first-party /auth/native endpoint
+        val googleTx = coord.beginFirstPartyAuth(
+            apiBaseUrl = "https://starx-flow.runs-on.dev",
+            clientId = "starx-android",
+            redirectUri = "starxflow://auth/callback",
+            provider = "google"
+        )
+        assertTrue(googleTx.authorizeUrl.contains("/auth/native?"))
+        assertTrue(googleTx.authorizeUrl.contains("provider=google"))
+
+        // Non-loopback HTTP rejected
+        assertFailsWith<IllegalArgumentException> {
+            coord.beginFirstPartyAuth(
+                apiBaseUrl = "http://example.com",
+                clientId = "starx-windows",
+                redirectUri = "http://127.0.0.1:54321/auth/callback"
+            )
+        }
+    }
 }

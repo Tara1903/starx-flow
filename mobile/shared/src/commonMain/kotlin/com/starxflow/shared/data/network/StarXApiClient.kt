@@ -478,6 +478,94 @@ class StarXApiClient(
     }
 
     /**
+     * Exchanges a short-lived single-use first-party authorization code (`sxna_...`) + PKCE S256
+     * verifier directly with `POST /api/auth/native/token`. Zero tokens appear in browser URLs
+     * and zero privileged keys are embedded in native binaries.
+     */
+    suspend fun exchangeNativeAuthCode(
+        code: String,
+        codeVerifier: String,
+        clientId: String,
+        redirectUri: String
+    ): StarXResult<NativeTokenExchangeResponse> {
+        if (code.isBlank() || codeVerifier.isBlank()) {
+            return StarXResult.Error("Missing authorization code or PKCE verifier.", statusCode = 400)
+        }
+        return try {
+            val response = httpClient.post("$baseUrl/api/auth/native/token") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    mapOf(
+                        "grant_type" to "authorization_code",
+                        "code" to code,
+                        "client_id" to clientId,
+                        "redirect_uri" to redirectUri,
+                        "code_verifier" to codeVerifier
+                    )
+                )
+            }
+            val body = runCatching { response.body<NativeTokenExchangeResponse>() }.getOrNull()
+            if (response.status.isSuccess() && body != null) {
+                StarXResult.Success(body)
+            } else if (response.status.value == 404) {
+                StarXResult.Error(
+                    "First-party browser sign-in (/api/auth/native/token) is not yet deployed on $baseUrl. Deploy the updated website auth routes or use the 8-character email code.",
+                    statusCode = 404
+                )
+            } else {
+                StarXResult.Error(
+                    body?.errorDescription ?: body?.error ?: "Could not complete sign-in (${response.status.value}). Please retry.",
+                    statusCode = response.status.value
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Could not reach StarX Flow to finish sign-in. Check your connection and retry.", e)
+        }
+    }
+
+    /**
+     * Completes unified first-party browser authorization (both "Continue with StarX Flow" and
+     * "Continue with Google") end-to-end: exchanges code+verifier, verifies active workspace
+     * profile against `/api/settings/profile`, and stores the encrypted session under lock.
+     */
+    suspend fun completeFirstPartyBrowserSignIn(
+        code: String,
+        codeVerifier: String,
+        clientId: String,
+        redirectUri: String
+    ): StarXResult<User> {
+        val exchanged = when (val ex = exchangeNativeAuthCode(code, codeVerifier, clientId, redirectUri)) {
+            is StarXResult.Success -> ex.data
+            is StarXResult.Error -> return ex
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        val uid = exchanged.user?.id?.takeIf { it.isNotBlank() }
+            ?: return StarXResult.Error("Sign-in response did not include an account identifier.", statusCode = 401)
+        val tokens = SupabaseTokenResponse(
+            accessToken = exchanged.accessToken,
+            refreshToken = exchanged.refreshToken,
+            tokenType = exchanged.tokenType,
+            expiresIn = exchanged.expiresIn
+        )
+        val verified = when (val v = verifySession(
+            tokens = tokens,
+            userId = uid,
+            onboardingComplete = exchanged.user.onboardingComplete,
+            targetOrganizationId = exchanged.organizationId ?: exchanged.user.organizationId
+        )) {
+            is StarXResult.Success -> v.data
+            is StarXResult.Error -> return v
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        sessions.serialized {
+            sessions.activate(verified)
+        }
+        return StarXResult.Success(verified.user)
+    }
+
+    /**
      * Completes system-browser PKCE S256 sign-in end-to-end: exchanges the authorization `code`
      * + `codeVerifier` with Supabase GoTrue, resolves the user ID, verifies workspace membership
      * against `/api/settings/profile`, and activates the encrypted session under lock.
@@ -873,10 +961,30 @@ class StarXApiClient(
 
     /* â”€â”€â”€ SESSION REFRESH & TOKEN LIFECYCLE â”€â”€â”€ */
 
-    private suspend fun refreshToken(refreshToken: String): StarXResult<SupabaseTokenResponse> {
+    private suspend fun refreshToken(refreshToken: String, organizationId: String? = null): StarXResult<SupabaseTokenResponse> {
         val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        // Prefer server-side first-party refresh endpoint whenever Supabase config is omitted or first-party auth is active
         if (cleanSupa.isBlank() || supabaseAnonKey.isBlank()) {
-            return StarXResult.Error("App configuration is missing Supabase URL or anon key.", statusCode = 500)
+            return try {
+                val payload = buildMap {
+                    put("refresh_token", refreshToken)
+                    if (!organizationId.isNullOrBlank()) put("organization_id", organizationId)
+                }
+                val response = httpClient.post("$baseUrl/api/auth/native/refresh") {
+                    contentType(ContentType.Application.Json)
+                    currentDeviceId()?.let { header("X-Device-ID", it) }
+                    setBody(payload)
+                }
+                if (response.status.isSuccess()) {
+                    StarXResult.Success(response.body<SupabaseTokenResponse>())
+                } else {
+                    StarXResult.Error("Failed to refresh session token (${response.status.value})", statusCode = response.status.value)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                StarXResult.Error(e.message ?: "Network error during token refresh", e)
+            }
         }
         return try {
             val response = httpClient.post("$cleanSupa/auth/v1/token?grant_type=refresh_token") {
@@ -913,7 +1021,7 @@ class StarXApiClient(
     }
 
     internal suspend fun renewSession(stored: StoredSession): StarXResult<StoredSession> =
-        when (val tokens = refreshToken(stored.refreshToken)) {
+        when (val tokens = refreshToken(stored.refreshToken, stored.user.organizationId)) {
             is StarXResult.Success -> {
                 val verified = verifySession(
                     tokens = tokens.data,
@@ -1014,8 +1122,10 @@ class StarXApiClient(
     }
 
     internal suspend fun revokeSession(accessToken: String) {
+        val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        if (cleanSupa.isBlank() || supabaseAnonKey.isBlank()) return
         try {
-            httpClient.post("$supabaseUrl/auth/v1/logout?scope=local") {
+            httpClient.post("$cleanSupa/auth/v1/logout?scope=local") {
                 header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $accessToken")
             }

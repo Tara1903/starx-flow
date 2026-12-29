@@ -124,7 +124,10 @@ private fun loadDesktopBuildTimeEnv(): Properties = Properties().apply {
 }
 
 private fun openSystemBrowser(url: String): Boolean {
-    if (!isAllowedStarXExternalUrl(url)) return false
+    val env = EnvironmentConfig.current
+    val isDevLoopback = env.environment == StarXEnvironment.DEV &&
+        (url.startsWith("http://127.0.0.1:", ignoreCase = true) || url.startsWith("http://localhost:", ignoreCase = true))
+    if (!isAllowedStarXExternalUrl(url) && !isDevLoopback) return false
     return runCatching {
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
             Desktop.getDesktop().browse(URI(url))
@@ -1804,6 +1807,9 @@ fun main(args: Array<String>) {
             var authStatus by remember { mutableStateOf<String?>(null) }
             var authError by remember { mutableStateOf<String?>(null) }
             var authBusy by remember { mutableStateOf(false) }
+            var awaitingBrowser by remember { mutableStateOf(false) }
+            var activeAuthJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+            var activeListener by remember { mutableStateOf<DesktopPkceLoopbackListener?>(null) }
             var otpCodeSent by remember { mutableStateOf(false) }
             var otpCooldownSeconds by remember { mutableStateOf(0) }
 
@@ -2428,17 +2434,135 @@ fun main(args: Array<String>) {
                     }
                 )
             } else {
+                fun startFirstPartyAuth(provider: String) {
+                    val env = EnvironmentConfig.current
+                    val osName = System.getProperty("os.name").orEmpty().lowercase()
+                    val clientId = when {
+                        osName.contains("mac") -> "starx-macos"
+                        osName.contains("linux") -> "starx-linux"
+                        else -> "starx-windows"
+                    }
+                    val platform = when {
+                        osName.contains("mac") -> "macos"
+                        osName.contains("linux") -> "linux"
+                        else -> "windows"
+                    }
+                    val hostName = (System.getenv("COMPUTERNAME") ?: System.getProperty("os.name") ?: "Desktop")
+                        .trim().take(80).ifBlank { "Desktop" }
+
+                    activeAuthJob?.cancel()
+                    activeListener?.close()
+                    activeAuthJob = scope.launch {
+                        authBusy = true
+                        awaitingBrowser = true
+                        authError = null
+                        var listener: DesktopPkceLoopbackListener? = null
+                        try {
+                            listener = DesktopPkceLoopbackListener()
+                            activeListener = listener
+                            val tx = pkceCoordinator.beginFirstPartyAuth(
+                                apiBaseUrl = env.apiBaseUrl,
+                                clientId = clientId,
+                                redirectUri = listener.redirectUri,
+                                provider = provider,
+                                deviceId = secureStorage.getString("native_device_id"),
+                                deviceLabel = hostName,
+                                platform = platform,
+                                appVersion = "1.1.0",
+                                allowLoopbackHttp = env.environment == StarXEnvironment.DEV
+                            )
+                            authStatus = if (provider == "google") {
+                                "Complete Google sign-in in your browser…"
+                            } else {
+                                "Complete sign-in in your browser (existing web session or 8-character email code)…"
+                            }
+                            val opened = openSystemBrowser(tx.authorizeUrl)
+                            if (!opened) {
+                                pkceCoordinator.cancelPending(tx.state)
+                                authError = "Could not open your system browser. Verify a default browser is configured and retry."
+                                authStatus = null
+                                return@launch
+                            }
+                            val cb = withContext(Dispatchers.IO) { listener.awaitCallbackUri() }
+                            if (cb == null) {
+                                pkceCoordinator.cancelPending(tx.state)
+                                authError = "Browser sign-in timed out or was cancelled. Please retry."
+                                authStatus = null
+                            } else {
+                                awaitingBrowser = false
+                                when (val res = pkceCoordinator.validateAndConsumeCallback(cb)) {
+                                    is PkceCallbackResult.Verified -> {
+                                        authStatus = "Verifying authorization and signing you in…"
+                                        val done = withContext(Dispatchers.IO) {
+                                            apiClient.completeFirstPartyBrowserSignIn(
+                                                code = res.code,
+                                                codeVerifier = res.codeVerifier,
+                                                clientId = clientId,
+                                                redirectUri = res.redirectUri
+                                            )
+                                        }
+                                        when (done) {
+                                            is StarXResult.Success -> {
+                                                val (ok, note) = registerCurrentDevice()
+                                                if (!ok) {
+                                                    authError = note
+                                                    authStatus = null
+                                                } else {
+                                                    authStatus = null
+                                                    otpCodeSent = false
+                                                    snapshot = snapshot.copy(lastActionFeedback = note)
+                                                    refreshAll()
+                                                }
+                                            }
+                                            is StarXResult.Error -> {
+                                                authError = done.message
+                                                authStatus = null
+                                            }
+                                            StarXResult.Loading -> Unit
+                                        }
+                                    }
+                                    is PkceCallbackResult.Rejected -> {
+                                        authError = res.reason
+                                        authStatus = null
+                                    }
+                                }
+                            }
+                        } catch (ce: kotlinx.coroutines.CancellationException) {
+                            throw ce
+                        } catch (e: Exception) {
+                            authError = e.message ?: "Browser sign-in failed to start. Check your connection and retry."
+                            authStatus = null
+                        } finally {
+                            listener?.close()
+                            if (activeListener === listener) activeListener = null
+                            awaitingBrowser = false
+                            authBusy = false
+                        }
+                    }
+                }
+
                 StarXLiquidTheme(themeMode = initialTheme) {
                     StarXAuthScreen(
                         statusMessage = authStatus,
                         errorMessage = authError,
                         cooldownSeconds = otpCooldownSeconds,
                         busy = authBusy,
+                        awaitingBrowser = awaitingBrowser,
                         codeSent = otpCodeSent,
                         onChangeEmail = {
                             otpCodeSent = false
                             authError = null
                             authStatus = null
+                        },
+                        onCancelAuth = {
+                            activeAuthJob?.cancel()
+                            activeAuthJob = null
+                            activeListener?.close()
+                            activeListener = null
+                            pkceCoordinator.cancelPending()
+                            awaitingBrowser = false
+                            authBusy = false
+                            authStatus = "Browser sign-in cancelled."
                         },
                         onSendOtp = { email ->
                             scope.launch {
@@ -2463,7 +2587,7 @@ fun main(args: Array<String>) {
                                 authBusy = true; authError = null
                                 val env = EnvironmentConfig.current
                                 if (env.supabaseUrl.isBlank() || env.supabaseAnonKey.isBlank()) {
-                                    authError = "This build is missing Supabase configuration (starx.supabaseUrl / starx.supabaseAnonKey). Rebuild before signing in."
+                                    authError = "Direct OTP requires Supabase configuration. Use Continue with StarX Flow above."
                                     authBusy = false
                                     return@launch
                                 }
@@ -2500,73 +2624,8 @@ fun main(args: Array<String>) {
                                 authBusy = false
                             }
                         },
-                        onStartBrowserPkce = {
-                            val env = EnvironmentConfig.current
-                            if (!env.supabaseUrl.startsWith("https://") || env.supabaseAnonKey.isBlank()) {
-                                authError = "This build is missing Supabase HTTPS configuration (starx.supabaseUrl / starx.supabaseAnonKey)."
-                                return@StarXAuthScreen
-                            }
-                            scope.launch {
-                                authBusy = true; authError = null
-                                try {
-                                    DesktopPkceLoopbackListener().use { listener ->
-                                        val tx = pkceCoordinator.beginSupabaseOAuth(
-                                            supabaseUrl = env.supabaseUrl,
-                                            redirectUri = listener.redirectUri,
-                                            provider = "google"
-                                        )
-                                        authStatus = "Finish Google sign-in in your browser…"
-                                        val opened = openSystemBrowser(tx.authorizeUrl)
-                                        if (!opened) {
-                                            authError = "Could not open system browser for sign-in."
-                                            authStatus = null
-                                            return@launch
-                                        }
-                                        val cb = withContext(Dispatchers.IO) { listener.awaitCallbackUri() }
-                                        if (cb == null) {
-                                            authError = "Browser sign-in timed out."
-                                            authStatus = null
-                                        } else {
-                                            when (val res = pkceCoordinator.validateAndConsumeCallback(cb)) {
-                                                is PkceCallbackResult.Verified -> {
-                                                    authStatus = "Exchanging browser sign-in session…"
-                                                    when (val done = withContext(Dispatchers.IO) {
-                                                        apiClient.completePkceSignIn(res.code, res.codeVerifier)
-                                                    }) {
-                                                        is StarXResult.Success -> {
-                                                            val (ok, note) = registerCurrentDevice()
-                                                            if (!ok) {
-                                                                authError = note
-                                                                authStatus = null
-                                                            } else {
-                                                                authStatus = null
-                                                                otpCodeSent = false
-                                                                snapshot = snapshot.copy(lastActionFeedback = note)
-                                                                refreshAll()
-                                                            }
-                                                        }
-                                                        is StarXResult.Error -> {
-                                                            authError = done.message
-                                                            authStatus = null
-                                                        }
-                                                        StarXResult.Loading -> Unit
-                                                    }
-                                                }
-                                                is PkceCallbackResult.Rejected -> {
-                                                    authError = res.reason
-                                                    authStatus = null
-                                                }
-                                            }
-                                        }
-                                    }
-                                } catch (e: Exception) {
-                                    authError = e.message ?: "Browser sign-in failed to start."
-                                    authStatus = null
-                                } finally {
-                                    authBusy = false
-                                }
-                            }
-                        }
+                        onStartBrowserPkce = { startFirstPartyAuth("starx") },
+                        onStartGoogleAuth = { startFirstPartyAuth("google") }
                     )
                 }
             }

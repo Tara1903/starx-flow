@@ -324,4 +324,67 @@ class AuthRefreshAndDeviceBindingTest {
         assertTrue(fbDone is StarXResult.Success)
         assertEquals("u-fb", fallbackStore.current()?.scope?.userId)
     }
+
+    @Test
+    fun firstPartyAuthCodeExchangeAndRefreshWorkWithoutEmbeddedSupabaseKey() = runTest {
+        val store = MobileSessionStore(RefreshTestSessionPersistence()) {}
+        val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+        var seenGrant = ""
+        var seenVerifier = ""
+        var refreshHit = false
+
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/auth/native/token" -> {
+                    val body = (request.body as? TextContent)?.text.orEmpty()
+                    seenGrant = body
+                    seenVerifier = body
+                    respond(
+                        """{"access_token":"fp-acc","refresh_token":"fp-ref","token_type":"bearer","expires_in":3600,"organization_id":"org-fp","provider_used":"starx","user":{"id":"u-fp","email":"fp@starx.invalid","name":"Tara","businessName":"StarX Biz","businessType":"Salon","role":"owner","onboardingComplete":true,"organizationId":"org-fp"}}""",
+                        headers = jsonHeaders
+                    )
+                }
+                "/api/auth/native/refresh" -> {
+                    refreshHit = true
+                    respond(
+                        """{"access_token":"fp-acc-2","refresh_token":"fp-ref-2","token_type":"bearer","expires_in":3600}""",
+                        headers = jsonHeaders
+                    )
+                }
+                "/api/settings/profile" -> respond(
+                    """{"success":true,"profile":{"userId":"u-fp","organizationId":"org-fp","email":"fp@starx.invalid","role":"owner","name":"Tara","businessName":"StarX Biz","businessType":"Salon"}}""",
+                    headers = jsonHeaders
+                )
+                "/api/mobile/v1/devices" -> respond("""{"success":true,"devices":[]}""", headers = jsonHeaders)
+                else -> error("Unexpected path: ${request.url.encodedPath}")
+            }
+        }
+
+        // Blank Supabase URL/anon key — proves first-party brokerage needs zero embedded Supabase keys!
+        val client = StarXApiClient(
+            sessions = store,
+            baseUrl = "https://fixture.invalid",
+            supabaseUrl = "",
+            supabaseAnonKey = "",
+            engine = engine,
+            deviceIdProvider = { "win-fp-device-001" }
+        )
+        val ok = client.completeFirstPartyBrowserSignIn(
+            code = "sxna_valid_code_123456",
+            codeVerifier = "a".repeat(48),
+            clientId = "starx-windows",
+            redirectUri = "http://127.0.0.1:54321/auth/callback"
+        )
+        assertTrue(ok is StarXResult.Success)
+        assertTrue(seenGrant.contains("\"grant_type\":\"authorization_code\""))
+        assertTrue(seenVerifier.contains("\"code_verifier\":\"${"a".repeat(48)}\""))
+        assertEquals("org-fp", store.current()?.scope?.organizationId)
+
+        // Force expiring window -> triggers /api/auth/native/refresh automatically
+        store.activate(store.current()!!.credentials.copy(expiresAt = Clock.System.now().epochSeconds + 5))
+        val devRes = client.listDeviceSessions()
+        assertTrue(devRes is StarXResult.Success)
+        assertTrue(refreshHit)
+        assertEquals("fp-acc-2", store.current()?.credentials?.accessToken)
+    }
 }

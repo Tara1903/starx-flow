@@ -22,6 +22,14 @@ export async function GET() {
           resendCooldownSeconds: 30,
         },
         oauthPkce: 'S256',
+        firstPartyBrowserAuth: {
+          authorizePage: '/auth/native',
+          sessionEndpoint: '/api/auth/native/session',
+          authorizeEndpoint: '/api/auth/native/authorize',
+          tokenEndpoint: '/api/auth/native/token',
+          refreshEndpoint: '/api/auth/native/refresh',
+          providers: ['starx', 'google'],
+        },
       },
       billing: {
         merchantOfRecord: 'creem',
