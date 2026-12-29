@@ -1,6 +1,17 @@
 package com.starxflow.shared.auth
 
 import kotlinx.datetime.Clock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+private data class PersistedPkceTx(
+    val state: String,
+    val codeVerifier: String,
+    val redirectUri: String,
+    val expiresAtEpochMs: Long
+)
 
 data class PendingPkceAuthorization(
     val state: String,
@@ -82,19 +93,87 @@ class PkceAuthFlowCoordinator(
         )
     }
 
+    fun beginSupabaseOAuth(
+        supabaseUrl: String,
+        redirectUri: String,
+        provider: String = "google",
+        ttlMs: Long = DEFAULT_TTL_MS
+    ): PendingPkceAuthorization {
+        val cleanBase = supabaseUrl.trim().trimEnd('/')
+        require(cleanBase.startsWith("https://")) { "Supabase URL must use HTTPS." }
+        require(isAllowedRedirectUri(redirectUri)) { "Redirect URI must be loopback HTTP or app-link HTTPS/starxflow scheme." }
+        pruneExpired(nowMs())
+
+        val verifier = PkceHelper.generateCodeVerifier()
+        val challenge = PkceHelper.sha256CodeChallenge(verifier)
+        val state = PkceHelper.generateState()
+        val expiresAt = nowMs() + ttlMs.coerceIn(60_000L, 900_000L)
+        val url = PkceHelper.buildSupabaseAuthorizeUrl(
+            supabaseUrl = cleanBase,
+            redirectUri = redirectUri,
+            state = state,
+            codeChallenge = challenge,
+            provider = provider
+        )
+        pending[state] = StoredTx(
+            state = state,
+            codeVerifier = verifier,
+            redirectUri = redirectUri,
+            expiresAtEpochMs = expiresAt
+        )
+        return PendingPkceAuthorization(
+            state = state,
+            codeVerifier = verifier,
+            codeChallenge = challenge,
+            redirectUri = redirectUri,
+            authorizeUrl = url,
+            expiresAtEpochMs = expiresAt
+        )
+    }
+
+    fun exportPendingTx(state: String): String? {
+        val tx = pending[state] ?: return null
+        if (tx.consumed || nowMs() > tx.expiresAtEpochMs) return null
+        return Json.encodeToString(
+            PersistedPkceTx(
+                state = tx.state,
+                codeVerifier = tx.codeVerifier,
+                redirectUri = tx.redirectUri,
+                expiresAtEpochMs = tx.expiresAtEpochMs
+            )
+        )
+    }
+
+    fun restorePendingTx(encoded: String): Boolean {
+        val parsed = runCatching { Json.decodeFromString<PersistedPkceTx>(encoded) }.getOrNull() ?: return false
+        if (parsed.state.isBlank() || parsed.codeVerifier.isBlank() || !isAllowedRedirectUri(parsed.redirectUri)) return false
+        if (nowMs() > parsed.expiresAtEpochMs) return false
+        if (pending.containsKey(parsed.state)) return true
+        pending[parsed.state] = StoredTx(
+            state = parsed.state,
+            codeVerifier = parsed.codeVerifier,
+            redirectUri = parsed.redirectUri,
+            expiresAtEpochMs = parsed.expiresAtEpochMs
+        )
+        return true
+    }
+
     fun validateAndConsumeCallback(callbackUri: String): PkceCallbackResult {
         val now = nowMs()
         val base = callbackUri.substringBefore('?').substringBefore('#')
         val query = callbackUri.substringAfter('?', "").substringBefore('#')
         val params = parseQueryParams(query)
 
+        val returnedState = (params["state"] ?: params["starx_state"])?.takeIf { it.isNotBlank() }
         val returnedError = params["error"]
         if (!returnedError.isNullOrBlank()) {
-            params["state"]?.let { pending.remove(it) }
-            return PkceCallbackResult.Rejected("Authorization cancelled or denied: $returnedError")
+            returnedState?.let { pending.remove(it) }
+            val detail = params["error_description"]?.takeIf { it.isNotBlank() }
+            val msg = if (detail != null) "$returnedError: $detail" else returnedError
+            return PkceCallbackResult.Rejected("Authorization cancelled or denied: $msg")
         }
 
-        val state = params["state"]?.takeIf { it.isNotBlank() }
+        val state = returnedState
             ?: return PkceCallbackResult.Rejected("Missing OAuth state parameter.")
         val code = params["code"]?.takeIf { it.isNotBlank() }
             ?: return PkceCallbackResult.Rejected("Missing authorization code.")

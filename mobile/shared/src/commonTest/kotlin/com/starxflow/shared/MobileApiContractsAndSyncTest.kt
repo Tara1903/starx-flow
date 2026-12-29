@@ -98,7 +98,7 @@ class MobileApiContractsAndSyncTest {
                 else -> error("Unexpected fixture path")
             }
         }
-        val api = StarXApiClient(store, baseUrl = "http://fixture.invalid", supabaseUrl = "http://fixture.invalid", engine = engine)
+        val api = StarXApiClient(store, baseUrl = "http://fixture.invalid", supabaseUrl = "http://fixture.invalid", supabaseAnonKey = "anon-fixture-key", engine = engine)
         val personal = initial.copy(user = initial.user.copy(organizationId = userId))
         val recovered = api.renewSession(personal)
         assertTrue(recovered is StarXResult.Success)

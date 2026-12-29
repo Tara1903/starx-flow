@@ -391,8 +391,15 @@ class StarXApiClient(
     }
 
     suspend fun exchangeTokenHashForSession(tokenHash: String): StarXResult<SupabaseTokenResponse> {
+        val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        if (cleanSupa.isBlank() || supabaseAnonKey.isBlank()) {
+            return StarXResult.Error(
+                "App configuration is missing Supabase URL or anon key. Rebuild with starx.supabaseUrl and starx.supabaseAnonKey set.",
+                statusCode = 500
+            )
+        }
         return try {
-            val response = httpClient.post("$supabaseUrl/auth/v1/verify") {
+            val response = httpClient.post("$cleanSupa/auth/v1/verify") {
                 contentType(ContentType.Application.Json)
                 header("apikey", supabaseAnonKey)
                 setBody(mapOf(
@@ -404,13 +411,103 @@ class StarXApiClient(
                 val body: SupabaseTokenResponse = response.body()
                 StarXResult.Success(body)
             } else {
-                StarXResult.Error("Failed to synchronize Supabase session", statusCode = response.status.value)
+                StarXResult.Error("Failed to synchronize Supabase session (${response.status.value})", statusCode = response.status.value)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Failed to establish secure session", e)
         }
+    }
+
+    suspend fun exchangePkceCodeForSession(
+        code: String,
+        codeVerifier: String
+    ): StarXResult<SupabaseTokenResponse> {
+        val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        if (cleanSupa.isBlank() || supabaseAnonKey.isBlank()) {
+            return StarXResult.Error(
+                "App configuration is missing Supabase URL or anon key. Rebuild with starx.supabaseUrl and starx.supabaseAnonKey set.",
+                statusCode = 500
+            )
+        }
+        if (code.isBlank() || codeVerifier.isBlank()) {
+            return StarXResult.Error("Missing authorization code or PKCE verifier.", statusCode = 400)
+        }
+        return try {
+            val response = httpClient.post("$cleanSupa/auth/v1/token?grant_type=pkce") {
+                contentType(ContentType.Application.Json)
+                header("apikey", supabaseAnonKey)
+                setBody(mapOf(
+                    "auth_code" to code,
+                    "code_verifier" to codeVerifier
+                ))
+            }
+            if (response.status.isSuccess()) {
+                StarXResult.Success(response.body<SupabaseTokenResponse>())
+            } else {
+                StarXResult.Error(
+                    "Failed to exchange browser sign-in code (${response.status.value}). Ensure your Supabase redirect URL allows this app callback.",
+                    statusCode = response.status.value
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error exchanging browser sign-in code.", e)
+        }
+    }
+
+    private suspend fun fetchSupabaseUser(accessToken: String): StarXResult<SupabaseAuthUserDto> {
+        val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        return try {
+            val response = httpClient.get("$cleanSupa/auth/v1/user") {
+                header("apikey", supabaseAnonKey)
+                header("Authorization", "Bearer $accessToken")
+            }
+            if (response.status.isSuccess()) {
+                StarXResult.Success(response.body<SupabaseAuthUserDto>())
+            } else {
+                StarXResult.Error("Could not confirm authenticated account (${response.status.value}).", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error confirming account.", e)
+        }
+    }
+
+    /**
+     * Completes system-browser PKCE S256 sign-in end-to-end: exchanges the authorization `code`
+     * + `codeVerifier` with Supabase GoTrue, resolves the user ID, verifies workspace membership
+     * against `/api/settings/profile`, and activates the encrypted session under lock.
+     */
+    suspend fun completePkceSignIn(
+        code: String,
+        codeVerifier: String
+    ): StarXResult<User> {
+        val tokens = when (val ex = exchangePkceCodeForSession(code, codeVerifier)) {
+            is StarXResult.Success -> ex.data
+            is StarXResult.Error -> return ex
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        val accessToken = tokens.accessToken?.takeIf { it.isNotBlank() }
+            ?: return StarXResult.Error("Sign-in service returned no access token.", statusCode = 401)
+        val userId = tokens.user?.id?.takeIf { it.isNotBlank() } ?: when (val u = fetchSupabaseUser(accessToken)) {
+            is StarXResult.Success -> u.data.id?.takeIf { it.isNotBlank() }
+                ?: return StarXResult.Error("Sign-in service returned no user identifier.", statusCode = 401)
+            is StarXResult.Error -> return u
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        val verified = when (val v = verifySession(tokens, userId, onboardingComplete = true)) {
+            is StarXResult.Success -> v.data
+            is StarXResult.Error -> return v
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        sessions.serialized {
+            sessions.activate(verified)
+        }
+        return StarXResult.Success(verified.user)
     }
 
     /**
@@ -777,8 +874,12 @@ class StarXApiClient(
     /* â”€â”€â”€ SESSION REFRESH & TOKEN LIFECYCLE â”€â”€â”€ */
 
     private suspend fun refreshToken(refreshToken: String): StarXResult<SupabaseTokenResponse> {
+        val cleanSupa = supabaseUrl.trim().trimEnd('/')
+        if (cleanSupa.isBlank() || supabaseAnonKey.isBlank()) {
+            return StarXResult.Error("App configuration is missing Supabase URL or anon key.", statusCode = 500)
+        }
         return try {
-            val response = httpClient.post("$supabaseUrl/auth/v1/token?grant_type=refresh_token") {
+            val response = httpClient.post("$cleanSupa/auth/v1/token?grant_type=refresh_token") {
                 contentType(ContentType.Application.Json)
                 header("apikey", supabaseAnonKey)
                 setBody(mapOf("refresh_token" to refreshToken))
@@ -786,7 +887,7 @@ class StarXApiClient(
             if (response.status.isSuccess()) {
                 StarXResult.Success(response.body<SupabaseTokenResponse>())
             } else {
-                StarXResult.Error("Failed to refresh session token", statusCode = response.status.value)
+                StarXResult.Error("Failed to refresh session token (${response.status.value})", statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error during token refresh", e)
@@ -879,7 +980,10 @@ class StarXApiClient(
                 }
             }
             if (!response.status.isSuccess()) {
-                return StarXResult.Error("Could not verify your workspace session.", statusCode = response.status.value)
+                return StarXResult.Error(
+                    "Could not verify your workspace session (${response.status.value}).",
+                    statusCode = response.status.value
+                )
             }
 
             val body: WorkspaceProfileResponse = response.body()

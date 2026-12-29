@@ -3,6 +3,7 @@ package com.starxflow.mobile
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,8 +24,12 @@ import com.starxflow.designsystem.theme.StarXLiquidTheme
 import com.starxflow.designsystem.theme.StarXLiquidThemeMode
 import com.starxflow.designsystem.tokens.StarXQualityTier
 import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.PkceAuthFlowCoordinator
+import com.starxflow.shared.auth.PkceCallbackResult
+import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.EnvironmentConfig
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.RegisterDeviceRequest
 import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
@@ -45,19 +50,30 @@ import com.starxflow.shared.domain.repository.WorkflowRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-private fun openSystemBrowser(context: Context, url: String) {
-    if (!isAllowedStarXExternalUrl(url)) return
-    runCatching {
+private const val KEY_PENDING_PKCE_TX = "pending_oauth_pkce_tx"
+private const val ANDROID_AUTH_REDIRECT_URI = "starxflow://auth/callback"
+private val RETRY_SECONDS_REGEX = Regex("""(\d+)\s*s\b""")
+
+private fun parseCooldownSeconds(statusCode: Int?, message: String): Int {
+    if (statusCode != 429) return 0
+    return RETRY_SECONDS_REGEX.find(message)?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 900) ?: 60
+}
+
+private fun openSystemBrowser(context: Context, url: String): Boolean {
+    if (!isAllowedStarXExternalUrl(url)) return false
+    return runCatching {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-    }
+        true
+    }.getOrDefault(false)
 }
 
 private fun mapInitialDestination(routeTab: String?, allowDesignLab: Boolean = false): StarXDestination = when (routeTab?.lowercase()) {
@@ -91,6 +107,8 @@ fun StarXAndroidLiquidApp(
     initialRouteWorkspace: String? = null,
     initialRouteEntityId: String? = null,
     initialRouteEventType: String? = null,
+    pendingAuthCallbackUri: String? = null,
+    onAuthCallbackHandled: () -> Unit = {},
     showShowcasePreview: Boolean = false,
     initialBusyPattern: Boolean = false,
     initialThemeOverride: String? = null,
@@ -98,6 +116,7 @@ fun StarXAndroidLiquidApp(
     initialReducedMotionOverride: Boolean = false
 ) {
     val sessions: MobileSessionStore = koinInject()
+    val secureStorage: SecureStorage = koinInject()
     val authRepo: AuthRepository = koinInject()
     val apiClient: StarXApiClient = koinInject()
     val verticalsClient: StarXVerticalsApiClient = koinInject()
@@ -141,10 +160,20 @@ fun StarXAndroidLiquidApp(
     if (!prefsLoaded) return
 
     val isSignedIn by sessions.isLoggedIn.collectAsState()
+    val pkceCoordinator = remember { PkceAuthFlowCoordinator() }
     var authStatus by remember { mutableStateOf<String?>(null) }
     var authError by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
+    var otpCodeSent by remember { mutableStateOf(false) }
+    var otpCooldownSeconds by remember { mutableStateOf(0) }
     val showcaseEnabled = showShowcasePreview && EnvironmentConfig.current.allowDesignLab
+
+    LaunchedEffect(otpCooldownSeconds) {
+        if (otpCooldownSeconds > 0) {
+            delay(1000L)
+            otpCooldownSeconds -= 1
+        }
+    }
 
     var snapshot by remember {
         mutableStateOf(
@@ -157,6 +186,7 @@ fun StarXAndroidLiquidApp(
     LaunchedEffect(isSignedIn) {
         if (!isSignedIn && !showcaseEnabled) {
             snapshot = StarXWorkspaceSnapshot()
+            otpCodeSent = false
         }
     }
 
@@ -294,7 +324,7 @@ fun StarXAndroidLiquidApp(
     val actions = remember {
         object : StarXShellActions {
             override fun onRefresh(destination: StarXDestination) = refreshVertical(destination)
-            override fun onOpenExternalBrowser(url: String) = openSystemBrowser(context, url)
+            override fun onOpenExternalBrowser(url: String) { openSystemBrowser(context, url) }
             override fun onSelectWorkspace(orgId: String) {
                 scope.launch {
                     val wsList = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
@@ -629,6 +659,109 @@ fun StarXAndroidLiquidApp(
     var resolvedIsDark by remember { mutableStateOf(initialTheme != StarXLiquidThemeMode.LIGHT) }
     com.starxflow.mobile.ui.theme.ApplyPlatformSystemBars(isDark = resolvedIsDark)
 
+    suspend fun registerCurrentDevice(): Pair<Boolean, String?> {
+        val devId = secureStorage.getString("native_device_id") ?: return true to null
+        val isTablet = context.resources.configuration.smallestScreenWidthDp >= 600
+        val platform = if (isTablet) "android_tablet" else "android_phone"
+        val label = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80).ifBlank { "Android Device" }
+        return when (val reg = withContext(Dispatchers.IO) {
+            apiClient.registerDeviceSession(
+                RegisterDeviceRequest(
+                    deviceId = devId,
+                    platform = platform,
+                    deviceLabel = label,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    scope = "full_os"
+                )
+            )
+        }) {
+            is StarXResult.Success -> true to null
+            is StarXResult.Error -> when (reg.statusCode) {
+                404 -> true to "Signed in. Device registry endpoint is not deployed on this server yet."
+                403 -> {
+                    withContext(Dispatchers.IO) { runCatching { authRepo.logout() } }
+                    false to reg.message
+                }
+                else -> true to null
+            }
+            StarXResult.Loading -> true to null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (showcaseEnabled) return@LaunchedEffect
+        val restored = withContext(Dispatchers.IO) { authRepo.restoreSession() }
+        if (restored) {
+            val (ok, note) = registerCurrentDevice()
+            if (!ok) {
+                authError = note
+            } else {
+                val u = sessions.currentUser.value
+                snapshot = snapshot.copy(
+                    userEmail = u?.email.orEmpty(),
+                    activeOrgId = u?.organizationId.orEmpty(),
+                    activeWorkspaceName = u?.businessName?.ifBlank { "Personal Workspace" } ?: "Personal Workspace",
+                    userRole = u?.role.orEmpty().ifBlank { "owner" },
+                    lastActionFeedback = note
+                )
+                refreshVertical(mapInitialDestination(initialRouteTab, EnvironmentConfig.current.allowDesignLab))
+            }
+        }
+    }
+
+    LaunchedEffect(pendingAuthCallbackUri) {
+        val cbUri = pendingAuthCallbackUri ?: return@LaunchedEffect
+        onAuthCallbackHandled()
+        if (showcaseEnabled) return@LaunchedEffect
+        authBusy = true
+        authError = null
+        authStatus = "Completing browser sign-in…"
+        try {
+            val savedTx = secureStorage.getString(KEY_PENDING_PKCE_TX)
+            secureStorage.remove(KEY_PENDING_PKCE_TX)
+            if (!savedTx.isNullOrBlank()) {
+                pkceCoordinator.restorePendingTx(savedTx)
+            }
+            when (val res = pkceCoordinator.validateAndConsumeCallback(cbUri)) {
+                is PkceCallbackResult.Verified -> {
+                    when (val done = withContext(Dispatchers.IO) {
+                        apiClient.completePkceSignIn(res.code, res.codeVerifier)
+                    }) {
+                        is StarXResult.Success -> {
+                            val (ok, note) = registerCurrentDevice()
+                            if (!ok) {
+                                authError = note
+                                authStatus = null
+                            } else {
+                                authStatus = null
+                                otpCodeSent = false
+                                snapshot = snapshot.copy(
+                                    userEmail = done.data.email,
+                                    activeOrgId = done.data.organizationId.orEmpty(),
+                                    activeWorkspaceName = done.data.businessName.ifBlank { "Personal Workspace" },
+                                    userRole = done.data.role,
+                                    lastActionFeedback = note
+                                )
+                                refreshVertical(StarXDestination.DASHBOARD)
+                            }
+                        }
+                        is StarXResult.Error -> {
+                            authError = done.message
+                            authStatus = null
+                        }
+                        StarXResult.Loading -> Unit
+                    }
+                }
+                is PkceCallbackResult.Rejected -> {
+                    authError = res.reason
+                    authStatus = null
+                }
+            }
+        } finally {
+            authBusy = false
+        }
+    }
+
     if (isSignedIn || showcaseEnabled) {
         StarXAdaptiveBusinessOsShell(
             snapshot = snapshot,
@@ -657,13 +790,27 @@ fun StarXAndroidLiquidApp(
             StarXAuthScreen(
                 statusMessage = authStatus,
                 errorMessage = authError,
+                cooldownSeconds = otpCooldownSeconds,
                 busy = authBusy,
+                codeSent = otpCodeSent,
+                onChangeEmail = {
+                    otpCodeSent = false
+                    authError = null
+                    authStatus = null
+                },
                 onSendOtp = { email ->
                     scope.launch {
-                        authBusy = true; authError = null
+                        authBusy = true; authError = null; authStatus = null
                         when (val r = withContext(Dispatchers.IO) { apiClient.sendOtp(email) }) {
-                            is StarXResult.Success -> authStatus = "8-character verification code sent."
-                            is StarXResult.Error -> authError = r.message
+                            is StarXResult.Success -> {
+                                otpCodeSent = true
+                                authStatus = "8-character verification code sent to $email."
+                            }
+                            is StarXResult.Error -> {
+                                authError = r.message
+                                val wait = parseCooldownSeconds(r.statusCode, r.message)
+                                if (wait > 0) otpCooldownSeconds = wait
+                            }
                             StarXResult.Loading -> Unit
                         }
                         authBusy = false
@@ -672,23 +819,43 @@ fun StarXAndroidLiquidApp(
                 onVerifyOtp = { email, code ->
                     scope.launch {
                         authBusy = true; authError = null
+                        val env = EnvironmentConfig.current
+                        if (env.supabaseUrl.isBlank() || env.supabaseAnonKey.isBlank()) {
+                            authError = "This build is missing Supabase configuration (starx.supabaseUrl / starx.supabaseAnonKey). Rebuild before signing in."
+                            authBusy = false
+                            return@launch
+                        }
                         when (val r = withContext(Dispatchers.IO) { apiClient.verifyOtp(email, code) }) {
                             is StarXResult.Success -> {
                                 val th = r.data.tokenHash
                                 val uid = r.data.user?.id
-                                if (!th.isNullOrBlank() && !uid.isNullOrBlank() && EnvironmentConfig.current.supabaseUrl.isNotBlank()) {
+                                if (!th.isNullOrBlank() && !uid.isNullOrBlank()) {
                                     when (val done = withContext(Dispatchers.IO) {
                                         apiClient.completeOtpSignIn(th, uid, r.data.user?.onboardingComplete == true)
                                     }) {
                                         is StarXResult.Success -> {
-                                            authStatus = null
-                                            refreshVertical(StarXDestination.DASHBOARD)
+                                            val (ok, note) = registerCurrentDevice()
+                                            if (!ok) {
+                                                authError = note
+                                                authStatus = null
+                                            } else {
+                                                authStatus = null
+                                                otpCodeSent = false
+                                                snapshot = snapshot.copy(
+                                                    userEmail = done.data.email,
+                                                    activeOrgId = done.data.organizationId.orEmpty(),
+                                                    activeWorkspaceName = done.data.businessName.ifBlank { "Personal Workspace" },
+                                                    userRole = done.data.role,
+                                                    lastActionFeedback = note
+                                                )
+                                                refreshVertical(StarXDestination.DASHBOARD)
+                                            }
                                         }
                                         is StarXResult.Error -> authError = done.message
                                         StarXResult.Loading -> Unit
                                     }
                                 } else {
-                                    authStatus = "Verified! Complete session exchange via browser login."
+                                    authError = "Verification did not return a valid session token. Request a new code and try again."
                                 }
                             }
                             is StarXResult.Error -> authError = r.message
@@ -698,7 +865,32 @@ fun StarXAndroidLiquidApp(
                     }
                 },
                 onStartBrowserPkce = {
-                    openSystemBrowser(context, "${EnvironmentConfig.current.apiBaseUrl}/login")
+                    val env = EnvironmentConfig.current
+                    if (!env.supabaseUrl.startsWith("https://") || env.supabaseAnonKey.isBlank()) {
+                        authError = "This build is missing Supabase HTTPS configuration (starx.supabaseUrl / starx.supabaseAnonKey)."
+                        return@StarXAuthScreen
+                    }
+                    authError = null
+                    val tx = runCatching {
+                        pkceCoordinator.beginSupabaseOAuth(
+                            supabaseUrl = env.supabaseUrl,
+                            redirectUri = ANDROID_AUTH_REDIRECT_URI,
+                            provider = "google"
+                        )
+                    }.getOrElse {
+                        authError = it.message ?: "Could not start browser sign-in."
+                        return@StarXAuthScreen
+                    }
+                    pkceCoordinator.exportPendingTx(tx.state)?.let { encoded ->
+                        secureStorage.putString(KEY_PENDING_PKCE_TX, encoded)
+                    }
+                    val opened = openSystemBrowser(context, tx.authorizeUrl)
+                    if (opened) {
+                        authStatus = "Finish Google sign-in in your browser to return to StarX Flow…"
+                    } else {
+                        secureStorage.remove(KEY_PENDING_PKCE_TX)
+                        authError = "Could not open system browser for sign-in."
+                    }
                 }
             )
         }

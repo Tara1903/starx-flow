@@ -104,4 +104,49 @@ class PkceHelperTest {
         )
         assertTrue(denied is PkceCallbackResult.Rejected)
     }
+
+    @Test
+    fun supabaseGoTruePkceUsesStarxStatePersistsAcrossRestartAndRejectsReplay() {
+        var clockMs = 5_000_000L
+        val first = PkceAuthFlowCoordinator(nowMs = { clockMs })
+        val tx = first.beginSupabaseOAuth(
+            supabaseUrl = "https://proj.supabase.co",
+            redirectUri = "starxflow://auth/callback",
+            provider = "google",
+            ttlMs = 120_000L
+        )
+        assertTrue(tx.authorizeUrl.startsWith("https://proj.supabase.co/auth/v1/authorize?"))
+        assertTrue(tx.authorizeUrl.contains("provider=google"))
+        assertTrue(tx.authorizeUrl.contains("code_challenge_method=S256"))
+        assertTrue(tx.authorizeUrl.contains("redirect_to=starxflow%3A%2F%2Fauth%2Fcallback%3Fstarx_state%3D"))
+
+        val serialized = first.exportPendingTx(tx.state)
+        assertTrue(!serialized.isNullOrBlank())
+
+        // Simulate Android process recreation during browser OAuth
+        val restored = PkceAuthFlowCoordinator(nowMs = { clockMs })
+        assertTrue(restored.restorePendingTx(serialized!!))
+        val badBase = restored.validateAndConsumeCallback(
+            "https://evil.example/auth/callback?starx_state=${tx.state}&code=pkce-999"
+        )
+        assertTrue(badBase is PkceCallbackResult.Rejected)
+
+        val ok = restored.validateAndConsumeCallback(
+            "starxflow://auth/callback?starx_state=${tx.state}&code=pkce-999"
+        )
+        assertTrue(ok is PkceCallbackResult.Verified)
+        assertEquals("pkce-999", ok.code)
+        assertEquals(tx.codeVerifier, ok.codeVerifier)
+
+        val replay = restored.validateAndConsumeCallback(
+            "starxflow://auth/callback?starx_state=${tx.state}&code=pkce-999"
+        )
+        assertTrue(replay is PkceCallbackResult.Rejected)
+        assertTrue(replay.reason.contains("replay", ignoreCase = true))
+
+        // Expired persisted tx cannot be restored
+        clockMs += 121_000L
+        val afterExpiry = PkceAuthFlowCoordinator(nowMs = { clockMs })
+        assertTrue(!afterExpiry.restorePendingTx(serialized))
+    }
 }

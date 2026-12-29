@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private var initialRouteWorkspace by mutableStateOf<String?>(null)
     private var initialRouteEntityId by mutableStateOf<String?>(null)
     private var initialRouteEventType by mutableStateOf<String?>(null)
+    private var pendingAuthCallbackUri by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,6 +103,8 @@ class MainActivity : ComponentActivity() {
                 initialRouteWorkspace = initialRouteWorkspace,
                 initialRouteEntityId = initialRouteEntityId,
                 initialRouteEventType = initialRouteEventType,
+                pendingAuthCallbackUri = pendingAuthCallbackUri,
+                onAuthCallbackHandled = { pendingAuthCallbackUri = null },
                 showShowcasePreview = previewFixture,
                 initialBusyPattern = previewBusy,
                 initialThemeOverride = previewTheme,
@@ -120,6 +123,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        val dataUri = intent?.data
+        if (dataUri != null &&
+            dataUri.scheme.equals("starxflow", ignoreCase = true) &&
+            dataUri.host.equals("auth", ignoreCase = true) &&
+            dataUri.path?.trimEnd('/') == "/callback"
+        ) {
+            pendingAuthCallbackUri = dataUri.toString()
+            intent.data = null
+            return
+        }
         val debugDest = if (BuildConfig.DEBUG) intent?.getStringExtra("starx_initial_dest") else null
         initialRouteTab = debugDest ?: AndroidNotificationBridge.extractSafeRouteTab(intent)
         initialRouteWorkspace = intent?.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)

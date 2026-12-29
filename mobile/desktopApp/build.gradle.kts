@@ -1,10 +1,45 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+}
+
+fun starxProp(name: String, fallback: String = ""): String {
+    val envKey = name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").replace('.', '_').uppercase()
+    return (project.findProperty(name) as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: System.getenv(envKey)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: System.getenv(name.replace('.', '_').uppercase())?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: fallback
+}
+
+val generateStarxEnvResource = tasks.register("generateStarxEnvResource") {
+    val outDir = layout.buildDirectory.dir("generated/starxEnv")
+    val envVal = starxProp("starx.env", "prod")
+    val apiBaseUrlVal = starxProp("starx.apiBaseUrl", "https://starx-flow.runs-on.dev")
+    val supabaseUrlVal = starxProp("starx.supabaseUrl", "")
+    val supabaseAnonKeyVal = starxProp("starx.supabaseAnonKey", "")
+    inputs.property("starx.env", envVal)
+    inputs.property("starx.apiBaseUrl", apiBaseUrlVal)
+    inputs.property("starx.supabaseUrl", supabaseUrlVal)
+    inputs.property("starx.supabaseAnonKey", supabaseAnonKeyVal)
+    outputs.dir(outDir)
+    doLast {
+        val dir = outDir.get().asFile
+        dir.mkdirs()
+        val props = Properties().apply {
+            setProperty("starx.env", envVal)
+            setProperty("starx.apiBaseUrl", apiBaseUrlVal)
+            setProperty("starx.supabaseUrl", supabaseUrlVal)
+            setProperty("starx.supabaseAnonKey", supabaseAnonKeyVal)
+        }
+        dir.resolve("starx-env.properties").bufferedWriter(Charsets.UTF_8).use { writer ->
+            props.store(writer, "Generated build-time StarX Flow desktop config (gitignored)")
+        }
+    }
 }
 
 kotlin {
@@ -16,6 +51,7 @@ kotlin {
 
     sourceSets {
         val desktopMain by getting {
+            resources.srcDir(generateStarxEnvResource)
             dependencies {
                 implementation(project(":shared"))
                 implementation(project(":design-system"))

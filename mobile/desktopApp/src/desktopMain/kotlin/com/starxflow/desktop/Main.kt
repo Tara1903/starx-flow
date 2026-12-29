@@ -57,6 +57,7 @@ import com.starxflow.shared.data.network.CreateLeadRequest
 import com.starxflow.shared.data.network.CreateTaskRequest
 import com.starxflow.shared.data.network.KnowledgeDocumentsResponse
 import com.starxflow.shared.data.network.KnowledgeRetrieveResponse
+import com.starxflow.shared.data.network.RegisterDeviceRequest
 import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
@@ -67,6 +68,15 @@ import com.starxflow.shared.data.network.WorkforceAgentsEnvelope
 import com.starxflow.shared.data.network.WorkforceMemoryEnvelope
 import com.starxflow.shared.data.network.WorkforceRunsEnvelope
 import com.starxflow.shared.data.network.isAllowedStarXExternalUrl
+import com.starxflow.shared.domain.model.Appointment
+import com.starxflow.shared.domain.model.ChannelShare
+import com.starxflow.shared.domain.model.Conversation
+import com.starxflow.shared.domain.model.DashboardSummary
+import com.starxflow.shared.domain.model.Lead
+import com.starxflow.shared.domain.model.Order
+import com.starxflow.shared.domain.model.TrendPoint
+import java.util.Properties
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -100,13 +110,27 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkImage
 import org.jetbrains.skiko.SkiaLayer
 
-private fun openSystemBrowser(url: String) {
-    if (!isAllowedStarXExternalUrl(url)) return
-    runCatching {
+private val DESKTOP_RETRY_REGEX = Regex("""(\d+)\s*s\b""")
+
+private fun parseDesktopCooldownSeconds(statusCode: Int?, message: String): Int {
+    if (statusCode != 429) return 0
+    return DESKTOP_RETRY_REGEX.find(message)?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 900) ?: 60
+}
+
+private fun loadDesktopBuildTimeEnv(): Properties = Properties().apply {
+    val stream = Thread.currentThread().contextClassLoader?.getResourceAsStream("starx-env.properties")
+        ?: DesktopRoomDatabaseFactory::class.java.classLoader?.getResourceAsStream("starx-env.properties")
+    stream?.use { it.reader(Charsets.UTF_8).use(::load) }
+}
+
+private fun openSystemBrowser(url: String): Boolean {
+    if (!isAllowedStarXExternalUrl(url)) return false
+    return runCatching {
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
             Desktop.getDesktop().browse(URI(url))
-        }
-    }
+            true
+        } else false
+    }.getOrDefault(false)
 }
 
 private fun detectSkiaRenderApi(component: Component?): String {
@@ -1573,12 +1597,20 @@ private fun captureStage2LiveGpuWindow(outDir: File) {
 }
 
 fun main(args: Array<String>) {
-    // Default packaged desktop builds to PROD (allowDesignLab = false, fixture/CLI capture flags disabled!).
-    val rawEnv = (System.getProperty("starx.env") ?: System.getenv("STARX_ENV"))?.takeIf { it.isNotBlank() } ?: "prod"
+    // Load build-time generated config first (/starx-env.properties), with explicit JVM/env overrides.
+    val bundledEnv = loadDesktopBuildTimeEnv()
+    fun envSetting(propKey: String, envKey: String, fallback: String = ""): String =
+        System.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: System.getenv(envKey)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: bundledEnv.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: fallback
+
+    val rawEnv = envSetting("starx.env", "STARX_ENV", "prod")
     val env = StarXEnvironment.fromKey(rawEnv)
     val devToolsEnabled = env != StarXEnvironment.PROD || System.getProperty("starx.devTools") == "true"
-    val rawApi = System.getProperty("starx.apiBaseUrl") ?: "https://starx-flow.runs-on.dev"
-    val rawSupa = System.getProperty("starx.supabaseUrl") ?: ""
+    val rawApi = envSetting("starx.apiBaseUrl", "STARX_API_BASE_URL", "https://starx-flow.runs-on.dev")
+    val rawSupa = envSetting("starx.supabaseUrl", "STARX_SUPABASE_URL", "")
+    val rawAnon = envSetting("starx.supabaseAnonKey", "STARX_SUPABASE_ANON_KEY", "")
     val isSafeUrl: (String) -> Boolean = { u ->
         u.isBlank() || u.startsWith("https://", ignoreCase = true) ||
             (env == StarXEnvironment.DEV && (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")))
@@ -1590,7 +1622,7 @@ fun main(args: Array<String>) {
             environment = env,
             apiBaseUrl = safeApi,
             supabaseUrl = safeSupa,
-            supabaseAnonKey = System.getProperty("starx.supabaseAnonKey") ?: "",
+            supabaseAnonKey = rawAnon,
             allowDesignLab = devToolsEnabled && env != StarXEnvironment.PROD
         )
     )
@@ -1772,6 +1804,15 @@ fun main(args: Array<String>) {
             var authStatus by remember { mutableStateOf<String?>(null) }
             var authError by remember { mutableStateOf<String?>(null) }
             var authBusy by remember { mutableStateOf(false) }
+            var otpCodeSent by remember { mutableStateOf(false) }
+            var otpCooldownSeconds by remember { mutableStateOf(0) }
+
+            LaunchedEffect(otpCooldownSeconds) {
+                if (otpCooldownSeconds > 0) {
+                    delay(1000L)
+                    otpCooldownSeconds -= 1
+                }
+            }
 
             val showShowcase = System.getProperty("starx.previewFixture") == "true" && EnvironmentConfig.current.allowDesignLab
             var snapshot by remember {
@@ -1799,6 +1840,35 @@ fun main(args: Array<String>) {
             LaunchedEffect(isSignedIn) {
                 if (!isSignedIn && !showShowcase) {
                     snapshot = StarXWorkspaceSnapshot()
+                    otpCodeSent = false
+                }
+            }
+
+            suspend fun registerCurrentDevice(): Pair<Boolean, String?> {
+                val devId = secureStorage.getString("native_device_id") ?: return true to null
+                val hostName = (System.getenv("COMPUTERNAME") ?: System.getProperty("os.name") ?: "Windows Desktop")
+                    .trim().take(80).ifBlank { "Windows Desktop" }
+                return when (val reg = withContext(Dispatchers.IO) {
+                    apiClient.registerDeviceSession(
+                        RegisterDeviceRequest(
+                            deviceId = devId,
+                            platform = "windows",
+                            deviceLabel = hostName,
+                            appVersion = "1.1.0",
+                            scope = "full_os"
+                        )
+                    )
+                }) {
+                    is StarXResult.Success -> true to null
+                    is StarXResult.Error -> when (reg.statusCode) {
+                        404 -> true to "Signed in. Device registry endpoint is not deployed on this server yet."
+                        403 -> {
+                            withContext(Dispatchers.IO) { runCatching { authRepo.logout() } }
+                            false to reg.message
+                        }
+                        else -> true to null
+                    }
+                    StarXResult.Loading -> true to null
                 }
             }
 
@@ -1806,6 +1876,15 @@ fun main(args: Array<String>) {
             fun refreshAll() {
                 if (!sessions.isLoggedIn.value) return
                 scope.launch {
+                    val dash = withContext(Dispatchers.IO) { apiClient.getDashboardSummary() }
+                    val convs = withContext(Dispatchers.IO) { apiClient.getConversations() }
+                    val leadsRes = withContext(Dispatchers.IO) { apiClient.getLeads() }
+                    val apptsRes = withContext(Dispatchers.IO) { apiClient.getAppointments() }
+                    val ordersRes = withContext(Dispatchers.IO) { apiClient.getOrders() }
+                    val tasksRes = withContext(Dispatchers.IO) { apiClient.getTasks() }
+                    val agentsRes = withContext(Dispatchers.IO) { apiClient.getAgents() }
+                    val workflowsRes = withContext(Dispatchers.IO) { apiClient.getWorkflows() }
+                    val wsRes = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
                     val obj = withContext(Dispatchers.IO) { verticalsClient.getAutopilotObjectives() }
                     val ap = withContext(Dispatchers.IO) { verticalsClient.getAutopilotApprovals() }
                     val kb = withContext(Dispatchers.IO) { verticalsClient.getKnowledgeDocuments() }
@@ -1814,19 +1893,203 @@ fun main(args: Array<String>) {
                     val tm = withContext(Dispatchers.IO) { verticalsClient.getTeamMembers() }
                     val dv = withContext(Dispatchers.IO) { apiClient.listDeviceSessions() }
                     val inv = withContext(Dispatchers.IO) { verticalsClient.getInvoices() }
+                    val u = sessions.currentUser.value
                     snapshot = snapshot.copy(
-                        userEmail = sessions.currentUser.value?.email.orEmpty(),
-                        activeOrgId = sessions.currentUser.value?.organizationId.orEmpty(),
+                        userEmail = u?.email.orEmpty(),
+                        activeOrgId = u?.organizationId.orEmpty(),
+                        activeWorkspaceName = u?.businessName?.ifBlank { "Personal Workspace" } ?: snapshot.activeWorkspaceName,
+                        userRole = u?.role.orEmpty().ifBlank { snapshot.userRole },
+                        workspaces = if (wsRes is StarXResult.Success) wsRes.data else snapshot.workspaces,
+                        dashboard = if (dash is StarXResult.Success) StarXViewState.Populated(
+                            DashboardSummary(
+                                totalRevenue = dash.data.totalRevenue,
+                                revenueCurrency = dash.data.revenueCurrency,
+                                activeLeadsCount = dash.data.activeLeadsCount,
+                                upcomingBookingsCount = dash.data.upcomingBookingsCount,
+                                activeAgentsCount = dash.data.activeAgentsCount,
+                                conversionRate = dash.data.conversionRate,
+                                revenueTrend = dash.data.revenueTrend.map { TrendPoint(it.label, it.value) },
+                                leadTrend = dash.data.leadTrend.map { TrendPoint(it.label, it.value) },
+                                channelDistribution = dash.data.channelDistribution.map { ChannelShare(it.channel, it.count, it.percentage) },
+                                recentConversations = dash.data.recentConversations.map { c ->
+                                    Conversation(
+                                        id = c.id,
+                                        userId = c.userId,
+                                        customerName = c.customerName,
+                                        channel = c.channel,
+                                        status = c.status,
+                                        controlMode = c.controlMode,
+                                        unreadCount = c.unreadCount,
+                                        lastMessage = c.lastMessage,
+                                        lastMessageAt = c.lastMessageAt
+                                    )
+                                }
+                            )
+                        ) else StarXViewState.Error("Could not load dashboard summary."),
+                        conversations = if (convs is StarXResult.Success) StarXViewState.Populated(
+                            convs.data.map { c ->
+                                Conversation(
+                                    id = c.id,
+                                    userId = c.userId,
+                                    organizationId = c.organizationId,
+                                    leadId = c.leadId,
+                                    customerName = c.customerName,
+                                    customerPhone = c.customerPhone,
+                                    customerEmail = c.customerEmail,
+                                    channel = c.channel,
+                                    status = c.status,
+                                    controlMode = c.controlMode,
+                                    handoffReason = c.handoffReason,
+                                    unreadCount = c.unreadCount,
+                                    assignedTo = c.assignedTo,
+                                    lastMessage = c.lastMessage,
+                                    lastMessageAt = c.lastMessageAt
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load conversations."),
+                        leads = if (leadsRes is StarXResult.Success) StarXViewState.Populated(
+                            leadsRes.data.map { l ->
+                                Lead(
+                                    id = l.id,
+                                    userId = l.userId,
+                                    organizationId = l.organizationId,
+                                    name = l.name,
+                                    phone = l.phone,
+                                    email = l.email,
+                                    status = l.status,
+                                    source = l.source,
+                                    score = l.score,
+                                    tags = l.tags,
+                                    notes = l.notes,
+                                    lastContactAt = l.lastContactAt,
+                                    createdAt = l.createdAt
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load leads."),
+                        appointments = if (apptsRes is StarXResult.Success) StarXViewState.Populated(
+                            apptsRes.data.map { a ->
+                                Appointment(
+                                    id = a.id,
+                                    userId = a.userId,
+                                    organizationId = a.organizationId,
+                                    leadId = a.leadId,
+                                    customerName = a.customerName,
+                                    customerPhone = a.customerPhone,
+                                    customerEmail = a.customerEmail,
+                                    serviceName = a.serviceName,
+                                    startTime = a.startTime,
+                                    endTime = a.endTime,
+                                    timezone = a.timezone,
+                                    status = a.status,
+                                    notes = a.notes
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load appointments."),
+                        orders = if (ordersRes is StarXResult.Success) StarXViewState.Populated(
+                            ordersRes.data.map { o ->
+                                Order(
+                                    id = o.id,
+                                    userId = o.userId,
+                                    organizationId = o.organizationId,
+                                    orderNumber = o.orderNumber,
+                                    customerName = o.customerName,
+                                    customerPhone = o.customerPhone,
+                                    customerEmail = o.customerEmail,
+                                    status = o.status,
+                                    paymentStatus = o.paymentStatus,
+                                    totalAmount = o.totalAmount,
+                                    currency = o.currency,
+                                    items = o.items,
+                                    createdAt = o.createdAt
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load orders."),
+                        tasks = if (tasksRes is StarXResult.Success) StarXViewState.Populated(
+                            tasksRes.data.map { t ->
+                                TaskItem(
+                                    id = t.id,
+                                    userId = t.userId,
+                                    organizationId = t.organizationId,
+                                    assigneeId = t.assigneeId,
+                                    leadId = t.leadId,
+                                    dealId = t.dealId,
+                                    customerName = t.customerName,
+                                    title = t.title,
+                                    description = t.description,
+                                    status = t.status,
+                                    priority = t.priority,
+                                    dueDate = t.dueDate,
+                                    createdAt = t.createdAt,
+                                    updatedAt = t.updatedAt
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load tasks."),
+                        agents = if (agentsRes is StarXResult.Success) StarXViewState.Populated(
+                            agentsRes.data.agents.map { a ->
+                                Agent(
+                                    id = a.id,
+                                    userId = a.userId,
+                                    name = a.name,
+                                    role = a.role,
+                                    description = a.description,
+                                    isActive = a.isActive,
+                                    systemPrompt = a.systemPrompt,
+                                    permissions = a.permissions,
+                                    knowledgeCategories = a.knowledgeCategories,
+                                    allowedHandoffRoles = a.allowedHandoffRoles,
+                                    maxExecutionSteps = a.maxExecutionSteps,
+                                    requireHumanApproval = a.requireHumanApproval
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load AI agents."),
+                        workflows = if (workflowsRes is StarXResult.Success) StarXViewState.Populated(
+                            workflowsRes.data.map { w ->
+                                Workflow(
+                                    id = w.id,
+                                    userId = w.userId,
+                                    name = w.name,
+                                    description = w.description,
+                                    trigger = w.trigger,
+                                    action = w.action,
+                                    isActive = w.isActive,
+                                    channel = w.channel,
+                                    aiTone = w.aiTone,
+                                    executionsCount = w.executionsCount,
+                                    successRate = w.successRate,
+                                    savedHours = w.savedHours
+                                )
+                            }
+                        ) else StarXViewState.Error("Could not load workflows."),
                         autopilotObjectives = if (obj is StarXResult.Success) StarXViewState.Populated(obj.data) else StarXViewState.Error("Could not load objectives."),
                         autopilotApprovals = if (ap is StarXResult.Success) ap.data else emptyList(),
                         knowledge = if (kb is StarXResult.Success) StarXViewState.Populated(kb.data) else StarXViewState.Error("Could not load knowledge."),
                         sxieOverview = if (sx is StarXResult.Success) StarXViewState.Populated(sx.data) else StarXViewState.Error("Could not load SXIE overview."),
                         connectGrants = if (cg is StarXResult.Success) StarXViewState.Populated(cg.data) else StarXViewState.Error("Could not load Connect grants."),
                         teamMembers = if (tm is StarXResult.Success) StarXViewState.Populated(tm.data) else StarXViewState.Error("Could not load team."),
-                        devices = if (dv is StarXResult.Success) StarXViewState.Populated(dv.data) else StarXViewState.Error("Could not load devices."),
+                        devices = when (dv) {
+                            is StarXResult.Success -> StarXViewState.Populated(dv.data)
+                            is StarXResult.Error -> if (dv.statusCode == 404) {
+                                StarXViewState.Empty("Device registry unavailable", "Upgrade backend to enable /api/mobile/v1/devices.")
+                            } else StarXViewState.Error("Could not load devices.")
+                            StarXResult.Loading -> StarXViewState.Loading
+                        },
                         invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices
                     )
                     agenticBridge.refreshStage25()
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                if (showShowcase) return@LaunchedEffect
+                val restored = withContext(Dispatchers.IO) { authRepo.restoreSession() }
+                if (restored) {
+                    val (ok, note) = registerCurrentDevice()
+                    if (!ok) {
+                        authError = note
+                    } else {
+                        snapshot = snapshot.copy(lastActionFeedback = note)
+                        refreshAll()
+                    }
                 }
             }
             agenticBridge = remember {
@@ -1843,7 +2106,7 @@ fun main(args: Array<String>) {
             val actions = remember {
                 object : StarXShellActions {
                     override fun onRefresh(destination: StarXDestination) = refreshAll()
-                    override fun onOpenExternalBrowser(url: String) = openSystemBrowser(url)
+                    override fun onOpenExternalBrowser(url: String) { openSystemBrowser(url) }
                     override fun onSelectWorkspace(orgId: String) {
                         scope.launch {
                             val list = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
@@ -2169,13 +2432,27 @@ fun main(args: Array<String>) {
                     StarXAuthScreen(
                         statusMessage = authStatus,
                         errorMessage = authError,
+                        cooldownSeconds = otpCooldownSeconds,
                         busy = authBusy,
+                        codeSent = otpCodeSent,
+                        onChangeEmail = {
+                            otpCodeSent = false
+                            authError = null
+                            authStatus = null
+                        },
                         onSendOtp = { email ->
                             scope.launch {
-                                authBusy = true; authError = null
+                                authBusy = true; authError = null; authStatus = null
                                 when (val r = withContext(Dispatchers.IO) { apiClient.sendOtp(email) }) {
-                                    is StarXResult.Success -> authStatus = "8-character verification code sent."
-                                    is StarXResult.Error -> authError = r.message
+                                    is StarXResult.Success -> {
+                                        otpCodeSent = true
+                                        authStatus = "8-character verification code sent to $email."
+                                    }
+                                    is StarXResult.Error -> {
+                                        authError = r.message
+                                        val wait = parseDesktopCooldownSeconds(r.statusCode, r.message)
+                                        if (wait > 0) otpCooldownSeconds = wait
+                                    }
                                     StarXResult.Loading -> Unit
                                 }
                                 authBusy = false
@@ -2184,23 +2461,37 @@ fun main(args: Array<String>) {
                         onVerifyOtp = { email, code ->
                             scope.launch {
                                 authBusy = true; authError = null
+                                val env = EnvironmentConfig.current
+                                if (env.supabaseUrl.isBlank() || env.supabaseAnonKey.isBlank()) {
+                                    authError = "This build is missing Supabase configuration (starx.supabaseUrl / starx.supabaseAnonKey). Rebuild before signing in."
+                                    authBusy = false
+                                    return@launch
+                                }
                                 when (val r = withContext(Dispatchers.IO) { apiClient.verifyOtp(email, code) }) {
                                     is StarXResult.Success -> {
                                         val tokenHash = r.data.tokenHash
                                         val userId = r.data.user?.id
-                                        if (!tokenHash.isNullOrBlank() && !userId.isNullOrBlank() && EnvironmentConfig.current.supabaseUrl.isNotBlank()) {
+                                        if (!tokenHash.isNullOrBlank() && !userId.isNullOrBlank()) {
                                             when (val done = withContext(Dispatchers.IO) {
                                                 apiClient.completeOtpSignIn(tokenHash, userId, r.data.user?.onboardingComplete == true)
                                             }) {
                                                 is StarXResult.Success -> {
-                                                    authStatus = null
-                                                    refreshAll()
+                                                    val (ok, note) = registerCurrentDevice()
+                                                    if (!ok) {
+                                                        authError = note
+                                                        authStatus = null
+                                                    } else {
+                                                        authStatus = null
+                                                        otpCodeSent = false
+                                                        snapshot = snapshot.copy(lastActionFeedback = note)
+                                                        refreshAll()
+                                                    }
                                                 }
                                                 is StarXResult.Error -> authError = done.message
                                                 StarXResult.Loading -> Unit
                                             }
                                         } else {
-                                            authStatus = "Verified! Complete session exchange via system-browser login."
+                                            authError = "Verification did not return a valid session token. Request a new code and try again."
                                         }
                                     }
                                     is StarXResult.Error -> authError = r.message
@@ -2210,35 +2501,70 @@ fun main(args: Array<String>) {
                             }
                         },
                         onStartBrowserPkce = {
-                            val supaUrl = EnvironmentConfig.current.supabaseUrl
-                            if (supaUrl.startsWith("https://")) {
-                                scope.launch {
-                                    authBusy = true; authError = null
-                                    try {
-                                        DesktopPkceLoopbackListener().use { listener ->
-                                            val tx = pkceCoordinator.begin(
-                                                authorizeEndpoint = "$supaUrl/auth/v1/authorize",
-                                                clientId = "starx-desktop",
-                                                redirectUri = listener.redirectUri
-                                            )
-                                            authStatus = "Complete sign-in in your system browser…"
-                                            openSystemBrowser(tx.authorizeUrl)
-                                            val cb = withContext(Dispatchers.IO) { listener.awaitCallbackUri() }
-                                            if (cb == null) {
-                                                authError = "Browser sign-in timed out."
-                                            } else {
-                                                when (val res = pkceCoordinator.validateAndConsumeCallback(cb)) {
-                                                    is PkceCallbackResult.Verified -> authStatus = "PKCE callback verified (code received)."
-                                                    is PkceCallbackResult.Rejected -> authError = res.reason
+                            val env = EnvironmentConfig.current
+                            if (!env.supabaseUrl.startsWith("https://") || env.supabaseAnonKey.isBlank()) {
+                                authError = "This build is missing Supabase HTTPS configuration (starx.supabaseUrl / starx.supabaseAnonKey)."
+                                return@StarXAuthScreen
+                            }
+                            scope.launch {
+                                authBusy = true; authError = null
+                                try {
+                                    DesktopPkceLoopbackListener().use { listener ->
+                                        val tx = pkceCoordinator.beginSupabaseOAuth(
+                                            supabaseUrl = env.supabaseUrl,
+                                            redirectUri = listener.redirectUri,
+                                            provider = "google"
+                                        )
+                                        authStatus = "Finish Google sign-in in your browser…"
+                                        val opened = openSystemBrowser(tx.authorizeUrl)
+                                        if (!opened) {
+                                            authError = "Could not open system browser for sign-in."
+                                            authStatus = null
+                                            return@launch
+                                        }
+                                        val cb = withContext(Dispatchers.IO) { listener.awaitCallbackUri() }
+                                        if (cb == null) {
+                                            authError = "Browser sign-in timed out."
+                                            authStatus = null
+                                        } else {
+                                            when (val res = pkceCoordinator.validateAndConsumeCallback(cb)) {
+                                                is PkceCallbackResult.Verified -> {
+                                                    authStatus = "Exchanging browser sign-in session…"
+                                                    when (val done = withContext(Dispatchers.IO) {
+                                                        apiClient.completePkceSignIn(res.code, res.codeVerifier)
+                                                    }) {
+                                                        is StarXResult.Success -> {
+                                                            val (ok, note) = registerCurrentDevice()
+                                                            if (!ok) {
+                                                                authError = note
+                                                                authStatus = null
+                                                            } else {
+                                                                authStatus = null
+                                                                otpCodeSent = false
+                                                                snapshot = snapshot.copy(lastActionFeedback = note)
+                                                                refreshAll()
+                                                            }
+                                                        }
+                                                        is StarXResult.Error -> {
+                                                            authError = done.message
+                                                            authStatus = null
+                                                        }
+                                                        StarXResult.Loading -> Unit
+                                                    }
+                                                }
+                                                is PkceCallbackResult.Rejected -> {
+                                                    authError = res.reason
+                                                    authStatus = null
                                                 }
                                             }
                                         }
-                                    } finally {
-                                        authBusy = false
                                     }
+                                } catch (e: Exception) {
+                                    authError = e.message ?: "Browser sign-in failed to start."
+                                    authStatus = null
+                                } finally {
+                                    authBusy = false
                                 }
-                            } else {
-                                openSystemBrowser("${EnvironmentConfig.current.apiBaseUrl}/login")
                             }
                         }
                     )

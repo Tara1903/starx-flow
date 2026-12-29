@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -115,16 +116,20 @@ fun StarXAuthScreen(
     statusMessage: String? = null,
     errorMessage: String? = null,
     cooldownSeconds: Int = 0,
-    busy: Boolean = false
+    busy: Boolean = false,
+    codeSent: Boolean = false,
+    onChangeEmail: () -> Unit = {}
 ) {
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
     var email by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
-    var codeSent by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(codeSent) {
+        if (!codeSent) otpCode = ""
+    }
     val normalized = OtpValidator.normalize(otpCode)
     val otpInvalid = otpCode.isNotEmpty() && OtpValidator.rejectionReason(normalized) != null
-    val canSubmit = !busy && email.contains("@") && (!codeSent || OtpValidator.isValid(normalized))
+    val canSubmit = !busy && email.trim().contains("@") && (!codeSent || OtpValidator.isValid(normalized))
 
     BoxWithConstraints(
         modifier = Modifier
@@ -212,9 +217,10 @@ fun StarXAuthScreen(
                         busy = busy,
                         canSubmit = canSubmit,
                         onPrimary = {
-                            if (!codeSent) { onSendOtp(email.trim()); codeSent = true } else { onVerifyOtp(email.trim(), normalized) }
+                            if (!codeSent) { onSendOtp(email.trim()) } else { onVerifyOtp(email.trim(), normalized) }
                         },
                         onResend = { onSendOtp(email.trim()) },
+                        onChangeEmail = { otpCode = ""; onChangeEmail() },
                         onStartBrowserPkce = onStartBrowserPkce
                     )
                 }
@@ -250,9 +256,10 @@ fun StarXAuthScreen(
                     busy = busy,
                     canSubmit = canSubmit,
                     onPrimary = {
-                        if (!codeSent) { onSendOtp(email.trim()); codeSent = true } else { onVerifyOtp(email.trim(), normalized) }
+                        if (!codeSent) { onSendOtp(email.trim()) } else { onVerifyOtp(email.trim(), normalized) }
                     },
                     onResend = { onSendOtp(email.trim()) },
+                    onChangeEmail = { otpCode = ""; onChangeEmail() },
                     onStartBrowserPkce = onStartBrowserPkce
                 )
             }
@@ -276,6 +283,7 @@ private fun AuthFormBody(
     canSubmit: Boolean,
     onPrimary: () -> Unit,
     onResend: () -> Unit,
+    onChangeEmail: () -> Unit,
     onStartBrowserPkce: () -> Unit
 ) {
     val colors = LocalStarXLiquidColors.current
@@ -289,6 +297,7 @@ private fun AuthFormBody(
             onValueChange = onEmail,
             label = { Text("Work email") },
             placeholder = { Text("you@company.com", color = colors.textMuted) },
+            enabled = !busy && !codeSent,
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -320,22 +329,32 @@ private fun AuthFormBody(
             )
         }
         if (codeSent) {
-            OutlinedButton(
-                onClick = onResend,
-                enabled = !busy && cooldownSeconds <= 0,
-                modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
-            ) {
-                Text(if (cooldownSeconds > 0) "Resend (${cooldownSeconds}s)" else "Resend code", color = colors.textPrimary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onResend,
+                    enabled = !busy && cooldownSeconds <= 0,
+                    modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
+                ) {
+                    Text(if (cooldownSeconds > 0) "Resend (${cooldownSeconds}s)" else "Resend code", color = colors.textPrimary)
+                }
+                TextButton(
+                    onClick = onChangeEmail,
+                    enabled = !busy,
+                    modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
+                ) {
+                    Text("Change email", color = colors.textSecondary)
+                }
             }
         }
         HorizontalDivider(color = colors.hairline.copy(alpha = 0.6f))
         OutlinedButton(
             onClick = onStartBrowserPkce,
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = StarXSpacing.minTouchTarget)
         ) {
             Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.accentOnSurface)
             Spacer(Modifier.width(8.dp))
-            Text("Continue in system browser", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("Continue with Google in browser", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
         if (statusMessage.isNullOrBlank() || !email.contains("@")) {
             Text("Enter a valid work email (e.g. you@company.com) to enable your 8-character sign-in code.", color = colors.textMuted, fontSize = 11.sp)

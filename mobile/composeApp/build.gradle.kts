@@ -86,10 +86,13 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
 }
 
-fun starxProp(name: String, fallback: String = ""): String =
-    (project.findProperty(name) as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+fun starxProp(name: String, fallback: String = ""): String {
+    val envKey = name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").replace('.', '_').uppercase()
+    return (project.findProperty(name) as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: System.getenv(envKey)?.trim().takeUnless { it.isNullOrEmpty() }
         ?: System.getenv(name.replace('.', '_').uppercase())?.trim().takeUnless { it.isNullOrEmpty() }
         ?: fallback
+}
 
 fun quoted(v: String): String = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 

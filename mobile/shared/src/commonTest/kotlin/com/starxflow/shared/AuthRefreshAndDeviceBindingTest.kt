@@ -129,6 +129,7 @@ class AuthRefreshAndDeviceBindingTest {
             sessions = store,
             baseUrl = "https://fixture.invalid",
             supabaseUrl = "https://supa.invalid",
+            supabaseAnonKey = "anon-fixture-key",
             engine = engine,
             deviceIdProvider = { "and-device-123456" }
         )
@@ -195,6 +196,7 @@ class AuthRefreshAndDeviceBindingTest {
             sessions = store,
             baseUrl = "https://fixture.invalid",
             supabaseUrl = "https://supa.invalid",
+            supabaseAnonKey = "anon-fixture-key",
             engine = engine
         )
         val res = apiClient.listDeviceSessions()
@@ -232,10 +234,94 @@ class AuthRefreshAndDeviceBindingTest {
             sessions = store,
             baseUrl = "https://fixture.invalid",
             supabaseUrl = "https://supa.invalid",
+            supabaseAnonKey = "anon-fixture-key",
             engine = engine,
             deviceIdProvider = { "and-device-123456" }
         )
         apiClient.getLeads()
         assertEquals("and-device-123456", seenDeviceId)
+    }
+
+    @Test
+    fun completePkceSignInExchangesCodeVerifiesProfileAndFailsClosedWhenConfigMissing() = runTest {
+        val store = MobileSessionStore(RefreshTestSessionPersistence()) {}
+        val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+
+        // Missing Supabase config must fail explicitly instead of silently sending empty URL requests
+        val unconfigured = StarXApiClient(
+            sessions = store,
+            baseUrl = "https://fixture.invalid",
+            supabaseUrl = "",
+            supabaseAnonKey = "",
+            engine = MockEngine { error("Should never issue network call when unconfigured") }
+        )
+        val missingOtp = unconfigured.exchangeTokenHashForSession("hash-1")
+        assertTrue(missingOtp is StarXResult.Error && missingOtp.statusCode == 500)
+        val missingPkce = unconfigured.completePkceSignIn("code-1", "verifier-1")
+        assertTrue(missingPkce is StarXResult.Error && missingPkce.statusCode == 500)
+
+        // Inline user.id path
+        var seenPkceBody = ""
+        var seenApikey = ""
+        var seenGrantType = ""
+        val inlineEngine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/auth/v1/token" -> {
+                    seenGrantType = request.url.parameters["grant_type"].orEmpty()
+                    seenApikey = request.headers["apikey"].orEmpty()
+                    seenPkceBody = (request.body as? TextContent)?.text.orEmpty()
+                    respond(
+                        """{"access_token":"pkce-acc","refresh_token":"pkce-ref","expires_in":3600,"user":{"id":"u-pkce","email":"owner@starx.invalid"}}""",
+                        headers = jsonHeaders
+                    )
+                }
+                "/api/settings/profile" -> respond(
+                    """{"success":true,"profile":{"userId":"u-pkce","organizationId":"org-pkce","email":"owner@starx.invalid","role":"owner","name":"Tara","businessName":"StarX Studio","businessType":"Salon"}}""",
+                    headers = jsonHeaders
+                )
+                else -> error("Unexpected path: ${request.url.encodedPath}")
+            }
+        }
+        val inlineClient = StarXApiClient(
+            sessions = store,
+            baseUrl = "https://fixture.invalid",
+            supabaseUrl = "https://supa.invalid",
+            supabaseAnonKey = "anon-fixture-key",
+            engine = inlineEngine
+        )
+        val done = inlineClient.completePkceSignIn("auth-code-123", "code-verifier-456")
+        assertTrue(done is StarXResult.Success)
+        assertEquals("pkce", seenGrantType)
+        assertEquals("anon-fixture-key", seenApikey)
+        assertTrue(seenPkceBody.contains("\"auth_code\":\"auth-code-123\""))
+        assertTrue(seenPkceBody.contains("\"code_verifier\":\"code-verifier-456\""))
+        assertEquals("org-pkce", store.current()?.scope?.organizationId)
+
+        // Fallback GET /auth/v1/user when token response omits inline user object
+        val fallbackStore = MobileSessionStore(RefreshTestSessionPersistence()) {}
+        val fallbackEngine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/auth/v1/token" -> respond(
+                    """{"access_token":"pkce-acc-2","refresh_token":"pkce-ref-2","expires_in":3600}""",
+                    headers = jsonHeaders
+                )
+                "/auth/v1/user" -> respond("""{"id":"u-fb","email":"fb@starx.invalid"}""", headers = jsonHeaders)
+                "/api/settings/profile" -> respond(
+                    """{"success":true,"profile":{"userId":"u-fb","organizationId":"org-fb","email":"fb@starx.invalid","role":"owner","name":"Tara","businessName":"StarX Fallback","businessType":"Salon"}}""",
+                    headers = jsonHeaders
+                )
+                else -> error("Unexpected path: ${request.url.encodedPath}")
+            }
+        }
+        val fallbackClient = StarXApiClient(
+            sessions = fallbackStore,
+            baseUrl = "https://fixture.invalid",
+            supabaseUrl = "https://supa.invalid",
+            supabaseAnonKey = "anon-fixture-key",
+            engine = fallbackEngine
+        )
+        val fbDone = fallbackClient.completePkceSignIn("auth-code-9", "verifier-9")
+        assertTrue(fbDone is StarXResult.Success)
+        assertEquals("u-fb", fallbackStore.current()?.scope?.userId)
     }
 }
