@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { CheckCircle2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -10,19 +9,18 @@ export const metadata: Metadata = {
 /**
  * Verified App Link / Universal Link fallback landing page.
  *
- * - On Android: uses a package-pinned `intent://` URI so Chrome/Samsung Internet/Edge deliver
- *   the exact `https://starx-flow.runs-on.dev/auth/native/callback` URI to `com.starxflow.mobile`
- *   (strictly matching PKCE `redirect_uri` and preventing custom-scheme hijacking).
- * - On iOS / other platforms: falls back to `starxflow://auth/callback` matching `StarXNativeBrowserAuth.swift`.
- *
- * Never renders or forwards access tokens, refresh tokens, or OTP hashes.
+ * When a mobile browser does not automatically hand off the HTTPS App Link to the native app
+ * (common on same-origin redirects and sideloaded builds), this button opens the app via its
+ * custom scheme (`starxflow://auth/callback`), forwarding strictly `code` and `state` (or `error`
+ * and `state`). The native app still enforces PKCE S256 + state CSRF + exact server-side
+ * `redirect_uri` verification. Never renders or forwards access tokens, refresh tokens, or OTP hashes.
  */
 export default async function NativeAuthCallbackPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [sp, reqHeaders] = await Promise.all([searchParams, headers()]);
+  const sp = await searchParams;
   const safe = new URLSearchParams();
   const code = typeof sp.code === 'string' ? sp.code.trim() : '';
   const state = typeof sp.state === 'string' ? sp.state.trim() : '';
@@ -33,11 +31,7 @@ export default async function NativeAuthCallbackPage({
   if (state && /^[A-Za-z0-9\-._~]{16,256}$/.test(state)) safe.set('state', state);
 
   const qs = safe.toString() ? `?${safe.toString()}` : '';
-  const ua = reqHeaders.get('user-agent') || '';
-  const isAndroid = /Android/i.test(ua);
-  const deepLink = isAndroid
-    ? `intent://starx-flow.runs-on.dev/auth/native/callback${qs}#Intent;scheme=https;package=com.starxflow.mobile;end`
-    : `starxflow://auth/callback${qs}`;
+  const deepLink = `starxflow://auth/callback${qs}`;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-ink">

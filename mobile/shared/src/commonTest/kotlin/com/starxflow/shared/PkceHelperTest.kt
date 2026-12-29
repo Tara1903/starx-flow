@@ -213,5 +213,36 @@ class PkceHelperTest {
         assertTrue(utf8Ok is PkceCallbackResult.Verified)
         assertEquals("starx-android", utf8Ok.clientId)
         assertEquals("sxna_utf8_ok", utf8Ok.code)
+
+        // App Link tx accepts StarX Flow's exact custom-scheme fallback handoff, returning canonical redirectUri
+        val fallbackTx = coord.beginFirstPartyAuth(
+            apiBaseUrl = "https://starx-flow.runs-on.dev",
+            clientId = "starx-android",
+            redirectUri = "https://starx-flow.runs-on.dev/auth/native/callback",
+            provider = "starx"
+        )
+        val wrongSchemePath = coord.validateAndConsumeCallback(
+            "starxflow://evil/callback?code=sxna_bad&state=${fallbackTx.state}"
+        )
+        assertTrue(wrongSchemePath is PkceCallbackResult.Rejected)
+        val fallbackOk = coord.validateAndConsumeCallback(
+            "starxflow://auth/callback?code=sxna_fallback_ok&state=${fallbackTx.state}"
+        )
+        assertTrue(fallbackOk is PkceCallbackResult.Verified)
+        assertEquals("https://starx-flow.runs-on.dev/auth/native/callback", fallbackOk.redirectUri)
+        assertEquals("starx-android", fallbackOk.clientId)
+        assertEquals("sxna_fallback_ok", fallbackOk.code)
+
+        // Desktop loopback tx must NOT accept custom-scheme fallback
+        val desktopTx = coord.beginFirstPartyAuth(
+            apiBaseUrl = "https://starx-flow.runs-on.dev",
+            clientId = "starx-windows",
+            redirectUri = "http://127.0.0.1:54322/auth/callback",
+            provider = "starx"
+        )
+        val desktopReject = coord.validateAndConsumeCallback(
+            "starxflow://auth/callback?code=sxna_wrong&state=${desktopTx.state}"
+        )
+        assertTrue(desktopReject is PkceCallbackResult.Rejected)
     }
 }

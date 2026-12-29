@@ -254,7 +254,7 @@ class PkceAuthFlowCoordinator(
             pending.remove(tx.state)
             return PkceCallbackResult.Rejected("Authorization request expired. Please start sign-in again.")
         }
-        if (!constantTimeEquals(base.trimEnd('/'), tx.redirectUri.trimEnd('/'))) {
+        if (!isMatchingCallbackBase(base, tx.redirectUri)) {
             return PkceCallbackResult.Rejected("Redirect URI did not match the initiated authorization request.")
         }
 
@@ -271,6 +271,17 @@ class PkceAuthFlowCoordinator(
     private fun pruneExpired(now: Long) {
         val expired = pending.filterValues { now > it.expiresAtEpochMs }.keys.toList()
         expired.forEach { pending.remove(it) }
+    }
+
+    private fun isMatchingCallbackBase(actualBase: String, expectedRedirectUri: String): Boolean {
+        val actual = actualBase.trimEnd('/')
+        val expected = expectedRedirectUri.trimEnd('/')
+        if (constantTimeEquals(actual, expected)) return true
+        // When a mobile browser stays on the verified App Link callback page and the user taps
+        // "Open StarX Flow", it hands off via StarX Flow's custom scheme. Keep the match strictly
+        // limited to this exact pair; token exchange still sends `tx.redirectUri` verbatim.
+        return constantTimeEquals(expected, VERIFIED_APP_LINK_CALLBACK) &&
+            constantTimeEquals(actual, CUSTOM_SCHEME_CALLBACK)
     }
 
     private fun isAllowedRedirectUri(uri: String): Boolean =
@@ -335,5 +346,7 @@ class PkceAuthFlowCoordinator(
 
     companion object {
         const val DEFAULT_TTL_MS: Long = 10 * 60 * 1000L
+        private const val VERIFIED_APP_LINK_CALLBACK = "https://starx-flow.runs-on.dev/auth/native/callback"
+        private const val CUSTOM_SCHEME_CALLBACK = "starxflow://auth/callback"
     }
 }

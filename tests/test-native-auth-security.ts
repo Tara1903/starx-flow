@@ -90,8 +90,9 @@ assert.ok(proxySrc.includes("'Referrer-Policy', 'no-referrer'"));
 
 const callbackSrc = fs.readFileSync('src/app/auth/native/callback/page.tsx', 'utf8');
 assert.ok(
-  callbackSrc.includes('intent://starx-flow.runs-on.dev/auth/native/callback') &&
-    callbackSrc.includes('scheme=https;package=com.starxflow.mobile;end')
+  callbackSrc.includes('starxflow://auth/callback') &&
+    callbackSrc.includes('^sxna_[A-Za-z0-9_-]{32,123}$') &&
+    !callbackSrc.includes('access_token')
 );
 
 console.log('PASS: native auth security hardening assertions verified');
