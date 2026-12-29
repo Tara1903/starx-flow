@@ -206,6 +206,12 @@ interface StarXShellActions {
     fun onToggleAgent(agent: Agent) {}
     fun onToggleWorkflow(workflow: Workflow) {}
     fun onDecideAutopilotApproval(approvalId: String, decision: String) {}
+    fun onRequestStepUpChallenge(approvalId: String, onResult: (ok: Boolean, message: String, retryAfterSeconds: Int) -> Unit) {
+        onResult(false, "Step-up verification is unavailable in preview mode.", 0)
+    }
+    fun onVerifyStepUpAndApprove(approvalId: String, code: String, onResult: (ok: Boolean, message: String) -> Unit) {
+        onResult(false, "Step-up verification is unavailable in preview mode.")
+    }
     fun onRevokeConnectGrant(grantId: String) {}
     fun onRunPlayground(prompt: String) {}
     fun onSearchGlobal(query: String) {}

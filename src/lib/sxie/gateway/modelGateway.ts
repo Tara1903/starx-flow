@@ -39,6 +39,7 @@ export interface ModelGatewayRequest<T = string> {
 
 export interface ModelGatewayResponse<T = string> {
   ok: boolean;
+  /** Provider candidate id; callers MUST check `isFixture === true` before attributing a live provider call. */
   provider?: ModelProviderId;
   model?: string;
   isFixture?: boolean;

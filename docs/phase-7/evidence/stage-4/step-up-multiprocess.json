@@ -1,6 +1,6 @@
 {
-  "executedUtc": "2026-12-29T11:39:33.663Z",
-  "migrationsReplayed": 129,
+  "executedUtc": "2026-12-29T12:13:25.307Z",
+  "migrationsReplayed": 130,
   "postgresVersion": "17.12",
   "multiProcessRace": {
     "wins": 1,

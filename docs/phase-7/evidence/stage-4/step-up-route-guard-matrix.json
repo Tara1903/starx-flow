@@ -1,7 +1,8 @@
 {
-  "executedUtc": "2026-12-29T11:39:48.336Z",
-  "migrationsReplayed": 129,
-  "checksPassed": 14,
+  "executedUtc": "2026-12-29T12:13:08.486Z",
+  "migrationsReplayed": 130,
+  "checksPassed": 15,
+  "reversePurposeStepUpRejectedByLoginRpc": true,
   "crossPurposeLoginOtpRejected": true,
   "crossApprovalOtpRejected": true,
   "independentApproverBlocked403": true,

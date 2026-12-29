@@ -1,0 +1,98 @@
+﻿{
+    "executedUtc":  "2026-12-29T12:25:54.2193811Z",
+    "classification":  "packaged_windows_portable_smoke_test",
+    "artifacts":  {
+                      "StarXFlow-Windows-Portable-final.zip":  {
+                                                                   "bytes":  126616135,
+                                                                   "sha256":  "6dbb1c4e68d4d8bdaae9506a8f16a4504a5be3a628561dbc85adbaf3f8c5fd62"
+                                                               },
+                      "StarXFlow-1.1.0.exe":  {
+                                                  "bytes":  128474112,
+                                                  "sha256":  "951a7d5a710831af1ac5561f3051dfc51c643cf56330248527f33bbaf8759550"
+                                              },
+                      "StarXFlow-1.1.0.msi":  {
+                                                  "bytes":  127790745,
+                                                  "sha256":  "f3ef94be3f275c2db845715271d7650ec180586453a4b4a8212c1c9e3ff87dad"
+                                              }
+                  },
+    "jdkUnsupportedPresent":  true,
+    "startupCrashed":  false,
+    "earlyExitCode":  null,
+    "windowTitleObserved":  "",
+    "sustained10sAlive":  true,
+    "memorySamples":  [
+                          {
+                              "sec":  1,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  2,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  3,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  4,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  5,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  6,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  7,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  8,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  9,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          },
+                          {
+                              "sec":  10,
+                              "wsMB":  7.9,
+                              "privMB":  1.4,
+                              "cpuS":  0.02,
+                              "title":  ""
+                          }
+                      ],
+    "peakWorkingSetMB":  7.9,
+    "interactiveGpuFramePacing":  "REQUIRES_UNLOCKED_DESKTOP_OWNER_RUN",
+    "installerCleanInstallNote":  "EXE/MSI integrity verified; clean install/uninstall skipped on owner machine to avoid mutating AppData/registry."
+}

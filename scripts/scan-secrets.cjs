@@ -13,6 +13,7 @@
  * Reports locations and rule names only, including for staged files.
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -26,6 +27,20 @@ const ENV_TEMPLATES = new Set([
 ]);
 const LOCAL_CREDENTIAL_FILE = /^(?:auth_config|auth_payload)\.json$/i;
 const PLACEHOLDER_VALUE = /your|placeholder|example|dummy|\.\.\./i;
+
+// Narrowly scoped SHA-256 + path + line allowlist for immutable historical Stage 2.6 synthetic redaction tests.
+// Changing even 1 character, moving lines, or copying the token elsewhere immediately triggers an alert.
+const FROZEN_SYNTHETIC_FIXTURES = new Set([
+  'docs/phase-7/evidence/stage-2.6-closure/security-closure.diff:2218:ff6631655a73913ede64d6263c5c01c0f58bd8e0838a8f4df0e6a88b51f0381d',
+  'docs/phase-7/evidence/stage-2.6-closure/security-closure.diff:2221:ff6631655a73913ede64d6263c5c01c0f58bd8e0838a8f4df0e6a88b51f0381d',
+  'docs/phase-7/evidence/stage-2.6/source-excerpts/test-stage26-security-matrix.ts:182:ff6631655a73913ede64d6263c5c01c0f58bd8e0838a8f4df0e6a88b51f0381d',
+  'docs/phase-7/evidence/stage-2.6/source-excerpts/test-stage26-security-matrix.ts:184:ff6631655a73913ede64d6263c5c01c0f58bd8e0838a8f4df0e6a88b51f0381d',
+]);
+
+function isFrozenSyntheticFixture(filePath, lineNum, secretVal) {
+  const hash = crypto.createHash('sha256').update(secretVal, 'utf8').digest('hex');
+  return FROZEN_SYNTHETIC_FIXTURES.has(`${filePath.replace(/\\/g, '/')}:${lineNum}:${hash}`);
+}
 
 // File extensions or directories to ignore
 const IGNORED_PATHS = [
@@ -153,7 +168,7 @@ function scanFile(filePath, stagedOnly) {
       rule.regex.lastIndex = 0;
       while ((match = rule.regex.exec(line)) !== null) {
         const secretVal = match[0];
-        if (!rule.isPlaceholder(secretVal)) {
+        if (!rule.isPlaceholder(secretVal) && !isFrozenSyntheticFixture(filePath, lineIdx + 1, secretVal)) {
           findings.push({
             rule: rule.name,
             file: filePath,

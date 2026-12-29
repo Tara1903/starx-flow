@@ -168,6 +168,29 @@ async function main() {
     assert.equal(rCrossAppr.status, 400, `OTP for Approval C2 must NOT mint grant for C1 (got ${rCrossAppr.status})`);
     assert.equal(Number((await db.query(`SELECT count(*)::int AS c FROM public.autopilot_step_up_grants`)).rows[0].c), 0);
 
+    // 10b. BUG-S4-01: REVERSE-PURPOSE check — normal login RPC (`verify_and_consume_otp`)
+    //      MUST reject a Class C step-up OTP even if it is the newest unconsumed OTP for this email!
+    const reverseOnlyOtp = '56789ABC';
+    await db.query(
+      `INSERT INTO public.auth_otps(email, otp_hash, metadata, expires_at) VALUES ($1,$2,$3::jsonb, now() + interval '10 min')`,
+      [
+        ownerEmail,
+        hashOtpForTest(reverseOnlyOtp, ownerEmail, otpSecret),
+        JSON.stringify({ scope: 'class_c_step_up', approval_id: apprC, organization_id: orgA }),
+      ]
+    );
+    const revHash = hashOtpForTest(reverseOnlyOtp, ownerEmail, otpSecret);
+    const revRes = (await db.query(
+      `SELECT public.verify_and_consume_otp($1,$2) AS res`,
+      [ownerEmail, revHash]
+    )).rows[0].res;
+    assert.equal(revRes.ok, false, `Login RPC MUST reject class_c_step_up OTP! Got: ${JSON.stringify(revRes)}`);
+    assert.ok(revRes.reason === 'not_found_or_expired' || revRes.reason === 'invalid_code', `Unexpected reason: ${revRes.reason}`);
+    const stepUpRowState = (await db.query(`SELECT consumed_at FROM public.auth_otps WHERE email=$1 AND otp_hash=$2`, [ownerEmail, revHash])).rows[0];
+    assert.equal(stepUpRowState?.consumed_at, null, 'Step-up OTP MUST remain untouched by login RPC');
+    // Clean up that row so step 11 tests strictly `validOtp`
+    await db.query(`DELETE FROM public.auth_otps WHERE email=$1 AND otp_hash=$2`, [ownerEmail, revHash]);
+
     // 11. H2: Valid bound 8-char OTP -> 200 receipt persisted -> OTP replay rejected ->
     //     approvals/route.ts -> 200 approved -> M4 re-approval -> 409!
     await db.query(
@@ -232,7 +255,8 @@ async function main() {
     fs.writeFileSync(outPath, JSON.stringify({
       executedUtc: new Date().toISOString(),
       migrationsReplayed: files.length,
-      checksPassed: 14,
+      checksPassed: 15,
+      reversePurposeStepUpRejectedByLoginRpc: true,
       crossPurposeLoginOtpRejected: true,
       crossApprovalOtpRejected: true,
       independentApproverBlocked403: true,

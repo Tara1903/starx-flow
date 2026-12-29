@@ -912,6 +912,15 @@ fun StarXAdaptiveBusinessOsShell(
                                         actions.onDecideAutopilotApproval(activeApproval.id, "approve")
                                         activeApprovalDetailId = null
                                     },
+                                    onRequestStepUp = { onResult ->
+                                        actions.onRequestStepUpChallenge(activeApproval.id, onResult)
+                                    },
+                                    onVerifyStepUpAndApprove = { code, onResult ->
+                                        actions.onVerifyStepUpAndApprove(activeApproval.id, code) { ok, msg ->
+                                            onResult(ok, msg)
+                                            if (ok) activeApprovalDetailId = null
+                                        }
+                                    },
                                     onReject = {
                                         actions.onDecideAutopilotApproval(activeApproval.id, "reject")
                                         activeApprovalDetailId = null

@@ -1973,6 +1973,37 @@ fun main(args: Array<String>) {
                             }
                         }
                     }
+                    override fun onRequestStepUpChallenge(approvalId: String, onResult: (ok: Boolean, message: String, retryAfterSeconds: Int) -> Unit) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { verticalsClient.requestStepUpChallenge(approvalId) }) {
+                                is StarXResult.Success -> onResult(true, "8-character verification code sent to your email.", r.data.retryAfterSeconds ?: 30)
+                                is StarXResult.Error -> onResult(false, r.message, 0)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onVerifyStepUpAndApprove(approvalId: String, code: String, onResult: (ok: Boolean, message: String) -> Unit) {
+                        scope.launch {
+                            when (val step = withContext(Dispatchers.IO) { verticalsClient.verifyStepUpOtp(approvalId, code) }) {
+                                is StarXResult.Success -> {
+                                    val receipt = step.data.stepUpReceipt
+                                    when (val dec = withContext(Dispatchers.IO) {
+                                        verticalsClient.decideAutopilotApproval(approvalId, "approve", stepUpReceipt = receipt)
+                                    }) {
+                                        is StarXResult.Success -> {
+                                            snapshot = snapshot.copy(lastActionFeedback = "Step-up verified — approval granted.")
+                                            refreshAll()
+                                            onResult(true, "Approved.")
+                                        }
+                                        is StarXResult.Error -> onResult(false, dec.message)
+                                        StarXResult.Loading -> Unit
+                                    }
+                                }
+                                is StarXResult.Error -> onResult(false, step.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
                     override fun onRevokeConnectGrant(grantId: String) {
                         scope.launch {
                             when (val r = withContext(Dispatchers.IO) { verticalsClient.revokeConnectGrant(grantId) }) {

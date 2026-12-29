@@ -573,19 +573,22 @@ export class MultiTenantRAG {
     const queryLower = cleanQuery.toLowerCase();
     const scoredMatches: RAGMatch[] = [];
 
-    // Optional accelerated batch cosine pre-pass when SXIE_NATIVE_VECTOR_MODE=rust|shadow
+    // Optional accelerated bounded Top-K cosine pre-pass when SXIE_NATIVE_VECTOR_MODE=rust|shadow
+    // Bounded K avoids O(N²) insertion sorting; 32 MiB cap avoids unnecessary heap spikes.
     let batchCosineScores: Map<string, number> | null = null;
     const vectorMode = process.env.SXIE_NATIVE_VECTOR_MODE ?? process.env.SXIE_NATIVE_MODE;
     if (queryEmbedding && (vectorMode === 'rust' || vectorMode === 'shadow')) {
       const dim = queryEmbedding.length;
       const embedded = chunksToSearch.filter((c) => Array.isArray(c.embedding) && c.embedding.length === dim);
-      if (embedded.length >= 16) {
+      const byteEstimate = embedded.length * dim * 4;
+      if (embedded.length >= 16 && byteEstimate <= 32 * 1024 * 1024) {
         const mat = new Float32Array(embedded.length * dim);
         const qVec = Float32Array.from(queryEmbedding);
         for (let r = 0; r < embedded.length; r++) {
           mat.set(embedded[r].embedding!, r * dim);
         }
-        const ranked = cosineTopKWave1(mat, qVec, dim, embedded.length);
+        const boundedK = embedded.length <= 64 ? embedded.length : Math.min(embedded.length, Math.max(limit * 4, 64));
+        const ranked = cosineTopKWave1(mat, qVec, dim, boundedK);
         batchCosineScores = new Map();
         for (const item of ranked.results) {
           batchCosineScores.set(embedded[item.index].id, Math.max(0, item.score));

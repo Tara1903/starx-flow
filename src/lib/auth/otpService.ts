@@ -521,7 +521,7 @@ export async function verifyEightCharOtp(params: {
             };
           }
         }
-        // Fallback only when RPC is not deployed yet
+        // Fallback only when RPC is not deployed yet (excludes Class C step-up OTPs!)
         const { data: records, error: fetchErr } = await supabaseAdmin
           .from('auth_otps')
           .select('*')
@@ -529,14 +529,15 @@ export async function verifyEightCharOtp(params: {
           .is('consumed_at', null)
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false })
-          .limit(1);
+          .limit(5);
 
         if (!fetchErr) {
           dbCheckedSuccessfully = true;
         }
 
-        if (!fetchErr && records && records.length > 0) {
-          const record = records[0];
+        const loginCandidates = (records || []).filter((r: any) => r?.metadata?.scope !== 'class_c_step_up');
+        if (!fetchErr && loginCandidates.length > 0) {
+          const record = loginCandidates[0];
 
           if (record.attempts >= record.max_attempts) {
             return {
@@ -594,7 +595,7 @@ export async function verifyEightCharOtp(params: {
   if (!matched && process.env.NODE_ENV !== 'production' && (!dbCheckedSuccessfully || isDevTestValid)) {
     if (!matched) {
       const memoryRecord = memoryOtpStore.get(email);
-      if (!memoryRecord || memoryRecord.consumed) {
+      if (!memoryRecord || memoryRecord.consumed || memoryRecord.metadata?.scope === 'class_c_step_up') {
         return {
           success: false,
           error: 'No active verification code found for this email. Please request a new code.',

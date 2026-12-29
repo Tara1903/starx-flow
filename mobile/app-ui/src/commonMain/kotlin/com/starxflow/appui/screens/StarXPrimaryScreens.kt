@@ -1056,11 +1056,24 @@ fun StarXApprovalDetailSheet(
     canDecide: Boolean,
     onApprove: () -> Unit,
     onReject: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onRequestStepUp: ((onResult: (ok: Boolean, message: String, retryAfterSeconds: Int) -> Unit) -> Unit)? = null,
+    onVerifyStepUpAndApprove: ((code: String, onResult: (ok: Boolean, message: String) -> Unit) -> Unit)? = null
 ) {
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
-    val isHighRisk = approval.riskClass in setOf("high", "critical")
+    val riskLower = approval.riskClass.lowercase()
+    val isProhibitedClassD = riskLower == "class_d_prohibited"
+    val requiresStepUp = riskLower in setOf("class_c_approval", "high", "critical")
+    val isHighRisk = requiresStepUp || isProhibitedClassD
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+
+    var showStepUp by remember(approval.id) { mutableStateOf(false) }
+    var otpCode by remember(approval.id) { mutableStateOf("") }
+    var stepUpBusy by remember(approval.id) { mutableStateOf(false) }
+    var stepUpError by remember(approval.id) { mutableStateOf<String?>(null) }
+    var stepUpNote by remember(approval.id) { mutableStateOf<String?>(null) }
+    var copiedHandoff by remember(approval.id) { mutableStateOf(false) }
     val isExport = (approval.title ?: "").contains("export", ignoreCase = true)
     val requester = if (isExport) "Nova — Billing Helper (L2)" else "Atlas — Follow-up (L2)"
     val targetSystem = if (isExport) "CRM Archive Export · Patient Segment" else "Instagram Ads Campaign Manager"
@@ -1159,26 +1172,147 @@ fun StarXApprovalDetailSheet(
                         lineHeight = 14.sp,
                         fontFamily = fonts.mono
                     )
+
+                    if (isProhibitedClassD) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(StarXRadii.md))
+                                .background(colors.statusError.copy(alpha = 0.14f))
+                                .border(0.5.dp, colors.statusError.copy(alpha = 0.45f), RoundedCornerShape(StarXRadii.md))
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                "Prohibited (Class D): this action can never be verified or approved.",
+                                color = colors.statusError,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    } else if (showStepUp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(StarXRadii.md))
+                                .background(colors.elevatedSurface)
+                                .border(0.5.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(StarXRadii.md))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "Class C Step-Up Verification (8-char OTP)",
+                                color = colors.textPrimary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Enter the 8-character unambiguous alphanumeric code sent to your email (excludes 0, O, 1, I, L). Bound strictly to this approval and session.",
+                                color = colors.textSecondary,
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp
+                            )
+                            androidx.compose.material3.OutlinedTextField(
+                                value = otpCode,
+                                onValueChange = { raw ->
+                                    otpCode = raw.filter { it.isLetterOrDigit() }.uppercase().take(8)
+                                },
+                                singleLine = true,
+                                placeholder = { Text("ABCD2345", fontFamily = fonts.mono, fontSize = 13.sp) },
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    color = colors.textPrimary,
+                                    fontFamily = fonts.mono,
+                                    fontSize = 14.sp,
+                                    letterSpacing = 3.sp
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                androidx.compose.material3.TextButton(
+                                    enabled = !stepUpBusy && !isOffline && onRequestStepUp != null,
+                                    onClick = {
+                                        stepUpBusy = true
+                                        stepUpError = null
+                                        onRequestStepUp?.invoke { ok, msg, _ ->
+                                            stepUpBusy = false
+                                            if (ok) stepUpNote = msg else stepUpError = msg
+                                        }
+                                    }
+                                ) {
+                                    Text(if (stepUpBusy) "Sending…" else "Resend code", fontSize = 11.sp)
+                                }
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(approval.id))
+                                        copiedHandoff = true
+                                    }
+                                ) {
+                                    Text(if (copiedHandoff) "ID copied (handoff)" else "Copy ID for handoff", fontSize = 11.sp)
+                                }
+                            }
+                            stepUpNote?.let {
+                                Text(it, color = colors.accentOnSurface, fontSize = 10.5.sp)
+                            }
+                            stepUpError?.let {
+                                Text(it, color = colors.statusError, fontSize = 10.5.sp)
+                            }
+                        }
+                    }
                 }
 
                 // Pinned footer: Reject & Approve ALWAYS 100% visible without scrolling!
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = onReject,
-                        enabled = !isOffline && canDecide,
+                        onClick = {
+                            if (showStepUp) {
+                                showStepUp = false
+                                stepUpError = null
+                                stepUpNote = null
+                                otpCode = ""
+                            } else {
+                                onReject()
+                            }
+                        },
+                        enabled = !isOffline && canDecide && !stepUpBusy,
                         modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
                     ) {
                         Text(
-                            if (isOffline) "Offline" else "Reject",
-                            color = if (isOffline) colors.textMuted else colors.statusError,
+                            if (isOffline) "Offline" else if (showStepUp) "Cancel" else "Reject",
+                            color = if (isOffline || showStepUp) colors.textSecondary else colors.statusError,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
                     }
                     Button(
-                        onClick = onApprove,
-                        enabled = !isOffline && canDecide,
+                        onClick = {
+                            if (requiresStepUp && !showStepUp) {
+                                showStepUp = true
+                                stepUpError = null
+                                if (onRequestStepUp != null && !isOffline) {
+                                    stepUpBusy = true
+                                    onRequestStepUp.invoke { ok, msg, _ ->
+                                        stepUpBusy = false
+                                        if (ok) stepUpNote = msg else stepUpError = msg
+                                    }
+                                }
+                            } else if (requiresStepUp && showStepUp) {
+                                if (otpCode.length == 8 && onVerifyStepUpAndApprove != null) {
+                                    stepUpBusy = true
+                                    stepUpError = null
+                                    onVerifyStepUpAndApprove.invoke(otpCode) { ok, msg ->
+                                        stepUpBusy = false
+                                        if (!ok) stepUpError = msg
+                                    }
+                                }
+                            } else {
+                                onApprove()
+                            }
+                        },
+                        enabled = !isOffline && canDecide && !isProhibitedClassD && !stepUpBusy && (!showStepUp || otpCode.length == 8),
                         colors = if (isHighRisk) ButtonDefaults.buttonColors(
                             containerColor = colors.statusWarning,
                             contentColor = colors.onWarning
@@ -1186,7 +1320,14 @@ fun StarXApprovalDetailSheet(
                         modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
                     ) {
                         Text(
-                            if (isOffline) "Offline" else "Approve action",
+                            when {
+                                isOffline -> "Offline"
+                                isProhibitedClassD -> "Prohibited"
+                                stepUpBusy -> "Verifying…"
+                                showStepUp -> "Verify & Approve"
+                                requiresStepUp -> "Verify & Approve"
+                                else -> "Approve action"
+                            },
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1

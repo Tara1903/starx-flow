@@ -24,6 +24,7 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ClassCStepUpModal, type StepUpApprovalTarget } from "@/components/autopilot/ClassCStepUpModal";
 import { AUTONOMY_LEVEL_META, type AutonomyLevel } from "@/lib/autopilot/types";
 import {
   CUSTOMER_OBJECTIVE_TEMPLATES,
@@ -76,6 +77,7 @@ export default function CustomerAutopilotPage() {
   const [detections, setDetections] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [approvals, setApprovals] = useState<any[]>([]);
+  const [stepUpTarget, setStepUpTarget] = useState<StepUpApprovalTarget | null>(null);
   const [executions, setExecutions] = useState<any[]>([]);
   const [selectedExec, setSelectedExec] = useState<{ execution: any; events: any[] } | null>(null);
   const [quotations, setQuotations] = useState<any[]>([]);
@@ -707,9 +709,39 @@ export default function CustomerAutopilotPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5 shrink-0">
-                      {a.status === "pending" && (
+                      {a.status === "pending" && String(a.risk_class || "").toLowerCase() === "class_d_prohibited" && (
+                        <span className="px-2.5 py-1 rounded-md bg-state-error/15 text-state-error-ink text-[11px] font-medium">Prohibited (Class D)</span>
+                      )}
+                      {a.status === "pending" && String(a.risk_class || "").toLowerCase() !== "class_d_prohibited" && (
                         <>
-                          <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "approve" }) }), "Approval granted (single-use).")} className="px-2.5 py-1 rounded-md bg-action text-on-action text-[11px] font-medium cursor-pointer">Approve</button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rc = String(a.risk_class || "").toLowerCase();
+                              if (rc === "class_c_approval" || rc === "high" || rc === "critical") {
+                                setStepUpTarget({ id: a.id, capability_id: a.capability_id, risk_class: a.risk_class, input_digest: a.input_digest, reason: a.reason });
+                                return;
+                              }
+                              void (async () => {
+                                setError(null);
+                                const res = await fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "approve" }) });
+                                if (res.status === 428) {
+                                  setStepUpTarget({ id: a.id, capability_id: a.capability_id, risk_class: a.risk_class, input_digest: a.input_digest, reason: a.reason });
+                                  return;
+                                }
+                                const json = await res.json().catch(() => null);
+                                if (!res.ok || json?.ok === false) {
+                                  setError(json?.error || `Action failed (${res.status}).`);
+                                  return;
+                                }
+                                flash("Approval granted (single-use).");
+                                void loadAll();
+                              })();
+                            }}
+                            className="px-2.5 py-1 rounded-md bg-action text-on-action text-[11px] font-medium cursor-pointer"
+                          >
+                            {["class_c_approval", "high", "critical"].includes(String(a.risk_class || "").toLowerCase()) ? "Verify & Approve" : "Approve"}
+                          </button>
                           <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "request_changes" }) }), "Changes requested.")} className="px-2.5 py-1 rounded-md bg-raised border border-divider text-[11px] cursor-pointer">Changes</button>
                           <button type="button" onClick={() => void handleAction(() => fetch("/api/autopilot/approvals", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approvalId: a.id, decision: "reject" }) }), "Approval rejected.")} className="px-2.5 py-1 rounded-md bg-state-error/15 text-state-error-ink text-[11px] cursor-pointer">Reject</button>
                         </>
@@ -1224,6 +1256,14 @@ export default function CustomerAutopilotPage() {
           </div>
         )}
       </div>
+      <ClassCStepUpModal
+        approval={stepUpTarget}
+        onClose={() => setStepUpTarget(null)}
+        onApproved={(msg) => {
+          flash(msg);
+          void loadAll();
+        }}
+      />
     </div>
   );
 }

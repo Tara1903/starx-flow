@@ -76,10 +76,37 @@ data class AutopilotApprovalsEnvelope(
 )
 
 @Serializable
+data class ClassCStepUpReceiptDto(
+    val payloadB64: String,
+    val signatureHex: String
+)
+
+@Serializable
 data class AutopilotApprovalDecisionRequest(
     val approvalId: String,
     val decision: String,
-    val note: String? = null
+    val note: String? = null,
+    val stepUpReceipt: ClassCStepUpReceiptDto? = null
+)
+
+@Serializable
+data class AutopilotStepUpRequest(
+    val action: String,
+    val approvalId: String,
+    val code: String? = null
+)
+
+@Serializable
+data class AutopilotStepUpResponse(
+    val ok: Boolean = false,
+    val code: String? = null,
+    val error: String? = null,
+    val challengeSent: Boolean = false,
+    val otpLength: Int? = null,
+    val retryAfterSeconds: Int? = null,
+    val method: String? = null,
+    val expiresAt: String? = null,
+    val stepUpReceipt: ClassCStepUpReceiptDto? = null
 )
 
 @Serializable
@@ -280,10 +307,57 @@ class StarXVerticalsApiClient(
         env.data?.approvals ?: env.approvals
     }
 
+    suspend fun requestStepUpChallenge(approvalId: String): StarXResult<AutopilotStepUpResponse> {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val res = httpClient.post("$baseUrl/api/autopilot/step-up") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(AutopilotStepUpRequest(action = "send_challenge", approvalId = approvalId))
+            }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            val env = runCatching { res.body<AutopilotStepUpResponse>() }.getOrNull()
+            if (res.status.isSuccess() && env?.ok == true) StarXResult.Success(env)
+            else StarXResult.Error(env?.error ?: "Could not send verification code (${res.status.value}).", statusCode = res.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error requesting verification code.", e)
+        }
+    }
+
+    suspend fun verifyStepUpOtp(approvalId: String, code: String): StarXResult<AutopilotStepUpResponse> {
+        val cleaned = code.filter { it.isLetterOrDigit() }.uppercase()
+        if (cleaned.length != 8) {
+            return StarXResult.Error("Enter the exact 8-character verification code.", statusCode = 400)
+        }
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val res = httpClient.post("$baseUrl/api/autopilot/step-up") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(AutopilotStepUpRequest(action = "verify_and_issue", approvalId = approvalId, code = cleaned))
+            }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            val env = runCatching { res.body<AutopilotStepUpResponse>() }.getOrNull()
+            if (res.status.isSuccess() && env?.ok == true && env.stepUpReceipt != null) StarXResult.Success(env)
+            else StarXResult.Error(env?.error ?: "Verification code rejected (${res.status.value}).", statusCode = res.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error verifying step-up code.", e)
+        }
+    }
+
     suspend fun decideAutopilotApproval(
         approvalId: String,
         decision: String,
-        note: String? = null
+        note: String? = null,
+        stepUpReceipt: ClassCStepUpReceiptDto? = null
     ): StarXResult<Unit> {
         val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
         return try {
@@ -292,11 +366,14 @@ class StarXVerticalsApiClient(
                 header("Authorization", "Bearer ${auth.accessToken}")
                 header("X-Organization-ID", auth.scope.organizationId)
                 auth.deviceId?.let { header("X-Device-ID", it) }
-                setBody(AutopilotApprovalDecisionRequest(approvalId = approvalId, decision = decision, note = note))
+                setBody(AutopilotApprovalDecisionRequest(approvalId = approvalId, decision = decision, note = note, stepUpReceipt = stepUpReceipt))
             }
             if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             if (res.status.isSuccess()) StarXResult.Success(Unit)
-            else StarXResult.Error("Could not submit approval decision (${res.status.value}).", statusCode = res.status.value)
+            else StarXResult.Error(
+                if (res.status.value == 428) "STEP_UP_REQUIRED" else "Could not submit approval decision (${res.status.value}).",
+                statusCode = res.status.value
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
