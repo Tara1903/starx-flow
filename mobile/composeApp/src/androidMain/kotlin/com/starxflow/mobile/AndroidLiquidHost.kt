@@ -43,6 +43,8 @@ import com.starxflow.shared.domain.repository.OrdersRepository
 import com.starxflow.shared.domain.repository.TasksRepository
 import com.starxflow.shared.domain.repository.WorkflowRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,17 +123,18 @@ fun StarXAndroidLiquidApp(
     var prefsLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        initialTheme = when ((initialThemeOverride ?: prefs.themeMode.first()).lowercase()) {
+        val snap = prefs.snapshot.first()
+        initialTheme = when ((initialThemeOverride ?: snap.themeMode).lowercase()) {
             "light" -> StarXLiquidThemeMode.LIGHT
             "dark" -> StarXLiquidThemeMode.DARK
             "oled" -> StarXLiquidThemeMode.OLED
             else -> StarXLiquidThemeMode.SYSTEM
         }
         initialQuality = StarXQualityTier.entries.firstOrNull {
-            it.name.equals(prefs.qualityTier.first(), ignoreCase = true)
+            it.name.equals(snap.qualityTier, ignoreCase = true)
         } ?: StarXQualityTier.HIGH
-        initialRT = prefs.reducedTransparency.first()
-        initialRM = if (showShowcasePreview && EnvironmentConfig.current.allowDesignLab && initialReducedMotionOverride) true else prefs.reducedMotion.first()
+        initialRT = snap.reducedTransparency
+        initialRM = if (showShowcasePreview && EnvironmentConfig.current.allowDesignLab && initialReducedMotionOverride) true else snap.reducedMotion
         prefsLoaded = true
     }
 
@@ -188,9 +191,11 @@ fun StarXAndroidLiquidApp(
                     )
                     agenticBridge.refreshStage25(dest)
                 }
-                StarXDestination.ORDERS -> {
-                    val r = withContext(Dispatchers.IO) { ordersRepo.refreshOrders() }
-                    val inv = withContext(Dispatchers.IO) { verticalsClient.getInvoices() }
+                StarXDestination.ORDERS -> coroutineScope {
+                    val ordersDef = async(Dispatchers.IO) { ordersRepo.refreshOrders() }
+                    val invDef = async(Dispatchers.IO) { verticalsClient.getInvoices() }
+                    val r = ordersDef.await()
+                    val inv = invDef.await()
                     snapshot = snapshot.copy(
                         orders = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load orders."),
                         invoices = if (inv is StarXResult.Success) inv.data else emptyList()

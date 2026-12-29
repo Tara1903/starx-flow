@@ -570,11 +570,16 @@ object StarXOpticalBudgetTracker {
 @Stable
 class StarXAdaptiveQualityController(
     initialCap: StarXQualityTier = StarXQualityTier.HIGH,
-    private val targetFrameBudgetMs: Float = 16.67f
+    private val targetFrameBudgetMs: Float = 16.67f,
+    private val minStepUpCooldownFrames: Int = 0,
+    private val minStepDownSamples: Int = 18
 ) {
     private val samples = FloatArray(30)
+    private val sortedScratch = FloatArray(30)
     private var sampleCount = 0
     private var cursor = 0
+    private var totalFramesSinceTransition = 0
+    private var runningSum = 0f
 
     var userCapTier by mutableStateOf(initialCap)
         private set
@@ -600,17 +605,33 @@ class StarXAdaptiveQualityController(
     }
 
     fun recordFrameMs(frameMs: Float) {
-        if (frameMs <= 0f || frameMs.isNaN()) return
+        if (frameMs <= 0f || frameMs.isNaN() || frameMs.isInfinite()) return
+        if (sampleCount == samples.size) {
+            runningSum -= samples[cursor]
+        } else {
+            sampleCount++
+        }
         samples[cursor] = frameMs
+        runningSum += frameMs
         cursor = (cursor + 1) % samples.size
-        if (sampleCount < samples.size) sampleCount++
+        totalFramesSinceTransition++
 
-        val active = samples.copyOf(sampleCount)
-        active.sort()
-        avgFrameMs = active.average().toFloat()
-        p95FrameMs = active[((active.size * 0.95f).toInt()).coerceIn(0, active.lastIndex)]
+        // Zero-allocation insertion sort on preallocated scratch buffer (max 30 floats)
+        for (i in 0 until sampleCount) sortedScratch[i] = samples[i]
+        for (i in 1 until sampleCount) {
+            val key = sortedScratch[i]
+            var j = i - 1
+            while (j >= 0 && sortedScratch[j] > key) {
+                sortedScratch[j + 1] = sortedScratch[j]
+                j--
+            }
+            sortedScratch[j + 1] = key
+        }
+        avgFrameMs = runningSum / sampleCount
+        val p95Idx = (sampleCount * 0.95f).toInt().coerceIn(0, sampleCount - 1)
+        p95FrameMs = sortedScratch[p95Idx]
 
-        if (sampleCount >= 18) {
+        if (sampleCount >= minStepDownSamples) {
             when {
                 p95FrameMs > targetFrameBudgetMs * 1.45f && effectiveTier != StarXQualityTier.EFFICIENCY -> {
                     effectiveTier = when (effectiveTier) {
@@ -622,7 +643,9 @@ class StarXAdaptiveQualityController(
                     stepDownCount++
                     resetSamples()
                 }
-                p95FrameMs < targetFrameBudgetMs * 0.72f && effectiveTier.ordinal > userCapTier.ordinal -> {
+                totalFramesSinceTransition >= minStepUpCooldownFrames &&
+                    p95FrameMs < targetFrameBudgetMs * 0.72f &&
+                    effectiveTier.ordinal > userCapTier.ordinal -> {
                     val next = (effectiveTier.ordinal - 1).coerceAtLeast(userCapTier.ordinal)
                     effectiveTier = StarXQualityTier.entries[next]
                     resetSamples()
@@ -637,6 +660,8 @@ class StarXAdaptiveQualityController(
     private fun resetSamples() {
         sampleCount = 0
         cursor = 0
+        runningSum = 0f
+        totalFramesSinceTransition = 0
     }
 }
 

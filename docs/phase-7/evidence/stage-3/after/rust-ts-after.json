@@ -1,0 +1,174 @@
+{
+  "executedUtc": "2026-12-28T18:25:01.340Z",
+  "node": "v26.4.0",
+  "platform": "win32-x64",
+  "addonPath": "C:\\Users\\taras\\AppData\\Local\\StarX-SXIE-v3\\starx-sxie-stage3.win32-x64-msvc.node",
+  "addonBytes": 3593728,
+  "addonSha256": "002A16D8D3F068426AF98D75DCF02254ED28E75CEDE058E387F77E28E769979D",
+  "coldLoadMs": 6.347,
+  "hasCosineTopKExport": true,
+  "parityChecks": 3,
+  "parityMismatches": 0,
+  "results": [
+    {
+      "case": "small_facts",
+      "path": "typescript",
+      "samples": 300,
+      "p50Ms": 0.0158,
+      "p95Ms": 0.0435,
+      "p99Ms": 0.0761,
+      "opsPerSec": 40087,
+      "heapDeltaBytes": 2597424
+    },
+    {
+      "case": "large_facts_17kb",
+      "path": "typescript",
+      "samples": 150,
+      "p50Ms": 2.8059,
+      "p95Ms": 3.3147,
+      "p99Ms": 3.7106,
+      "opsPerSec": 409,
+      "heapDeltaBytes": -3855192
+    },
+    {
+      "case": "budgeted_context",
+      "path": "typescript",
+      "samples": 300,
+      "p50Ms": 0.0131,
+      "p95Ms": 0.0232,
+      "p99Ms": 0.0501,
+      "opsPerSec": 71868,
+      "heapDeltaBytes": 2473048
+    },
+    {
+      "case": "cognitive",
+      "path": "typescript",
+      "samples": 500,
+      "p50Ms": 0.001,
+      "p95Ms": 0.0026,
+      "p99Ms": 0.006,
+      "opsPerSec": 678150,
+      "heapDeltaBytes": 263160
+    },
+    {
+      "case": "decision",
+      "path": "typescript",
+      "samples": 500,
+      "p50Ms": 0.0003,
+      "p95Ms": 0.0004,
+      "p99Ms": 0.0011,
+      "opsPerSec": 2134016,
+      "heapDeltaBytes": 203848
+    },
+    {
+      "case": "forecast",
+      "path": "typescript",
+      "samples": 500,
+      "p50Ms": 0.0014,
+      "p95Ms": 0.0021,
+      "p99Ms": 0.0082,
+      "opsPerSec": 566636,
+      "heapDeltaBytes": 1051040
+    },
+    {
+      "case": "small_facts",
+      "path": "rust_napi_json",
+      "samples": 300,
+      "p50Ms": 0.0178,
+      "p95Ms": 0.0609,
+      "p99Ms": 0.1249,
+      "opsPerSec": 34742,
+      "heapDeltaBytes": 939440
+    },
+    {
+      "case": "large_facts_17kb",
+      "path": "rust_napi_json",
+      "samples": 150,
+      "p50Ms": 0.2039,
+      "p95Ms": 0.2779,
+      "p99Ms": 0.4855,
+      "opsPerSec": 4602,
+      "heapDeltaBytes": 2621680
+    },
+    {
+      "case": "budgeted_context",
+      "path": "rust_napi_json",
+      "samples": 300,
+      "p50Ms": 0.0226,
+      "p95Ms": 0.0239,
+      "p99Ms": 0.0331,
+      "opsPerSec": 42055,
+      "heapDeltaBytes": 1027680
+    },
+    {
+      "case": "cognitive",
+      "path": "rust_napi_json",
+      "samples": 500,
+      "p50Ms": 0.0165,
+      "p95Ms": 0.0201,
+      "p99Ms": 0.0492,
+      "opsPerSec": 55897,
+      "heapDeltaBytes": 846048
+    },
+    {
+      "case": "decision",
+      "path": "rust_napi_json",
+      "samples": 500,
+      "p50Ms": 0.0095,
+      "p95Ms": 0.0102,
+      "p99Ms": 0.0136,
+      "opsPerSec": 102185,
+      "heapDeltaBytes": 895224
+    },
+    {
+      "case": "forecast",
+      "path": "rust_napi_json",
+      "samples": 500,
+      "p50Ms": 0.0049,
+      "p95Ms": 0.0053,
+      "p99Ms": 0.0127,
+      "opsPerSec": 187723,
+      "heapDeltaBytes": 494744
+    },
+    {
+      "case": "cosine_top10_1000x768",
+      "path": "typescript_f32",
+      "samples": 120,
+      "p50Ms": 2.0562,
+      "p95Ms": 2.5184,
+      "p99Ms": 2.8903,
+      "opsPerSec": 483,
+      "heapDeltaBytes": 742984
+    },
+    {
+      "case": "cosine_top10_1000x768",
+      "path": "rust_napi_binary_f32",
+      "samples": 120,
+      "p50Ms": 0.7815,
+      "p95Ms": 0.8435,
+      "p99Ms": 0.8798,
+      "opsPerSec": 1466,
+      "heapDeltaBytes": 146792
+    },
+    {
+      "case": "cosine_top10_10000x768",
+      "path": "typescript_f32",
+      "samples": 25,
+      "p50Ms": 12.0938,
+      "p95Ms": 21.2114,
+      "p99Ms": 24.4873,
+      "opsPerSec": 71,
+      "heapDeltaBytes": 183160
+    },
+    {
+      "case": "cosine_top10_10000x768",
+      "path": "rust_napi_binary_f32",
+      "samples": 25,
+      "p50Ms": 3.7729,
+      "p95Ms": 4.381,
+      "p99Ms": 5.0255,
+      "opsPerSec": 257,
+      "heapDeltaBytes": 30960
+    }
+  ]
+}

@@ -9,6 +9,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+data class StarXPreferencesSnapshot(
+    val themeMode: String = "system",
+    val qualityTier: String = "high",
+    val reducedTransparency: Boolean = false,
+    val reducedMotion: Boolean = false
+)
+
 /**
  * Non-secret user/workspace preference storage backed by DataStore Preferences (D-703).
  * STRICTLY FOR NON-SECRET UI & CURSOR PREFERENCES — NEVER store access tokens, refresh tokens, or API keys here.
@@ -26,6 +33,16 @@ class StarXPreferencesStore(
 
     private fun syncCursorKey(userId: String, organizationId: String) =
         longPreferencesKey("sync_cursor_v2_${encodeKeyPart(userId)}_${encodeKeyPart(organizationId)}")
+
+    /** Single-read startup snapshot preventing 4 sequential DataStore emissions on cold launch. */
+    val snapshot: Flow<StarXPreferencesSnapshot> = dataStore.data.map { prefs ->
+        StarXPreferencesSnapshot(
+            themeMode = prefs[themeModeKey] ?: "system",
+            qualityTier = prefs[qualityTierKey] ?: "high",
+            reducedTransparency = prefs[reducedTransparencyKey] ?: false,
+            reducedMotion = prefs[reducedMotionKey] ?: false
+        )
+    }
 
     val themeMode: Flow<String> = dataStore.data.map { it[themeModeKey] ?: "system" }
     val qualityTier: Flow<String> = dataStore.data.map { it[qualityTierKey] ?: "high" }

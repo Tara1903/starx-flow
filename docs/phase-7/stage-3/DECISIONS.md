@@ -1,0 +1,12 @@
+# StarX Flow Phase 7, Stage 3 — Decisions Register
+
+| ID | Decision | Rationale |
+|---|---|---|
+| **D-S3-01** | Keep TypeScript default for small JSON SXIE engines (`small_facts`, `context`, `cognitive`, `decision`, `forecast`) | Fresh `f2f48b95` benchmark proved TS is `2.8×–40.6×` faster on small payloads due to N-API JSON crossing overhead; Rust wins `3.37×` on `large_facts_17kb` and on binary vector cosine. |
+| **D-S3-02** | Add optional binary `Float32Array` `cosine_top_k` export in `crates/sxie-wave1` instead of rewriting JS retrieval wholesale | Zero JSON overhead across N-API; targets the real `54.99 ms` `10k × 768` JS bottleneck while keeping pure TS fallback and exact parity check. |
+| **D-S3-03** | Do NOT remove `compose.materialIconsExtended` blindly; prefer Desktop ProGuard shrinking | Recursive audit confirmed `77` distinct Material icons are imported across `mobile/` (many extended-only); R8 already shrinks Android release (`10.90 MiB` AAB), while Desktop needs ProGuard jar shrinking. |
+| **D-S3-04** | Do NOT rip out SQLDelight or Room mid-Stage-3 | Both are actively used (`8` repos + offline queue use SQLDelight; `MainActivity`/`AndroidLiquidHost`/`Main.kt` use Room). Consolidation requires a dedicated migration ADR to protect offline data integrity. |
+| **D-S3-05** | Ship additive B-tree/partial/covering indexes in `20261228180000_phase7_stage3_perf_indexes.sql`; keep `pgvector` as unapplied blueprint SQL | Local Windows PG `17.12` and WSL2 `StarX-SXIE-Verify` lack `pgvector` and host lacks C compiler; additive B-tree/covering indexes immediately fix `Seq Scan` findings on `leads`, `autopilot_approvals`, and `native_device_sessions`. |
+| **D-S3-06** | Share a single Ktor `HttpClientEngine` + `Json` via Koin while keeping separate typed API client classes | Eliminates 3 duplicate OkHttp connection/thread/TLS pools with zero breaking change to `StarXApiClient`, `StarXVerticalsApiClient`, or `StarXAgenticApiClient` contracts. |
+| **D-S3-07** | Preserve `StarXAdaptiveQualityController` step-down contract (`18` frames) with optional anti-flicker hysteresis cooldown | Prevents visible quality oscillation in production without breaking `StarXLiquidTokensTest`. |
+| **D-S3-08** | Never alter `mobile/gradle.properties` `org.gradle.java.home` blindly for local builds | Needed on this Windows host where PATH `java` is JDK 25 while Gradle/AGP require JDK 17; flagged cleanly for CI hygiene (CI should override via env/runner `JAVA_HOME`). |

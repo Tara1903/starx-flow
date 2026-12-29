@@ -13,6 +13,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -51,30 +54,35 @@ class StarXAgenticLiveBridge(
                 StarXDestination.SXIE -> refreshAiActivity("all")
                 StarXDestination.CALENDAR -> refreshCalendarExtras()
                 StarXDestination.DASHBOARD -> refreshOnboardingChecklist()
-                null -> {
-                    refreshWorkforceExtras()
-                    refreshAutopilotExtras()
-                    refreshStudioExtras()
-                    refreshKnowledgeExtras()
-                    refreshAiActivity("all")
-                    refreshCalendarExtras()
-                    refreshOnboardingChecklist()
+                null -> coroutineScope {
+                    // Fan out independent refresh calls concurrently instead of 7 sequential RTTs
+                    launch { refreshWorkforceExtras() }
+                    launch { refreshAutopilotExtras() }
+                    launch { refreshStudioExtras() }
+                    launch { refreshKnowledgeExtras() }
+                    launch { refreshAiActivity("all") }
+                    launch { refreshCalendarExtras() }
+                    launch { refreshOnboardingChecklist() }
                 }
                 else -> Unit
             }
         }
     }
 
-    private suspend fun refreshWorkforceExtras() {
-        val runs = withContext(Dispatchers.IO) { agenticClient.getWorkforceRuns() }
-        val mems = withContext(Dispatchers.IO) { agenticClient.getWorkforceMemories() }
+    private suspend fun refreshWorkforceExtras() = coroutineScope {
+        val runsDeferred = async(Dispatchers.IO) { agenticClient.getWorkforceRuns() }
+        val memsDeferred = async(Dispatchers.IO) { agenticClient.getWorkforceMemories() }
         val agentsList = (getSnapshot().agents as? com.starxflow.designsystem.components.StarXViewState.Populated)?.data.orEmpty()
-        val versionsMap = buildMap {
-            for (agent in agentsList.take(5)) {
-                val detail = withContext(Dispatchers.IO) { agenticClient.getWorkforceAgentDetail(agent.id) }
-                if (detail is StarXResult.Success) put(agent.id, detail.data.versions)
+        // Parallel bounded agent detail fetch (replaces sequential 5x N+1 loop)
+        val versionPairs = agentsList.take(5).map { agent ->
+            async(Dispatchers.IO) {
+                val detail = agenticClient.getWorkforceAgentDetail(agent.id)
+                if (detail is StarXResult.Success) agent.id to detail.data.versions else null
             }
-        }
+        }.awaitAll().filterNotNull()
+        val runs = runsDeferred.await()
+        val mems = memsDeferred.await()
+        val versionsMap = versionPairs.toMap()
         updateSnapshot { snap ->
             snap.copy(
                 workforceRuns = if (runs is StarXResult.Success) runs.data.graphs else snap.workforceRuns,
@@ -85,9 +93,11 @@ class StarXAgenticLiveBridge(
         }
     }
 
-    private suspend fun refreshAutopilotExtras() {
-        val pol = withContext(Dispatchers.IO) { agenticClient.getAutopilotPolicies() }
-        val caps = withContext(Dispatchers.IO) { agenticClient.getToolCapabilities() }
+    private suspend fun refreshAutopilotExtras() = coroutineScope {
+        val polDeferred = async(Dispatchers.IO) { agenticClient.getAutopilotPolicies() }
+        val capsDeferred = async(Dispatchers.IO) { agenticClient.getToolCapabilities() }
+        val pol = polDeferred.await()
+        val caps = capsDeferred.await()
         updateSnapshot { snap ->
             snap.copy(
                 autopilotPolicy = if (pol is StarXResult.Success) pol.data.policies.firstOrNull() else snap.autopilotPolicy,

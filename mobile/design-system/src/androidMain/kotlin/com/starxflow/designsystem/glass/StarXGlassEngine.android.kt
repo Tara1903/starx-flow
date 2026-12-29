@@ -155,25 +155,59 @@ actual fun StarXGlassSurface(
     val opticalBgModifier = when (tier) {
         AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION -> {
             val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_BACKDROP_SHADER) }
+            val blurEffect = remember(blurRadiusPx) {
+                RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
+            }
+            // Cache chained ComposeRenderEffect and rebuild only on quantized uniform change (zero per-frame JNI churn)
+            val cacheKeyRef = remember { LongArray(1) { 0L } }
+            val hasKeyRef = remember { BooleanArray(1) { false } }
+            val cachedEffectRef = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(1) }
             Modifier.graphicsLayer {
                 if (boxSize.width > 0 && boxSize.height > 0) {
                     val activeLight = pointerLightState?.value ?: lightAngle
-                    shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
-                    shader.setFloatUniform("lightPos", activeLight.x, activeLight.y)
-                    shader.setFloatUniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
-                    shader.setFloatUniform("refraction", effRefraction)
-                    shader.setFloatUniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
-                    shader.setFloatUniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
-                    shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 5f).coerceAtLeast(2f))
-                    shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
-                    val agsl = RenderEffect.createRuntimeShaderEffect(shader, "content")
-                    val blur = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
-                    renderEffect = RenderEffect.createChainEffect(agsl, blur).asComposeRenderEffect()
+                    val qx = (activeLight.x * 48f).toInt()
+                    val qy = (activeLight.y * 48f).toInt()
+                    val qThick = (env.opticalParams.thickness.coerceIn(0f, 1f) * 50f).toInt()
+                    val qRefr = (effRefraction * 50f).toInt()
+                    val qRefl = (env.opticalParams.reflection.coerceIn(0f, 1f) * 50f).toInt()
+                    val qTrans = ((env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f) * 50f).toInt()
+                    val qRad = ((radiusPx + morphProgress * 5f).coerceAtLeast(2f) * 4f).toInt()
+                    var key = boxSize.width.toLong()
+                    key = 31L * key + boxSize.height
+                    key = 31L * key + qx
+                    key = 31L * key + qy
+                    key = 31L * key + qThick
+                    key = 31L * key + qRefr
+                    key = 31L * key + qRefl
+                    key = 31L * key + qTrans
+                    key = 31L * key + qRad
+                    key = 31L * key + if (colors.isDark) 1L else 0L
+                    key = 31L * key + blurRadiusPx.toBits()
+                    if (!hasKeyRef[0] || cacheKeyRef[0] != key || cachedEffectRef[0] == null) {
+                        shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
+                        shader.setFloatUniform("lightPos", qx / 48f, qy / 48f)
+                        shader.setFloatUniform("thickness", qThick / 50f)
+                        shader.setFloatUniform("refraction", qRefr / 50f)
+                        shader.setFloatUniform("reflection", qRefl / 50f)
+                        shader.setFloatUniform("transparency", qTrans / 50f)
+                        shader.setFloatUniform("cornerRadius", qRad / 4f)
+                        shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
+                        val agsl = RenderEffect.createRuntimeShaderEffect(shader, "content")
+                        cachedEffectRef[0] = RenderEffect.createChainEffect(agsl, blurEffect).asComposeRenderEffect()
+                        cacheKeyRef[0] = key
+                        hasKeyRef[0] = true
+                    }
+                    renderEffect = cachedEffectRef[0]
                 }
             }
         }
-        AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> Modifier.graphicsLayer {
-            renderEffect = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
+        AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> {
+            val cachedBlur = remember(blurRadiusPx) {
+                RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
+            }
+            Modifier.graphicsLayer {
+                renderEffect = cachedBlur
+            }
         }
         else -> Modifier
     }
@@ -237,27 +271,58 @@ actual fun StarXOpticalLabPanel(
 
     val labModifier = if (useAgsl) {
         val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_OPTICAL_LAB_SHADER) }
+        val keyRef = remember { LongArray(1) { 0L } }
+        val hasKeyRef = remember { BooleanArray(1) { false } }
+        val cachedRef = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(1) }
         Modifier.graphicsLayer {
             if (boxSize.width > 0 && boxSize.height > 0) {
-                shader.setFloatUniform("uRes", boxSize.width.toFloat(), boxSize.height.toFloat())
-                shader.setFloatUniform("uPointer", pointer.x.coerceIn(0f, 1f), pointer.y.coerceIn(0f, 1f))
-                shader.setFloatUniform("uTime", timeSec)
-                shader.setFloatUniform("uMode", mode.toFloat())
-                shader.setFloatUniform("uThickness", thickness.coerceIn(0f, 1f))
-                shader.setFloatUniform("uRefraction", refraction.coerceIn(0f, 1.5f))
-                shader.setFloatUniform("uReflection", reflection.coerceIn(0f, 1f))
-                shader.setFloatUniform("uTransparency", transparency.coerceIn(0f, 1f))
-                shader.setFloatUniform("uMerge", mergeProgress.coerceIn(0f, 1f))
-                shader.setFloatUniform("uDeform", deformStrength.coerceIn(0f, 1.5f))
-                shader.setFloatUniform("uIsDark", if (colors.isDark) 1f else 0f)
-                renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                val qPx = (pointer.x.coerceIn(0f, 1f) * 64f).toInt()
+                val qPy = (pointer.y.coerceIn(0f, 1f) * 64f).toInt()
+                val qTime = (timeSec * 30f).toInt()
+                val qThick = (thickness.coerceIn(0f, 1f) * 50f).toInt()
+                val qRefr = (refraction.coerceIn(0f, 1.5f) * 50f).toInt()
+                val qRefl = (reflection.coerceIn(0f, 1f) * 50f).toInt()
+                val qTrans = (transparency.coerceIn(0f, 1f) * 50f).toInt()
+                val qMerge = (mergeProgress.coerceIn(0f, 1f) * 50f).toInt()
+                val qDef = (deformStrength.coerceIn(0f, 1.5f) * 50f).toInt()
+                var k = boxSize.width.toLong()
+                k = 31L * k + boxSize.height
+                k = 31L * k + mode
+                k = 31L * k + qPx
+                k = 31L * k + qPy
+                k = 31L * k + qTime
+                k = 31L * k + qThick
+                k = 31L * k + qRefr
+                k = 31L * k + qRefl
+                k = 31L * k + qTrans
+                k = 31L * k + qMerge
+                k = 31L * k + qDef
+                k = 31L * k + if (colors.isDark) 1L else 0L
+                if (!hasKeyRef[0] || keyRef[0] != k || cachedRef[0] == null) {
+                    shader.setFloatUniform("uRes", boxSize.width.toFloat(), boxSize.height.toFloat())
+                    shader.setFloatUniform("uPointer", qPx / 64f, qPy / 64f)
+                    shader.setFloatUniform("uTime", qTime / 30f)
+                    shader.setFloatUniform("uMode", mode.toFloat())
+                    shader.setFloatUniform("uThickness", qThick / 50f)
+                    shader.setFloatUniform("uRefraction", qRefr / 50f)
+                    shader.setFloatUniform("uReflection", qRefl / 50f)
+                    shader.setFloatUniform("uTransparency", qTrans / 50f)
+                    shader.setFloatUniform("uMerge", qMerge / 50f)
+                    shader.setFloatUniform("uDeform", qDef / 50f)
+                    shader.setFloatUniform("uIsDark", if (colors.isDark) 1f else 0f)
+                    cachedRef[0] = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                    keyRef[0] = k
+                    hasKeyRef[0] = true
+                }
+                renderEffect = cachedRef[0]
             }
         }
     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mode in 1..4 && !env.reducedTransparency && !env.highContrast) {
-        Modifier.graphicsLayer {
-            val r = if (mode == 3) 4f else 14f
-            renderEffect = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
+        val blurRadius = if (mode == 3) 4f else 14f
+        val cachedBlur = remember(blurRadius) {
+            RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).asComposeRenderEffect()
         }
+        Modifier.graphicsLayer { renderEffect = cachedBlur }
     } else Modifier
 
     Column(

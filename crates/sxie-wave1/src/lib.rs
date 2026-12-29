@@ -4,6 +4,7 @@ mod decision;
 mod knowledge;
 mod predictive;
 mod text;
+pub mod vector;
 
 use serde_json::{Value, json};
 
@@ -53,6 +54,32 @@ pub fn evaluate(engine: String, payload: String) -> napi::Result<String> {
         dispatch(&engine, &input).map_err(|error| napi::Error::from_reason(error.to_owned()))?;
     serde_json::to_string(&response)
         .map_err(|_| napi::Error::from_reason("Native JSON output failed".to_owned()))
+}
+
+#[cfg(feature = "node")]
+#[napi_derive::napi(object)]
+pub struct JsRankedNeighbor {
+    pub index: u32,
+    pub score: f64,
+}
+
+#[cfg(feature = "node")]
+#[napi_derive::napi(js_name = "cosineTopK")]
+pub fn cosine_top_k(
+    matrix_bytes: napi::bindgen_prelude::Buffer,
+    query_bytes: napi::bindgen_prelude::Buffer,
+    dim: u32,
+    k: u32,
+) -> napi::Result<Vec<JsRankedNeighbor>> {
+    let ranked = vector::cosine_top_k_bytes(&matrix_bytes, &query_bytes, dim as usize, k as usize)
+        .map_err(|error| napi::Error::from_reason(error.to_owned()))?;
+    Ok(ranked
+        .into_iter()
+        .map(|n| JsRankedNeighbor {
+            index: n.index,
+            score: n.score,
+        })
+        .collect())
 }
 
 #[cfg(feature = "node")]

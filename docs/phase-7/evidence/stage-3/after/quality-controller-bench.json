@@ -1,0 +1,7 @@
+{
+  "samples": 1000,
+  "totalMs": 5.982,
+  "avgPerFrameUs": 5.982,
+  "effectiveTierAfterSpikes": "HIGH",
+  "stepDownCount": 0
+}

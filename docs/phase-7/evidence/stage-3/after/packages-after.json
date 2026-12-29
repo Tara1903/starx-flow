@@ -1,0 +1,38 @@
+{
+  "stage": "after_stage3_local_fixes",
+  "desktop": {
+    "total_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow",
+      "exists": true,
+      "bytes": 195111791,
+      "mib": 186.073
+    },
+    "app_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow/app",
+      "exists": true,
+      "bytes": 126959219,
+      "mib": 121.078
+    },
+    "runtime_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow/runtime",
+      "exists": true,
+      "bytes": 67603708,
+      "mib": 64.472
+    },
+    "launcher_exe": {
+      "path": "C:\\Web Apps\\starx-flow-phase7\\mobile\\desktopApp\\build\\compose\\binaries\\main\\app\\StarXFlow\\StarXFlow.exe",
+      "exists": true,
+      "bytes": 548864,
+      "mib": 0.523
+    },
+    "runtime_modules": "JAVA_VERSION=\"17.0.20\"\nMODULES=\"java.base java.datatransfer java.xml java.prefs java.desktop java.logging jdk.crypto.ec jdk.unsupported\"",
+    "material_icons_extended_jar_mib": 36.019
+  },
+  "android_unchanged_prior_builds_note": "Release APKs/AAB not repackaged in Stage 3 (compileDebugKotlinAndroid passed). Prior R8 release sizes remain: composeApp-release.aab 10.90 MiB, composeApp-release-unsigned.apk 15.17 MiB, wearApp-release-unsigned.apk 3.62 MiB, tvApp-release-unsigned.apk 3.63 MiB.",
+  "rust_addon": {
+    "path": "C:\\Users\\taras\\AppData\\Local\\StarX-SXIE-v3\\starx-sxie-stage3.win32-x64-msvc.node",
+    "exists": true,
+    "bytes": 3593728,
+    "mib": 3.427
+  }
+}

@@ -1,0 +1,8 @@
+﻿test-stage26-security-matrix : exit=0
+test-phase7-native-routes : exit=0
+test-mobile-notifications : exit=0
+test-autopilot-v1 : exit=0
+test-workforce-v1 : exit=0
+test-connect-v1 : exit=0
+test-stage25-agentic-hardening : exit=0
+tsc-noEmit : exit=0

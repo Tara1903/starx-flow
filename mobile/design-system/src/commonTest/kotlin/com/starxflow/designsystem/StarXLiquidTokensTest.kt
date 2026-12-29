@@ -107,4 +107,21 @@ class StarXLiquidTokensTest {
         repeat(18) { controller.recordFrameMs(4f) }
         assertEquals(StarXQualityTier.EFFICIENCY, controller.effectiveTier)
     }
+
+    @Test
+    fun adaptiveQualityControllerHonorsStepUpCooldownToPreventFlicker() {
+        val controller = StarXAdaptiveQualityController(
+            initialCap = StarXQualityTier.HIGH,
+            targetFrameBudgetMs = 16.67f,
+            minStepUpCooldownFrames = 60
+        )
+        repeat(18) { controller.recordFrameMs(32f) }
+        assertEquals(StarXQualityTier.BALANCED, controller.effectiveTier)
+        // Only 20 fast frames (< 60 cooldown): MUST stay BALANCED (no flicker!)
+        repeat(20) { controller.recordFrameMs(6f) }
+        assertEquals(StarXQualityTier.BALANCED, controller.effectiveTier)
+        // After reaching 60 fast frames: recovers cleanly back to HIGH
+        repeat(40) { controller.recordFrameMs(6f) }
+        assertEquals(StarXQualityTier.HIGH, controller.effectiveTier)
+    }
 }

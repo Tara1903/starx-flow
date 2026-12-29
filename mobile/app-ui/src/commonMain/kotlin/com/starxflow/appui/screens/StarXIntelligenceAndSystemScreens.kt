@@ -844,9 +844,11 @@ fun KnowledgeScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message, "Refresh index") { actions.onRefresh(StarXDestination.KNOWLEDGE) }
             is StarXViewState.Populated -> {
-                val filtered = st.data.documents.filter {
-                    (query.isBlank() || it.title.contains(query, true) || it.documentType.contains(query, true)) &&
-                        (audience == "All" || it.publicationAudience.equals(audience, true))
+                val filtered = remember(st.data.documents, query, audience) {
+                    st.data.documents.filter {
+                        (query.isBlank() || it.title.contains(query, true) || it.documentType.contains(query, true)) &&
+                            (audience == "All" || it.publicationAudience.equals(audience, true))
+                    }
                 }
                 filtered.forEach { doc ->
                     Row(
@@ -1132,8 +1134,11 @@ fun NotificationsScreen(snapshot: StarXWorkspaceSnapshot, onOpenAutopilot: () ->
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Approvals", "Escalations", "Sync").forEach { t -> StarXChip(t, filterTab == t, { filterTab = t }) }
         }
+        val filteredAlerts = remember(alerts, filterTab) {
+            alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }
+        }
         if (alerts.isEmpty()) StarXEmptyBanner("All caught up", "No new escalations or device alerts.")
-        else alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }.forEach { ap ->
+        else filteredAlerts.forEach { ap ->
             val isHighRisk = ap.riskClass in setOf("high", "critical")
             val sevColor = when { isHighRisk -> colors.statusError; ap.riskClass.equals("medium", true) -> colors.statusWarning; else -> colors.accentOnSurface }
             Row(

@@ -1,0 +1,88 @@
+{
+  "commit": "f2f48b95",
+  "android": {
+    "composeApp_debug_apk": {
+      "path": "mobile/composeApp/build/outputs/apk/debug/composeApp-debug.apk",
+      "exists": true,
+      "bytes": 94179830,
+      "mib": 89.817
+    },
+    "composeApp_release_unsigned_apk": {
+      "path": "mobile/composeApp/build/outputs/apk/release/composeApp-release-unsigned.apk",
+      "exists": true,
+      "bytes": 15903136,
+      "mib": 15.166
+    },
+    "composeApp_release_aab": {
+      "path": "mobile/composeApp/build/outputs/bundle/release/composeApp-release.aab",
+      "exists": true,
+      "bytes": 11427089,
+      "mib": 10.898
+    },
+    "wearApp_debug_apk": {
+      "path": "mobile/wearApp/build/outputs/apk/debug/wearApp-debug.apk",
+      "exists": true,
+      "bytes": 81965593,
+      "mib": 78.168
+    },
+    "wearApp_release_unsigned_apk": {
+      "path": "mobile/wearApp/build/outputs/apk/release/wearApp-release-unsigned.apk",
+      "exists": true,
+      "bytes": 3794498,
+      "mib": 3.619
+    },
+    "tvApp_debug_apk": {
+      "path": "mobile/tvApp/build/outputs/apk/debug/tvApp-debug.apk",
+      "exists": true,
+      "bytes": 81998589,
+      "mib": 78.2
+    },
+    "tvApp_release_unsigned_apk": {
+      "path": "mobile/tvApp/build/outputs/apk/release/tvApp-release-unsigned.apk",
+      "exists": true,
+      "bytes": 3810910,
+      "mib": 3.634
+    }
+  },
+  "desktop": {
+    "total_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow",
+      "exists": true,
+      "bytes": 193522481,
+      "mib": 184.557
+    },
+    "app_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow/app",
+      "exists": true,
+      "bytes": 125396788,
+      "mib": 119.588
+    },
+    "runtime_dir": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow/runtime",
+      "exists": true,
+      "bytes": 67576829,
+      "mib": 64.446
+    },
+    "launcher_exe": {
+      "path": "mobile/desktopApp/build/compose/binaries/main/app/StarXFlow/StarXFlow.exe",
+      "exists": true,
+      "bytes": 548864,
+      "mib": 0.523
+    },
+    "material_icons_extended_jar": {
+      "path": "mobile\\desktopApp\\build\\compose\\binaries\\main\\app\\StarXFlow\\app\\material-icons-extended-desktop-1.7.3-848bc0f13628d5b3accc94dd3afdfa27.jar",
+      "bytes": 37768805,
+      "mib": 36.019
+    },
+    "sqlite_jdbc_jar": {
+      "path": "mobile\\desktopApp\\build\\compose\\binaries\\main\\app\\StarXFlow\\app\\sqlite-jdbc-3.45.2.0-efdfd6b9be9db7bb0998339aec16310.jar",
+      "bytes": 13511655,
+      "mib": 12.886
+    },
+    "sqlite_bundled_jar": {
+      "path": "mobile\\desktopApp\\build\\compose\\binaries\\main\\app\\StarXFlow\\app\\sqlite-bundled-jvm-2.5.2-a7443e582f2d1727a37493ae1e5524a.jar",
+      "bytes": 5664317,
+      "mib": 5.402
+    }
+  }
+}

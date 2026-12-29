@@ -13,6 +13,8 @@ import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
+import com.starxflow.shared.data.network.createSharedHttpClientEngine
+import io.ktor.client.engine.HttpClientEngine
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.repository.AgentRepositoryImpl
 import com.starxflow.shared.data.repository.AuthRepositoryImpl
@@ -69,10 +71,14 @@ val sharedModule = module {
     single<StarXTelemetry> { NoOpStarXTelemetry() }
     single<RemoteConfigProvider> { DefaultRemoteConfigProvider() }
 
+    // Single shared OkHttp/Darwin HTTP/2 pool across all 3 typed API clients
+    single<HttpClientEngine> { createSharedHttpClientEngine() }
+
     single {
         val storage: SecureStorage = get()
         StarXApiClient(
             sessions = get(),
+            engine = get(),
             appCheckProvider = getOrNull() ?: NoOpAppCheckTokenProvider,
             telemetry = getOrNull() ?: NoOpStarXTelemetry(),
             deviceIdProvider = { storage.getString("native_device_id") }
@@ -85,7 +91,8 @@ val sharedModule = module {
         StarXVerticalsApiClient(
             sessions = get(),
             deviceIdProvider = { storage.getString("native_device_id") },
-            tokenProvider = apiClient.tokenProvider
+            tokenProvider = apiClient.tokenProvider,
+            engine = get()
         )
     }
 
@@ -95,7 +102,8 @@ val sharedModule = module {
         StarXAgenticApiClient(
             sessions = get(),
             deviceIdProvider = { storage.getString("native_device_id") },
-            tokenProvider = apiClient.tokenProvider
+            tokenProvider = apiClient.tokenProvider,
+            engine = get()
         )
     }
 

@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1539,41 +1542,84 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                     modifier = if (isDualPane) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(if (hingeWidthDp > 0) 0.dp else 12.dp)
                 ) {
-                    // Conversation List
-                    Column(
-                        modifier = if (isDualPane) Modifier.weight(0.86f).fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        filtered.forEach { conv ->
-                            val sel = active?.id == conv.id
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(StarXRadii.md))
-                                    .background(if (sel) colors.elevatedSurface else colors.contentSurface)
-                                    .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
-                                    .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                StarXCircularAvatar(
-                                    initials = conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString(""),
-                                    size = 34.dp,
-                                    presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
-                                )
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                        Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
-                                    }
-                                    Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
-                                        if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    // Conversation List — virtualized with stable keys & contentType in dual-pane mode
+                    if (isDualPane) {
+                        LazyColumn(
+                            modifier = Modifier.weight(0.86f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(items = filtered, key = { it.id }, contentType = { "conv" }) { conv ->
+                                val sel = active?.id == conv.id
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(StarXRadii.md))
+                                        .background(if (sel) colors.elevatedSurface else colors.contentSurface)
+                                        .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+                                        .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StarXCircularAvatar(
+                                        initials = remember(conv.customerName) {
+                                            conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString("")
+                                        },
+                                        size = 34.dp,
+                                        presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
+                                        }
+                                        Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
+                                            if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                        }
                                     }
                                 }
-                                if (!isDualPane) Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            filtered.forEach { conv ->
+                                val sel = active?.id == conv.id
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(StarXRadii.md))
+                                        .background(if (sel) colors.elevatedSurface else colors.contentSurface)
+                                        .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+                                        .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StarXCircularAvatar(
+                                        initials = remember(conv.customerName) {
+                                            conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString("")
+                                        },
+                                        size = 34.dp,
+                                        presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
+                                        }
+                                        Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
+                                            if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
@@ -1620,12 +1666,13 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                 }
                             }
                             HorizontalDivider(color = colors.hairline.copy(alpha = 0.55f))
-                            val msgScroll = rememberScrollState()
-                            androidx.compose.runtime.LaunchedEffect(active.id, snapshot.selectedConversationMessages.size) {
-                                msgScroll.scrollTo(msgScroll.maxValue)
+                            val msgListState = rememberLazyListState()
+                            val messages = snapshot.selectedConversationMessages
+                            androidx.compose.runtime.LaunchedEffect(active.id, messages.size) {
+                                if (messages.isNotEmpty()) msgListState.scrollToItem(messages.lastIndex)
                             }
-                            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(msgScroll), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                snapshot.selectedConversationMessages.forEach { msg ->
+                            LazyColumn(state = msgListState, modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                items(items = messages, key = { it.id }, contentType = { if (it.isInternal) "note" else it.direction }) { msg ->
                                     val outbound = msg.direction == "outbound" && !msg.isInternal
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = when { msg.isInternal -> Arrangement.Center; outbound -> Arrangement.End; else -> Arrangement.Start }) {
                                         Column(
@@ -2300,11 +2347,14 @@ fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
             is StarXViewState.Populated -> {
                 Stage25TaskSlaRail(st.data)
-                st.data.filter {
-                    (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
-                        (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
-                        (searchQuery.isBlank() || it.title.contains(searchQuery, true))
-                }.forEach { task ->
+                val filteredTasks = remember(st.data, priorityFilter, statusFilter, searchQuery) {
+                    st.data.filter {
+                        (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
+                            (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
+                            (searchQuery.isBlank() || it.title.contains(searchQuery, true))
+                    }
+                }
+                filteredTasks.forEach { task ->
                     val done = task.status == "completed"
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)

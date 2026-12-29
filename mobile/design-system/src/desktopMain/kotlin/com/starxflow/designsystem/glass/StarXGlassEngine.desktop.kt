@@ -468,6 +468,89 @@ private class DesktopGlassShaderCache(
     }
 }
 
+/**
+ * Owns and caches the native Skia `ImageFilter` + `ComposeRenderEffect` used by live-content
+ * `StarXGlassSurface` panels so pointer sweeps, resizes, and steady frames NEVER allocate or leak
+ * a fresh native `ImageFilter` on every `.graphicsLayer` invocation.
+ */
+private class DesktopLiveGlassFilterCache(
+    private val effect: RuntimeEffect,
+    private val blurSigma: Float
+) {
+    private val builder = RuntimeShaderBuilder(effect)
+    private val blurFilter = ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP, null, null)
+    private var ownedFilter: ImageFilter? = null
+    private var ownedComposeEffect: androidx.compose.ui.graphics.RenderEffect? = null
+    private var lastKey: Long = 0L
+    private var hasKey: Boolean = false
+
+    fun renderEffectFor(
+        width: Int,
+        height: Int,
+        cornerRadiusPx: Float,
+        light: Offset,
+        thickness: Float,
+        refraction: Float,
+        reflection: Float,
+        transparency: Float,
+        isDark: Boolean,
+        variantMode: Float
+    ): androidx.compose.ui.graphics.RenderEffect? {
+        if (width <= 0 || height <= 0) return null
+        val qx = (light.x * 48f).toInt()
+        val qy = (light.y * 48f).toInt()
+        val qRad = (cornerRadiusPx * 4f).toInt()
+        val qThick = (thickness.coerceIn(0f, 1f) * 50f).toInt()
+        val qRefr = (refraction.coerceIn(0f, 1.8f) * 50f).toInt()
+        val qRefl = (reflection.coerceIn(0f, 1f) * 50f).toInt()
+        val qTrans = (transparency.coerceIn(0f, 1f) * 50f).toInt()
+        var key = width.toLong()
+        key = 31L * key + height
+        key = 31L * key + qRad
+        key = 31L * key + qx
+        key = 31L * key + qy
+        key = 31L * key + qThick
+        key = 31L * key + qRefr
+        key = 31L * key + qRefl
+        key = 31L * key + qTrans
+        key = 31L * key + if (isDark) 1L else 0L
+        key = 31L * key + variantMode.toInt()
+        if (hasKey && key == lastKey && ownedComposeEffect != null) return ownedComposeEffect
+
+        builder.uniform("surfaceSize", width.toFloat(), height.toFloat())
+        builder.uniform("cornerRadius", qRad / 4f)
+        builder.uniform("lightPos", qx / 48f, qy / 48f)
+        builder.uniform("thickness", qThick / 50f)
+        builder.uniform("refraction", qRefr / 50f)
+        builder.uniform("reflection", qRefl / 50f)
+        builder.uniform("transparency", qTrans / 50f)
+        builder.uniform("isDark", if (isDark) 1f else 0f)
+        builder.uniform("variantMode", variantMode)
+
+        val nextFilter = ImageFilter.makeRuntimeShader(
+            runtimeShaderBuilder = builder,
+            shaderNames = arrayOf("backdrop", "backdropSoft"),
+            inputs = arrayOf(null, blurFilter)
+        )
+        val nextCompose = nextFilter.asComposeRenderEffect()
+        ownedFilter?.close()
+        ownedFilter = nextFilter
+        ownedComposeEffect = nextCompose
+        lastKey = key
+        hasKey = true
+        return nextCompose
+    }
+
+    fun close() {
+        ownedComposeEffect = null
+        ownedFilter?.close()
+        ownedFilter = null
+        blurFilter.close()
+        builder.close()
+        hasKey = false
+    }
+}
+
 @Composable
 actual fun StarXGlassSurface(
     modifier: Modifier,
@@ -547,15 +630,9 @@ actual fun StarXGlassSurface(
                 StarXLiquidVariant.SPATIAL -> 20.0f
                 else -> 13.0f
             }
-            val liveBuilder = remember(liveEff) { RuntimeShaderBuilder(liveEff) }
-            val blurFilter = remember(blurSigma) {
-                ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP, null, null)
-            }
-            DisposableEffect(liveBuilder, blurFilter) {
-                onDispose {
-                    blurFilter.close()
-                    liveBuilder.close()
-                }
+            val filterCache = remember(liveEff, blurSigma) { DesktopLiveGlassFilterCache(liveEff, blurSigma) }
+            DisposableEffect(filterCache) {
+                onDispose { filterCache.close() }
             }
             Box(
                 modifier = Modifier
@@ -564,21 +641,19 @@ actual fun StarXGlassSurface(
                     .graphicsLayer {
                         if (liveBoxSize.width > 0 && liveBoxSize.height > 0) {
                             val activeLight = pointerLightState?.value ?: lightAngle
-                            liveBuilder.uniform("surfaceSize", liveBoxSize.width.toFloat(), liveBoxSize.height.toFloat())
-                            liveBuilder.uniform("cornerRadius", (cornerRadiusPx + morphProgress * 4f).coerceAtLeast(2f))
-                            liveBuilder.uniform("lightPos", activeLight.x, activeLight.y)
-                            liveBuilder.uniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
-                            liveBuilder.uniform("refraction", effRefraction)
-                            liveBuilder.uniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
-                            liveBuilder.uniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
-                            liveBuilder.uniform("isDark", if (colors.isDark) 1f else 0f)
-                            liveBuilder.uniform("variantMode", variantMode)
-                            val filter = ImageFilter.makeRuntimeShader(
-                                runtimeShaderBuilder = liveBuilder,
-                                shaderNames = arrayOf("backdrop", "backdropSoft"),
-                                inputs = arrayOf(null, blurFilter)
+                            val cached = filterCache.renderEffectFor(
+                                width = liveBoxSize.width,
+                                height = liveBoxSize.height,
+                                cornerRadiusPx = (cornerRadiusPx + morphProgress * 4f).coerceAtLeast(2f),
+                                light = activeLight,
+                                thickness = env.opticalParams.thickness,
+                                refraction = effRefraction,
+                                reflection = env.opticalParams.reflection,
+                                transparency = env.opticalParams.transmission * env.opticalParams.intensity,
+                                isDark = colors.isDark,
+                                variantMode = variantMode
                             )
-                            renderEffect = filter.asComposeRenderEffect()
+                            if (cached != null) renderEffect = cached
                         }
                     }
                     .drawBehind {

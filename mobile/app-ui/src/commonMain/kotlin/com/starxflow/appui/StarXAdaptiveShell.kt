@@ -256,7 +256,7 @@ fun StarXAdaptiveBusinessOsShell(
     LaunchedEffect(initialHighContrast) { highContrast = initialHighContrast }
 
     val pointerLightState = externalPointerLight ?: remember { StarXPointerLightState(Offset(0.24f, 0.16f)) }
-    val qualityController = remember { StarXAdaptiveQualityController(initialCap = initialQualityCap) }
+    val qualityController = remember { StarXAdaptiveQualityController(initialCap = initialQualityCap, minStepUpCooldownFrames = 120) }
     val visibleDestinations = remember(allowDesignLab) { StarXDestination.visibleDestinations(allowDesignLab) }
 
     LaunchedEffect(pointerNearTop) {

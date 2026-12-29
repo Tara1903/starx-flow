@@ -40,6 +40,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Dmg)
+            // Stage 3 critical fix: DataStore protobuf requires sun.misc.Unsafe (`jdk.unsupported`)!
+            // Without it, packaged StarXFlow.exe crashes on startup with NoClassDefFoundError.
+            modules("jdk.unsupported")
             packageName = "StarXFlow"
             packageVersion = "1.1.0"
             description = "StarX Flow — AI Business Operating System"

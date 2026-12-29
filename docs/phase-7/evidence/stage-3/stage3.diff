@@ -1,0 +1,1048 @@
+diff --git a/crates/sxie-wave1/src/lib.rs b/crates/sxie-wave1/src/lib.rs
+index 9ac2a187..4f330672 100644
+--- a/crates/sxie-wave1/src/lib.rs
++++ b/crates/sxie-wave1/src/lib.rs
+@@ -4,6 +4,7 @@ mod decision;
+ mod knowledge;
+ mod predictive;
+ mod text;
++pub mod vector;
+ 
+ use serde_json::{Value, json};
+ 
+@@ -55,6 +56,32 @@ pub fn evaluate(engine: String, payload: String) -> napi::Result<String> {
+         .map_err(|_| napi::Error::from_reason("Native JSON output failed".to_owned()))
+ }
+ 
++#[cfg(feature = "node")]
++#[napi_derive::napi(object)]
++pub struct JsRankedNeighbor {
++    pub index: u32,
++    pub score: f64,
++}
++
++#[cfg(feature = "node")]
++#[napi_derive::napi(js_name = "cosineTopK")]
++pub fn cosine_top_k(
++    matrix_bytes: napi::bindgen_prelude::Buffer,
++    query_bytes: napi::bindgen_prelude::Buffer,
++    dim: u32,
++    k: u32,
++) -> napi::Result<Vec<JsRankedNeighbor>> {
++    let ranked = vector::cosine_top_k_bytes(&matrix_bytes, &query_bytes, dim as usize, k as usize)
++        .map_err(|error| napi::Error::from_reason(error.to_owned()))?;
++    Ok(ranked
++        .into_iter()
++        .map(|n| JsRankedNeighbor {
++            index: n.index,
++            score: n.score,
++        })
++        .collect())
++}
++
+ #[cfg(feature = "node")]
+ #[napi_derive::napi]
+ pub fn echo(payload: String) -> String {
+diff --git a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAdaptiveShell.kt b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAdaptiveShell.kt
+index eb2a6981..6e40b1fe 100644
+--- a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAdaptiveShell.kt
++++ b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAdaptiveShell.kt
+@@ -256,7 +256,7 @@ fun StarXAdaptiveBusinessOsShell(
+     LaunchedEffect(initialHighContrast) { highContrast = initialHighContrast }
+ 
+     val pointerLightState = externalPointerLight ?: remember { StarXPointerLightState(Offset(0.24f, 0.16f)) }
+-    val qualityController = remember { StarXAdaptiveQualityController(initialCap = initialQualityCap) }
++    val qualityController = remember { StarXAdaptiveQualityController(initialCap = initialQualityCap, minStepUpCooldownFrames = 120) }
+     val visibleDestinations = remember(allowDesignLab) { StarXDestination.visibleDestinations(allowDesignLab) }
+ 
+     LaunchedEffect(pointerNearTop) {
+diff --git a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAgenticLiveBridge.kt b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAgenticLiveBridge.kt
+index c458cb86..fb9efb1d 100644
+--- a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAgenticLiveBridge.kt
++++ b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/StarXAgenticLiveBridge.kt
+@@ -13,6 +13,9 @@ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
++import kotlinx.coroutines.async
++import kotlinx.coroutines.awaitAll
++import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import kotlinx.serialization.json.buildJsonObject
+@@ -51,30 +54,35 @@ class StarXAgenticLiveBridge(
+                 StarXDestination.SXIE -> refreshAiActivity("all")
+                 StarXDestination.CALENDAR -> refreshCalendarExtras()
+                 StarXDestination.DASHBOARD -> refreshOnboardingChecklist()
+-                null -> {
+-                    refreshWorkforceExtras()
+-                    refreshAutopilotExtras()
+-                    refreshStudioExtras()
+-                    refreshKnowledgeExtras()
+-                    refreshAiActivity("all")
+-                    refreshCalendarExtras()
+-                    refreshOnboardingChecklist()
++                null -> coroutineScope {
++                    // Fan out independent refresh calls concurrently instead of 7 sequential RTTs
++                    launch { refreshWorkforceExtras() }
++                    launch { refreshAutopilotExtras() }
++                    launch { refreshStudioExtras() }
++                    launch { refreshKnowledgeExtras() }
++                    launch { refreshAiActivity("all") }
++                    launch { refreshCalendarExtras() }
++                    launch { refreshOnboardingChecklist() }
+                 }
+                 else -> Unit
+             }
+         }
+     }
+ 
+-    private suspend fun refreshWorkforceExtras() {
+-        val runs = withContext(Dispatchers.IO) { agenticClient.getWorkforceRuns() }
+-        val mems = withContext(Dispatchers.IO) { agenticClient.getWorkforceMemories() }
++    private suspend fun refreshWorkforceExtras() = coroutineScope {
++        val runsDeferred = async(Dispatchers.IO) { agenticClient.getWorkforceRuns() }
++        val memsDeferred = async(Dispatchers.IO) { agenticClient.getWorkforceMemories() }
+         val agentsList = (getSnapshot().agents as? com.starxflow.designsystem.components.StarXViewState.Populated)?.data.orEmpty()
+-        val versionsMap = buildMap {
+-            for (agent in agentsList.take(5)) {
+-                val detail = withContext(Dispatchers.IO) { agenticClient.getWorkforceAgentDetail(agent.id) }
+-                if (detail is StarXResult.Success) put(agent.id, detail.data.versions)
++        // Parallel bounded agent detail fetch (replaces sequential 5x N+1 loop)
++        val versionPairs = agentsList.take(5).map { agent ->
++            async(Dispatchers.IO) {
++                val detail = agenticClient.getWorkforceAgentDetail(agent.id)
++                if (detail is StarXResult.Success) agent.id to detail.data.versions else null
+             }
+-        }
++        }.awaitAll().filterNotNull()
++        val runs = runsDeferred.await()
++        val mems = memsDeferred.await()
++        val versionsMap = versionPairs.toMap()
+         updateSnapshot { snap ->
+             snap.copy(
+                 workforceRuns = if (runs is StarXResult.Success) runs.data.graphs else snap.workforceRuns,
+@@ -85,9 +93,11 @@ class StarXAgenticLiveBridge(
+         }
+     }
+ 
+-    private suspend fun refreshAutopilotExtras() {
+-        val pol = withContext(Dispatchers.IO) { agenticClient.getAutopilotPolicies() }
+-        val caps = withContext(Dispatchers.IO) { agenticClient.getToolCapabilities() }
++    private suspend fun refreshAutopilotExtras() = coroutineScope {
++        val polDeferred = async(Dispatchers.IO) { agenticClient.getAutopilotPolicies() }
++        val capsDeferred = async(Dispatchers.IO) { agenticClient.getToolCapabilities() }
++        val pol = polDeferred.await()
++        val caps = capsDeferred.await()
+         updateSnapshot { snap ->
+             snap.copy(
+                 autopilotPolicy = if (pol is StarXResult.Success) pol.data.policies.firstOrNull() else snap.autopilotPolicy,
+diff --git a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXIntelligenceAndSystemScreens.kt b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXIntelligenceAndSystemScreens.kt
+index ae0b1bd2..93add1d7 100644
+--- a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXIntelligenceAndSystemScreens.kt
++++ b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXIntelligenceAndSystemScreens.kt
+@@ -844,9 +844,11 @@ fun KnowledgeScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
+             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
+             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message, "Refresh index") { actions.onRefresh(StarXDestination.KNOWLEDGE) }
+             is StarXViewState.Populated -> {
+-                val filtered = st.data.documents.filter {
+-                    (query.isBlank() || it.title.contains(query, true) || it.documentType.contains(query, true)) &&
+-                        (audience == "All" || it.publicationAudience.equals(audience, true))
++                val filtered = remember(st.data.documents, query, audience) {
++                    st.data.documents.filter {
++                        (query.isBlank() || it.title.contains(query, true) || it.documentType.contains(query, true)) &&
++                            (audience == "All" || it.publicationAudience.equals(audience, true))
++                    }
+                 }
+                 filtered.forEach { doc ->
+                     Row(
+@@ -1132,8 +1134,11 @@ fun NotificationsScreen(snapshot: StarXWorkspaceSnapshot, onOpenAutopilot: () ->
+         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+             listOf("All", "Approvals", "Escalations", "Sync").forEach { t -> StarXChip(t, filterTab == t, { filterTab = t }) }
+         }
++        val filteredAlerts = remember(alerts, filterTab) {
++            alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }
++        }
+         if (alerts.isEmpty()) StarXEmptyBanner("All caught up", "No new escalations or device alerts.")
+-        else alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }.forEach { ap ->
++        else filteredAlerts.forEach { ap ->
+             val isHighRisk = ap.riskClass in setOf("high", "critical")
+             val sevColor = when { isHighRisk -> colors.statusError; ap.riskClass.equals("medium", true) -> colors.statusWarning; else -> colors.accentOnSurface }
+             Row(
+diff --git a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXPrimaryScreens.kt b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXPrimaryScreens.kt
+index d1411d1a..822f4b7c 100644
+--- a/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXPrimaryScreens.kt
++++ b/mobile/app-ui/src/commonMain/kotlin/com/starxflow/appui/screens/StarXPrimaryScreens.kt
+@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.rememberLazyListState
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -1539,41 +1542,84 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
+                     modifier = if (isDualPane) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
+                     horizontalArrangement = Arrangement.spacedBy(if (hingeWidthDp > 0) 0.dp else 12.dp)
+                 ) {
+-                    // Conversation List
+-                    Column(
+-                        modifier = if (isDualPane) Modifier.weight(0.86f).fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier.weight(1f),
+-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+-                    ) {
+-                        filtered.forEach { conv ->
+-                            val sel = active?.id == conv.id
+-                            Row(
+-                                modifier = Modifier
+-                                    .fillMaxWidth()
+-                                    .clip(RoundedCornerShape(StarXRadii.md))
+-                                    .background(if (sel) colors.elevatedSurface else colors.contentSurface)
+-                                    .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+-                                    .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
+-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+-                                verticalAlignment = Alignment.CenterVertically
+-                            ) {
+-                                StarXCircularAvatar(
+-                                    initials = conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString(""),
+-                                    size = 34.dp,
+-                                    presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
+-                                )
+-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+-                                        Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+-                                        Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
++                    // Conversation List — virtualized with stable keys & contentType in dual-pane mode
++                    if (isDualPane) {
++                        LazyColumn(
++                            modifier = Modifier.weight(0.86f).fillMaxHeight(),
++                            verticalArrangement = Arrangement.spacedBy(6.dp)
++                        ) {
++                            items(items = filtered, key = { it.id }, contentType = { "conv" }) { conv ->
++                                val sel = active?.id == conv.id
++                                Row(
++                                    modifier = Modifier
++                                        .fillMaxWidth()
++                                        .clip(RoundedCornerShape(StarXRadii.md))
++                                        .background(if (sel) colors.elevatedSurface else colors.contentSurface)
++                                        .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
++                                        .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
++                                        .padding(horizontal = 10.dp, vertical = 8.dp),
++                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
++                                    verticalAlignment = Alignment.CenterVertically
++                                ) {
++                                    StarXCircularAvatar(
++                                        initials = remember(conv.customerName) {
++                                            conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString("")
++                                        },
++                                        size = 34.dp,
++                                        presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
++                                    )
++                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
++                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
++                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
++                                            Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
++                                        }
++                                        Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
++                                            StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
++                                            if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
++                                        }
+                                     }
+-                                    Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+-                                        StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
+-                                        if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
++                                }
++                            }
++                        }
++                    } else {
++                        Column(
++                            modifier = Modifier.weight(1f),
++                            verticalArrangement = Arrangement.spacedBy(6.dp)
++                        ) {
++                            filtered.forEach { conv ->
++                                val sel = active?.id == conv.id
++                                Row(
++                                    modifier = Modifier
++                                        .fillMaxWidth()
++                                        .clip(RoundedCornerShape(StarXRadii.md))
++                                        .background(if (sel) colors.elevatedSurface else colors.contentSurface)
++                                        .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
++                                        .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
++                                        .padding(horizontal = 10.dp, vertical = 8.dp),
++                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
++                                    verticalAlignment = Alignment.CenterVertically
++                                ) {
++                                    StarXCircularAvatar(
++                                        initials = remember(conv.customerName) {
++                                            conv.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString("")
++                                        },
++                                        size = 34.dp,
++                                        presenceColor = if (conv.unreadCount > 0) colors.accentOnSurface else null
++                                    )
++                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
++                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
++                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
++                                            Text(conv.lastMessageAt.orEmpty(), color = colors.textMuted, fontSize = 10.sp)
++                                        }
++                                        Text(conv.lastMessage.orEmpty(), color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
++                                            StarXStatusBadge(conv.channel, if (conv.unreadCount > 0) StarXStatusTone.INFO else StarXStatusTone.NEUTRAL)
++                                            if (conv.unreadCount > 0) Text("${conv.unreadCount} new", color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
++                                        }
+                                     }
++                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(16.dp))
+                                 }
+-                                if (!isDualPane) Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(16.dp))
+                             }
+                         }
+                     }
+@@ -1620,12 +1666,13 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
+                                 }
+                             }
+                             HorizontalDivider(color = colors.hairline.copy(alpha = 0.55f))
+-                            val msgScroll = rememberScrollState()
+-                            androidx.compose.runtime.LaunchedEffect(active.id, snapshot.selectedConversationMessages.size) {
+-                                msgScroll.scrollTo(msgScroll.maxValue)
++                            val msgListState = rememberLazyListState()
++                            val messages = snapshot.selectedConversationMessages
++                            androidx.compose.runtime.LaunchedEffect(active.id, messages.size) {
++                                if (messages.isNotEmpty()) msgListState.scrollToItem(messages.lastIndex)
+                             }
+-                            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(msgScroll), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+-                                snapshot.selectedConversationMessages.forEach { msg ->
++                            LazyColumn(state = msgListState, modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
++                                items(items = messages, key = { it.id }, contentType = { if (it.isInternal) "note" else it.direction }) { msg ->
+                                     val outbound = msg.direction == "outbound" && !msg.isInternal
+                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = when { msg.isInternal -> Arrangement.Center; outbound -> Arrangement.End; else -> Arrangement.Start }) {
+                                         Column(
+@@ -2300,11 +2347,14 @@ fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
+             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
+             is StarXViewState.Populated -> {
+                 Stage25TaskSlaRail(st.data)
+-                st.data.filter {
+-                    (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
+-                        (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
+-                        (searchQuery.isBlank() || it.title.contains(searchQuery, true))
+-                }.forEach { task ->
++                val filteredTasks = remember(st.data, priorityFilter, statusFilter, searchQuery) {
++                    st.data.filter {
++                        (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
++                            (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
++                            (searchQuery.isBlank() || it.title.contains(searchQuery, true))
++                    }
++                }
++                filteredTasks.forEach { task ->
+                     val done = task.status == "completed"
+                     Row(
+                         Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+diff --git a/mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AndroidLiquidHost.kt b/mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AndroidLiquidHost.kt
+index 360c3bb1..b58a4ff9 100644
+--- a/mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AndroidLiquidHost.kt
++++ b/mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AndroidLiquidHost.kt
+@@ -43,6 +43,8 @@ import com.starxflow.shared.domain.repository.OrdersRepository
+ import com.starxflow.shared.domain.repository.TasksRepository
+ import com.starxflow.shared.domain.repository.WorkflowRepository
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+@@ -121,17 +123,18 @@ fun StarXAndroidLiquidApp(
+     var prefsLoaded by remember { mutableStateOf(false) }
+ 
+     LaunchedEffect(Unit) {
+-        initialTheme = when ((initialThemeOverride ?: prefs.themeMode.first()).lowercase()) {
++        val snap = prefs.snapshot.first()
++        initialTheme = when ((initialThemeOverride ?: snap.themeMode).lowercase()) {
+             "light" -> StarXLiquidThemeMode.LIGHT
+             "dark" -> StarXLiquidThemeMode.DARK
+             "oled" -> StarXLiquidThemeMode.OLED
+             else -> StarXLiquidThemeMode.SYSTEM
+         }
+         initialQuality = StarXQualityTier.entries.firstOrNull {
+-            it.name.equals(prefs.qualityTier.first(), ignoreCase = true)
++            it.name.equals(snap.qualityTier, ignoreCase = true)
+         } ?: StarXQualityTier.HIGH
+-        initialRT = prefs.reducedTransparency.first()
+-        initialRM = if (showShowcasePreview && EnvironmentConfig.current.allowDesignLab && initialReducedMotionOverride) true else prefs.reducedMotion.first()
++        initialRT = snap.reducedTransparency
++        initialRM = if (showShowcasePreview && EnvironmentConfig.current.allowDesignLab && initialReducedMotionOverride) true else snap.reducedMotion
+         prefsLoaded = true
+     }
+ 
+@@ -188,9 +191,11 @@ fun StarXAndroidLiquidApp(
+                     )
+                     agenticBridge.refreshStage25(dest)
+                 }
+-                StarXDestination.ORDERS -> {
+-                    val r = withContext(Dispatchers.IO) { ordersRepo.refreshOrders() }
+-                    val inv = withContext(Dispatchers.IO) { verticalsClient.getInvoices() }
++                StarXDestination.ORDERS -> coroutineScope {
++                    val ordersDef = async(Dispatchers.IO) { ordersRepo.refreshOrders() }
++                    val invDef = async(Dispatchers.IO) { verticalsClient.getInvoices() }
++                    val r = ordersDef.await()
++                    val inv = invDef.await()
+                     snapshot = snapshot.copy(
+                         orders = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load orders."),
+                         invoices = if (inv is StarXResult.Success) inv.data else emptyList()
+diff --git a/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXBackdropContainer.android.kt b/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXBackdropContainer.android.kt
+index 3041b1b0..d1fbbf5d 100644
+--- a/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXBackdropContainer.android.kt
++++ b/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXBackdropContainer.android.kt
+@@ -57,6 +57,48 @@ actual fun StarXBackdropContainer(
+         )
+     }
+ 
++    // Dirty-keyed backdrop recording + cached gradient brushes (eliminates per-frame re-record & allocs)
++    val recordKey = remember(sizePx, colors.canvas, colors.isDark, colors.isOled, colors.isHighContrast, env.wallpaperStyle, env.wallpaperScrim, busyPattern) {
++        Triple(
++            sizePx,
++            "${colors.canvas.value}_${colors.isDark}_${colors.isOled}_${colors.isHighContrast}_${env.wallpaperStyle}_${busyPattern}",
++            (env.wallpaperScrim * 100f).toInt()
++        )
++    }
++    val lastRecordKeyRef = remember { arrayOfNulls<Any>(1) }
++    val cachedBrushes = remember(recordKey) {
++        if (sizePx.width <= 0 || sizePx.height <= 0 || colors.isOled || colors.isHighContrast) null
++        else {
++            val w = sizePx.width.toFloat()
++            val h = sizePx.height.toFloat()
++            val intensity = (1f - env.wallpaperScrim * 0.55f).coerceIn(0.30f, 1.0f)
++            val diagBrush = if (env.wallpaperStyle != StarXWallpaperStyle.CALM_NEUTRAL) {
++                val diag = if (colors.isDark) listOf(
++                    Color(0xFF1A202D).copy(alpha = 0.22f * intensity),
++                    Color.Transparent,
++                    Color(0xFF141B24).copy(alpha = 0.16f * intensity)
++                ) else listOf(
++                    Color(0xFFE6E8EE).copy(alpha = 0.30f * intensity),
++                    Color.Transparent,
++                    Color(0xFFE9ECF2).copy(alpha = 0.24f * intensity)
++                )
++                Brush.linearGradient(diag, Offset.Zero, Offset(w, h))
++            } else null
++            val maxR = maxOf(w, h) * 0.56f
++            val orbs = if (colors.isDark) listOf(
++                Triple(Offset(w * 0.12f, h * 0.10f), Color(0xFF3E4C66), 0.12f * intensity),
++                Triple(Offset(w * 0.52f, h * 0.94f), Color(0xFF2B4649), 0.10f * intensity)
++            ) else listOf(
++                Triple(Offset(w * 0.12f, h * 0.12f), Color(0xFFDCDFE7), 0.22f * intensity),
++                Triple(Offset(w * 0.52f, h * 0.94f), Color(0xFFE2E5EC), 0.20f * intensity)
++            )
++            val orbBrushes = orbs.map { (center, col, alpha) ->
++                Brush.radialGradient(listOf(col.copy(alpha = alpha), Color.Transparent), center = center, radius = maxR)
++            }
++            Pair(diagBrush, orbBrushes)
++        }
++    }
++
+     Box(
+         modifier = modifier
+             .onGloballyPositioned { coords ->
+@@ -65,67 +107,39 @@ actual fun StarXBackdropContainer(
+                 if (sizePx != coords.size) sizePx = coords.size
+             }
+             .drawBehind {
+-                backdropLayer.record {
+-                    drawRect(color = colors.canvas)
+-                    if (!colors.isOled && !colors.isHighContrast) {
+-                        val intensity = (1f - env.wallpaperScrim * 0.55f).coerceIn(0.30f, 1.0f)
+-                        if (env.wallpaperStyle != StarXWallpaperStyle.CALM_NEUTRAL) {
+-                            val diag = if (colors.isDark) {
+-                                listOf(
+-                                    Color(0xFF1A202D).copy(alpha = 0.22f * intensity),
+-                                    Color.Transparent,
+-                                    Color(0xFF141B24).copy(alpha = 0.16f * intensity)
+-                                )
+-                            } else {
+-                                // Pure neutral studio alabaster/silver — ZERO blue/cyan/green wash!
+-                                listOf(
+-                                    Color(0xFFE6E8EE).copy(alpha = 0.30f * intensity),
+-                                    Color.Transparent,
+-                                    Color(0xFFE9ECF2).copy(alpha = 0.24f * intensity)
+-                                )
++                if (lastRecordKeyRef[0] != recordKey) {
++                    lastRecordKeyRef[0] = recordKey
++                    backdropLayer.record {
++                        drawRect(color = colors.canvas)
++                        if (cachedBrushes != null) {
++                            cachedBrushes.first?.let { drawRect(brush = it) }
++                            for (orbBrush in cachedBrushes.second) {
++                                drawRect(brush = orbBrush)
+                             }
+-                            drawRect(brush = Brush.linearGradient(diag, Offset.Zero, Offset(size.width, size.height)))
+                         }
+-                        val maxR = size.maxDimension * 0.56f
+-                        val orbs = if (colors.isDark) listOf(
+-                            Triple(Offset(size.width * 0.12f, size.height * 0.10f), Color(0xFF3E4C66), 0.12f * intensity),
+-                            Triple(Offset(size.width * 0.52f, size.height * 0.94f), Color(0xFF2B4649), 0.10f * intensity)
+-                        ) else listOf(
+-                            Triple(Offset(size.width * 0.12f, size.height * 0.12f), Color(0xFFDCDFE7), 0.22f * intensity),
+-                            Triple(Offset(size.width * 0.52f, size.height * 0.94f), Color(0xFFE2E5EC), 0.20f * intensity)
+-                        )
+-                        for ((center, col, alpha) in orbs) {
+-                            drawRect(
+-                                brush = Brush.radialGradient(
+-                                    colors = listOf(col.copy(alpha = alpha), Color.Transparent),
+-                                    center = center,
+-                                    radius = maxR
+-                                )
++                        if (busyPattern) {
++                            val barColors = if (colors.isDark) listOf(
++                                Color(0xFF4ADEA5).copy(alpha = 0.55f),
++                                Color(0xFF7CC4FA).copy(alpha = 0.50f),
++                                Color(0xFFF2C067).copy(alpha = 0.48f),
++                                Color(0xFFA78BFA).copy(alpha = 0.50f)
++                            ) else listOf(
++                                Color(0xFF067659).copy(alpha = 0.45f),
++                                Color(0xFF0369A1).copy(alpha = 0.42f),
++                                Color(0xFFB45309).copy(alpha = 0.38f),
++                                Color(0xFF6D28D9).copy(alpha = 0.42f)
+                             )
+-                        }
+-                    }
+-                    if (busyPattern) {
+-                        val barColors = if (colors.isDark) listOf(
+-                            Color(0xFF4ADEA5).copy(alpha = 0.55f),
+-                            Color(0xFF7CC4FA).copy(alpha = 0.50f),
+-                            Color(0xFFF2C067).copy(alpha = 0.48f),
+-                            Color(0xFFA78BFA).copy(alpha = 0.50f)
+-                        ) else listOf(
+-                            Color(0xFF067659).copy(alpha = 0.45f),
+-                            Color(0xFF0369A1).copy(alpha = 0.42f),
+-                            Color(0xFFB45309).copy(alpha = 0.38f),
+-                            Color(0xFF6D28D9).copy(alpha = 0.42f)
+-                        )
+-                        var idx = 0
+-                        var x = -20f
+-                        while (x < size.width + 60f) {
+-                            drawRect(
+-                                color = barColors[idx % barColors.size],
+-                                topLeft = Offset(x, 0f),
+-                                size = androidx.compose.ui.geometry.Size(30f, size.height)
+-                            )
+-                            x += 78f
+-                            idx++
++                            var idx = 0
++                            var x = -20f
++                            while (x < size.width + 60f) {
++                                drawRect(
++                                    color = barColors[idx % barColors.size],
++                                    topLeft = Offset(x, 0f),
++                                    size = androidx.compose.ui.geometry.Size(30f, size.height)
++                                )
++                                x += 78f
++                                idx++
++                            }
+                         }
+                     }
+                 }
+diff --git a/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.android.kt b/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.android.kt
+index 87f948b9..3df7f2db 100644
+--- a/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.android.kt
++++ b/mobile/design-system/src/androidMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.android.kt
+@@ -155,25 +155,59 @@ actual fun StarXGlassSurface(
+     val opticalBgModifier = when (tier) {
+         AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION -> {
+             val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_BACKDROP_SHADER) }
++            val blurEffect = remember(blurRadiusPx) {
++                RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
++            }
++            // Cache chained ComposeRenderEffect and rebuild only on quantized uniform change (zero per-frame JNI churn)
++            val cacheKeyRef = remember { LongArray(1) { 0L } }
++            val hasKeyRef = remember { BooleanArray(1) { false } }
++            val cachedEffectRef = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(1) }
+             Modifier.graphicsLayer {
+                 if (boxSize.width > 0 && boxSize.height > 0) {
+                     val activeLight = pointerLightState?.value ?: lightAngle
+-                    shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
+-                    shader.setFloatUniform("lightPos", activeLight.x, activeLight.y)
+-                    shader.setFloatUniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
+-                    shader.setFloatUniform("refraction", effRefraction)
+-                    shader.setFloatUniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
+-                    shader.setFloatUniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
+-                    shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 5f).coerceAtLeast(2f))
+-                    shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
+-                    val agsl = RenderEffect.createRuntimeShaderEffect(shader, "content")
+-                    val blur = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
+-                    renderEffect = RenderEffect.createChainEffect(agsl, blur).asComposeRenderEffect()
++                    val qx = (activeLight.x * 48f).toInt()
++                    val qy = (activeLight.y * 48f).toInt()
++                    val qThick = (env.opticalParams.thickness.coerceIn(0f, 1f) * 50f).toInt()
++                    val qRefr = (effRefraction * 50f).toInt()
++                    val qRefl = (env.opticalParams.reflection.coerceIn(0f, 1f) * 50f).toInt()
++                    val qTrans = ((env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f) * 50f).toInt()
++                    val qRad = ((radiusPx + morphProgress * 5f).coerceAtLeast(2f) * 4f).toInt()
++                    var key = boxSize.width.toLong()
++                    key = 31L * key + boxSize.height
++                    key = 31L * key + qx
++                    key = 31L * key + qy
++                    key = 31L * key + qThick
++                    key = 31L * key + qRefr
++                    key = 31L * key + qRefl
++                    key = 31L * key + qTrans
++                    key = 31L * key + qRad
++                    key = 31L * key + if (colors.isDark) 1L else 0L
++                    key = 31L * key + blurRadiusPx.toBits()
++                    if (!hasKeyRef[0] || cacheKeyRef[0] != key || cachedEffectRef[0] == null) {
++                        shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
++                        shader.setFloatUniform("lightPos", qx / 48f, qy / 48f)
++                        shader.setFloatUniform("thickness", qThick / 50f)
++                        shader.setFloatUniform("refraction", qRefr / 50f)
++                        shader.setFloatUniform("reflection", qRefl / 50f)
++                        shader.setFloatUniform("transparency", qTrans / 50f)
++                        shader.setFloatUniform("cornerRadius", qRad / 4f)
++                        shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
++                        val agsl = RenderEffect.createRuntimeShaderEffect(shader, "content")
++                        cachedEffectRef[0] = RenderEffect.createChainEffect(agsl, blurEffect).asComposeRenderEffect()
++                        cacheKeyRef[0] = key
++                        hasKeyRef[0] = true
++                    }
++                    renderEffect = cachedEffectRef[0]
+                 }
+             }
+         }
+-        AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> Modifier.graphicsLayer {
+-            renderEffect = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
++        AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> {
++            val cachedBlur = remember(blurRadiusPx) {
++                RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
++            }
++            Modifier.graphicsLayer {
++                renderEffect = cachedBlur
++            }
+         }
+         else -> Modifier
+     }
+@@ -237,27 +271,58 @@ actual fun StarXOpticalLabPanel(
+ 
+     val labModifier = if (useAgsl) {
+         val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_OPTICAL_LAB_SHADER) }
++        val keyRef = remember { LongArray(1) { 0L } }
++        val hasKeyRef = remember { BooleanArray(1) { false } }
++        val cachedRef = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(1) }
+         Modifier.graphicsLayer {
+             if (boxSize.width > 0 && boxSize.height > 0) {
+-                shader.setFloatUniform("uRes", boxSize.width.toFloat(), boxSize.height.toFloat())
+-                shader.setFloatUniform("uPointer", pointer.x.coerceIn(0f, 1f), pointer.y.coerceIn(0f, 1f))
+-                shader.setFloatUniform("uTime", timeSec)
+-                shader.setFloatUniform("uMode", mode.toFloat())
+-                shader.setFloatUniform("uThickness", thickness.coerceIn(0f, 1f))
+-                shader.setFloatUniform("uRefraction", refraction.coerceIn(0f, 1.5f))
+-                shader.setFloatUniform("uReflection", reflection.coerceIn(0f, 1f))
+-                shader.setFloatUniform("uTransparency", transparency.coerceIn(0f, 1f))
+-                shader.setFloatUniform("uMerge", mergeProgress.coerceIn(0f, 1f))
+-                shader.setFloatUniform("uDeform", deformStrength.coerceIn(0f, 1.5f))
+-                shader.setFloatUniform("uIsDark", if (colors.isDark) 1f else 0f)
+-                renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
++                val qPx = (pointer.x.coerceIn(0f, 1f) * 64f).toInt()
++                val qPy = (pointer.y.coerceIn(0f, 1f) * 64f).toInt()
++                val qTime = (timeSec * 30f).toInt()
++                val qThick = (thickness.coerceIn(0f, 1f) * 50f).toInt()
++                val qRefr = (refraction.coerceIn(0f, 1.5f) * 50f).toInt()
++                val qRefl = (reflection.coerceIn(0f, 1f) * 50f).toInt()
++                val qTrans = (transparency.coerceIn(0f, 1f) * 50f).toInt()
++                val qMerge = (mergeProgress.coerceIn(0f, 1f) * 50f).toInt()
++                val qDef = (deformStrength.coerceIn(0f, 1.5f) * 50f).toInt()
++                var k = boxSize.width.toLong()
++                k = 31L * k + boxSize.height
++                k = 31L * k + mode
++                k = 31L * k + qPx
++                k = 31L * k + qPy
++                k = 31L * k + qTime
++                k = 31L * k + qThick
++                k = 31L * k + qRefr
++                k = 31L * k + qRefl
++                k = 31L * k + qTrans
++                k = 31L * k + qMerge
++                k = 31L * k + qDef
++                k = 31L * k + if (colors.isDark) 1L else 0L
++                if (!hasKeyRef[0] || keyRef[0] != k || cachedRef[0] == null) {
++                    shader.setFloatUniform("uRes", boxSize.width.toFloat(), boxSize.height.toFloat())
++                    shader.setFloatUniform("uPointer", qPx / 64f, qPy / 64f)
++                    shader.setFloatUniform("uTime", qTime / 30f)
++                    shader.setFloatUniform("uMode", mode.toFloat())
++                    shader.setFloatUniform("uThickness", qThick / 50f)
++                    shader.setFloatUniform("uRefraction", qRefr / 50f)
++                    shader.setFloatUniform("uReflection", qRefl / 50f)
++                    shader.setFloatUniform("uTransparency", qTrans / 50f)
++                    shader.setFloatUniform("uMerge", qMerge / 50f)
++                    shader.setFloatUniform("uDeform", qDef / 50f)
++                    shader.setFloatUniform("uIsDark", if (colors.isDark) 1f else 0f)
++                    cachedRef[0] = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
++                    keyRef[0] = k
++                    hasKeyRef[0] = true
++                }
++                renderEffect = cachedRef[0]
+             }
+         }
+     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mode in 1..4 && !env.reducedTransparency && !env.highContrast) {
+-        Modifier.graphicsLayer {
+-            val r = if (mode == 3) 4f else 14f
+-            renderEffect = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
++        val blurRadius = if (mode == 3) 4f else 14f
++        val cachedBlur = remember(blurRadius) {
++            RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).asComposeRenderEffect()
+         }
++        Modifier.graphicsLayer { renderEffect = cachedBlur }
+     } else Modifier
+ 
+     Column(
+diff --git a/mobile/design-system/src/commonMain/kotlin/com/starxflow/designsystem/glass/StarXLiquidShader.kt b/mobile/design-system/src/commonMain/kotlin/com/starxflow/designsystem/glass/StarXLiquidShader.kt
+index be57bd47..b89fddf4 100644
+--- a/mobile/design-system/src/commonMain/kotlin/com/starxflow/designsystem/glass/StarXLiquidShader.kt
++++ b/mobile/design-system/src/commonMain/kotlin/com/starxflow/designsystem/glass/StarXLiquidShader.kt
+@@ -570,11 +570,16 @@ object StarXOpticalBudgetTracker {
+ @Stable
+ class StarXAdaptiveQualityController(
+     initialCap: StarXQualityTier = StarXQualityTier.HIGH,
+-    private val targetFrameBudgetMs: Float = 16.67f
++    private val targetFrameBudgetMs: Float = 16.67f,
++    private val minStepUpCooldownFrames: Int = 0,
++    private val minStepDownSamples: Int = 18
+ ) {
+     private val samples = FloatArray(30)
++    private val sortedScratch = FloatArray(30)
+     private var sampleCount = 0
+     private var cursor = 0
++    private var totalFramesSinceTransition = 0
++    private var runningSum = 0f
+ 
+     var userCapTier by mutableStateOf(initialCap)
+         private set
+@@ -600,17 +605,33 @@ class StarXAdaptiveQualityController(
+     }
+ 
+     fun recordFrameMs(frameMs: Float) {
+-        if (frameMs <= 0f || frameMs.isNaN()) return
++        if (frameMs <= 0f || frameMs.isNaN() || frameMs.isInfinite()) return
++        if (sampleCount == samples.size) {
++            runningSum -= samples[cursor]
++        } else {
++            sampleCount++
++        }
+         samples[cursor] = frameMs
++        runningSum += frameMs
+         cursor = (cursor + 1) % samples.size
+-        if (sampleCount < samples.size) sampleCount++
+-
+-        val active = samples.copyOf(sampleCount)
+-        active.sort()
+-        avgFrameMs = active.average().toFloat()
+-        p95FrameMs = active[((active.size * 0.95f).toInt()).coerceIn(0, active.lastIndex)]
++        totalFramesSinceTransition++
++
++        // Zero-allocation insertion sort on preallocated scratch buffer (max 30 floats)
++        for (i in 0 until sampleCount) sortedScratch[i] = samples[i]
++        for (i in 1 until sampleCount) {
++            val key = sortedScratch[i]
++            var j = i - 1
++            while (j >= 0 && sortedScratch[j] > key) {
++                sortedScratch[j + 1] = sortedScratch[j]
++                j--
++            }
++            sortedScratch[j + 1] = key
++        }
++        avgFrameMs = runningSum / sampleCount
++        val p95Idx = (sampleCount * 0.95f).toInt().coerceIn(0, sampleCount - 1)
++        p95FrameMs = sortedScratch[p95Idx]
+ 
+-        if (sampleCount >= 18) {
++        if (sampleCount >= minStepDownSamples) {
+             when {
+                 p95FrameMs > targetFrameBudgetMs * 1.45f && effectiveTier != StarXQualityTier.EFFICIENCY -> {
+                     effectiveTier = when (effectiveTier) {
+@@ -622,7 +643,9 @@ class StarXAdaptiveQualityController(
+                     stepDownCount++
+                     resetSamples()
+                 }
+-                p95FrameMs < targetFrameBudgetMs * 0.72f && effectiveTier.ordinal > userCapTier.ordinal -> {
++                totalFramesSinceTransition >= minStepUpCooldownFrames &&
++                    p95FrameMs < targetFrameBudgetMs * 0.72f &&
++                    effectiveTier.ordinal > userCapTier.ordinal -> {
+                     val next = (effectiveTier.ordinal - 1).coerceAtLeast(userCapTier.ordinal)
+                     effectiveTier = StarXQualityTier.entries[next]
+                     resetSamples()
+@@ -637,6 +660,8 @@ class StarXAdaptiveQualityController(
+     private fun resetSamples() {
+         sampleCount = 0
+         cursor = 0
++        runningSum = 0f
++        totalFramesSinceTransition = 0
+     }
+ }
+ 
+diff --git a/mobile/design-system/src/commonTest/kotlin/com/starxflow/designsystem/StarXLiquidTokensTest.kt b/mobile/design-system/src/commonTest/kotlin/com/starxflow/designsystem/StarXLiquidTokensTest.kt
+index 4fe6c88e..2d235e1a 100644
+--- a/mobile/design-system/src/commonTest/kotlin/com/starxflow/designsystem/StarXLiquidTokensTest.kt
++++ b/mobile/design-system/src/commonTest/kotlin/com/starxflow/designsystem/StarXLiquidTokensTest.kt
+@@ -107,4 +107,21 @@ class StarXLiquidTokensTest {
+         repeat(18) { controller.recordFrameMs(4f) }
+         assertEquals(StarXQualityTier.EFFICIENCY, controller.effectiveTier)
+     }
++
++    @Test
++    fun adaptiveQualityControllerHonorsStepUpCooldownToPreventFlicker() {
++        val controller = StarXAdaptiveQualityController(
++            initialCap = StarXQualityTier.HIGH,
++            targetFrameBudgetMs = 16.67f,
++            minStepUpCooldownFrames = 60
++        )
++        repeat(18) { controller.recordFrameMs(32f) }
++        assertEquals(StarXQualityTier.BALANCED, controller.effectiveTier)
++        // Only 20 fast frames (< 60 cooldown): MUST stay BALANCED (no flicker!)
++        repeat(20) { controller.recordFrameMs(6f) }
++        assertEquals(StarXQualityTier.BALANCED, controller.effectiveTier)
++        // After reaching 60 fast frames: recovers cleanly back to HIGH
++        repeat(40) { controller.recordFrameMs(6f) }
++        assertEquals(StarXQualityTier.HIGH, controller.effectiveTier)
++    }
+ }
+diff --git a/mobile/design-system/src/desktopMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.desktop.kt b/mobile/design-system/src/desktopMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.desktop.kt
+index de5292e4..f6652f75 100644
+--- a/mobile/design-system/src/desktopMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.desktop.kt
++++ b/mobile/design-system/src/desktopMain/kotlin/com/starxflow/designsystem/glass/StarXGlassEngine.desktop.kt
+@@ -468,6 +468,89 @@ private class DesktopGlassShaderCache(
+     }
+ }
+ 
++/**
++ * Owns and caches the native Skia `ImageFilter` + `ComposeRenderEffect` used by live-content
++ * `StarXGlassSurface` panels so pointer sweeps, resizes, and steady frames NEVER allocate or leak
++ * a fresh native `ImageFilter` on every `.graphicsLayer` invocation.
++ */
++private class DesktopLiveGlassFilterCache(
++    private val effect: RuntimeEffect,
++    private val blurSigma: Float
++) {
++    private val builder = RuntimeShaderBuilder(effect)
++    private val blurFilter = ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP, null, null)
++    private var ownedFilter: ImageFilter? = null
++    private var ownedComposeEffect: androidx.compose.ui.graphics.RenderEffect? = null
++    private var lastKey: Long = 0L
++    private var hasKey: Boolean = false
++
++    fun renderEffectFor(
++        width: Int,
++        height: Int,
++        cornerRadiusPx: Float,
++        light: Offset,
++        thickness: Float,
++        refraction: Float,
++        reflection: Float,
++        transparency: Float,
++        isDark: Boolean,
++        variantMode: Float
++    ): androidx.compose.ui.graphics.RenderEffect? {
++        if (width <= 0 || height <= 0) return null
++        val qx = (light.x * 48f).toInt()
++        val qy = (light.y * 48f).toInt()
++        val qRad = (cornerRadiusPx * 4f).toInt()
++        val qThick = (thickness.coerceIn(0f, 1f) * 50f).toInt()
++        val qRefr = (refraction.coerceIn(0f, 1.8f) * 50f).toInt()
++        val qRefl = (reflection.coerceIn(0f, 1f) * 50f).toInt()
++        val qTrans = (transparency.coerceIn(0f, 1f) * 50f).toInt()
++        var key = width.toLong()
++        key = 31L * key + height
++        key = 31L * key + qRad
++        key = 31L * key + qx
++        key = 31L * key + qy
++        key = 31L * key + qThick
++        key = 31L * key + qRefr
++        key = 31L * key + qRefl
++        key = 31L * key + qTrans
++        key = 31L * key + if (isDark) 1L else 0L
++        key = 31L * key + variantMode.toInt()
++        if (hasKey && key == lastKey && ownedComposeEffect != null) return ownedComposeEffect
++
++        builder.uniform("surfaceSize", width.toFloat(), height.toFloat())
++        builder.uniform("cornerRadius", qRad / 4f)
++        builder.uniform("lightPos", qx / 48f, qy / 48f)
++        builder.uniform("thickness", qThick / 50f)
++        builder.uniform("refraction", qRefr / 50f)
++        builder.uniform("reflection", qRefl / 50f)
++        builder.uniform("transparency", qTrans / 50f)
++        builder.uniform("isDark", if (isDark) 1f else 0f)
++        builder.uniform("variantMode", variantMode)
++
++        val nextFilter = ImageFilter.makeRuntimeShader(
++            runtimeShaderBuilder = builder,
++            shaderNames = arrayOf("backdrop", "backdropSoft"),
++            inputs = arrayOf(null, blurFilter)
++        )
++        val nextCompose = nextFilter.asComposeRenderEffect()
++        ownedFilter?.close()
++        ownedFilter = nextFilter
++        ownedComposeEffect = nextCompose
++        lastKey = key
++        hasKey = true
++        return nextCompose
++    }
++
++    fun close() {
++        ownedComposeEffect = null
++        ownedFilter?.close()
++        ownedFilter = null
++        blurFilter.close()
++        builder.close()
++        hasKey = false
++    }
++}
++
+ @Composable
+ actual fun StarXGlassSurface(
+     modifier: Modifier,
+@@ -547,15 +630,9 @@ actual fun StarXGlassSurface(
+                 StarXLiquidVariant.SPATIAL -> 20.0f
+                 else -> 13.0f
+             }
+-            val liveBuilder = remember(liveEff) { RuntimeShaderBuilder(liveEff) }
+-            val blurFilter = remember(blurSigma) {
+-                ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP, null, null)
+-            }
+-            DisposableEffect(liveBuilder, blurFilter) {
+-                onDispose {
+-                    blurFilter.close()
+-                    liveBuilder.close()
+-                }
++            val filterCache = remember(liveEff, blurSigma) { DesktopLiveGlassFilterCache(liveEff, blurSigma) }
++            DisposableEffect(filterCache) {
++                onDispose { filterCache.close() }
+             }
+             Box(
+                 modifier = Modifier
+@@ -564,21 +641,19 @@ actual fun StarXGlassSurface(
+                     .graphicsLayer {
+                         if (liveBoxSize.width > 0 && liveBoxSize.height > 0) {
+                             val activeLight = pointerLightState?.value ?: lightAngle
+-                            liveBuilder.uniform("surfaceSize", liveBoxSize.width.toFloat(), liveBoxSize.height.toFloat())
+-                            liveBuilder.uniform("cornerRadius", (cornerRadiusPx + morphProgress * 4f).coerceAtLeast(2f))
+-                            liveBuilder.uniform("lightPos", activeLight.x, activeLight.y)
+-                            liveBuilder.uniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
+-                            liveBuilder.uniform("refraction", effRefraction)
+-                            liveBuilder.uniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
+-                            liveBuilder.uniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
+-                            liveBuilder.uniform("isDark", if (colors.isDark) 1f else 0f)
+-                            liveBuilder.uniform("variantMode", variantMode)
+-                            val filter = ImageFilter.makeRuntimeShader(
+-                                runtimeShaderBuilder = liveBuilder,
+-                                shaderNames = arrayOf("backdrop", "backdropSoft"),
+-                                inputs = arrayOf(null, blurFilter)
++                            val cached = filterCache.renderEffectFor(
++                                width = liveBoxSize.width,
++                                height = liveBoxSize.height,
++                                cornerRadiusPx = (cornerRadiusPx + morphProgress * 4f).coerceAtLeast(2f),
++                                light = activeLight,
++                                thickness = env.opticalParams.thickness,
++                                refraction = effRefraction,
++                                reflection = env.opticalParams.reflection,
++                                transparency = env.opticalParams.transmission * env.opticalParams.intensity,
++                                isDark = colors.isDark,
++                                variantMode = variantMode
+                             )
+-                            renderEffect = filter.asComposeRenderEffect()
++                            if (cached != null) renderEffect = cached
+                         }
+                     }
+                     .drawBehind {
+diff --git a/mobile/desktopApp/build.gradle.kts b/mobile/desktopApp/build.gradle.kts
+index d7382c5f..952ae017 100644
+--- a/mobile/desktopApp/build.gradle.kts
++++ b/mobile/desktopApp/build.gradle.kts
+@@ -40,6 +40,9 @@ compose.desktop {
+ 
+         nativeDistributions {
+             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Dmg)
++            // Stage 3 critical fix: DataStore protobuf requires sun.misc.Unsafe (`jdk.unsupported`)!
++            // Without it, packaged StarXFlow.exe crashes on startup with NoClassDefFoundError.
++            modules("jdk.unsupported")
+             packageName = "StarXFlow"
+             packageVersion = "1.1.0"
+             description = "StarX Flow — AI Business Operating System"
+diff --git a/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/data/preferences/StarXPreferencesStore.kt b/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/data/preferences/StarXPreferencesStore.kt
+index 3d84d352..5070d0e0 100644
+--- a/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/data/preferences/StarXPreferencesStore.kt
++++ b/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/data/preferences/StarXPreferencesStore.kt
+@@ -9,6 +9,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
+ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.map
+ 
++data class StarXPreferencesSnapshot(
++    val themeMode: String = "system",
++    val qualityTier: String = "high",
++    val reducedTransparency: Boolean = false,
++    val reducedMotion: Boolean = false
++)
++
+ /**
+  * Non-secret user/workspace preference storage backed by DataStore Preferences (D-703).
+  * STRICTLY FOR NON-SECRET UI & CURSOR PREFERENCES — NEVER store access tokens, refresh tokens, or API keys here.
+@@ -27,6 +34,16 @@ class StarXPreferencesStore(
+     private fun syncCursorKey(userId: String, organizationId: String) =
+         longPreferencesKey("sync_cursor_v2_${encodeKeyPart(userId)}_${encodeKeyPart(organizationId)}")
+ 
++    /** Single-read startup snapshot preventing 4 sequential DataStore emissions on cold launch. */
++    val snapshot: Flow<StarXPreferencesSnapshot> = dataStore.data.map { prefs ->
++        StarXPreferencesSnapshot(
++            themeMode = prefs[themeModeKey] ?: "system",
++            qualityTier = prefs[qualityTierKey] ?: "high",
++            reducedTransparency = prefs[reducedTransparencyKey] ?: false,
++            reducedMotion = prefs[reducedMotionKey] ?: false
++        )
++    }
++
+     val themeMode: Flow<String> = dataStore.data.map { it[themeModeKey] ?: "system" }
+     val qualityTier: Flow<String> = dataStore.data.map { it[qualityTierKey] ?: "high" }
+     val reducedTransparency: Flow<Boolean> = dataStore.data.map { it[reducedTransparencyKey] ?: false }
+diff --git a/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/di/KoinModule.kt b/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/di/KoinModule.kt
+index d3501fd1..54a8a469 100644
+--- a/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/di/KoinModule.kt
++++ b/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/di/KoinModule.kt
+@@ -13,6 +13,8 @@ import com.starxflow.shared.database.StarXDatabase
+ import com.starxflow.shared.data.network.StarXAgenticApiClient
+ import com.starxflow.shared.data.network.StarXApiClient
+ import com.starxflow.shared.data.network.StarXVerticalsApiClient
++import com.starxflow.shared.data.network.createSharedHttpClientEngine
++import io.ktor.client.engine.HttpClientEngine
+ import com.starxflow.shared.data.notifications.MobileNotificationController
+ import com.starxflow.shared.data.repository.AgentRepositoryImpl
+ import com.starxflow.shared.data.repository.AuthRepositoryImpl
+@@ -69,10 +71,14 @@ val sharedModule = module {
+     single<StarXTelemetry> { NoOpStarXTelemetry() }
+     single<RemoteConfigProvider> { DefaultRemoteConfigProvider() }
+ 
++    // Single shared OkHttp/Darwin HTTP/2 pool across all 3 typed API clients
++    single<HttpClientEngine> { createSharedHttpClientEngine() }
++
+     single {
+         val storage: SecureStorage = get()
+         StarXApiClient(
+             sessions = get(),
++            engine = get(),
+             appCheckProvider = getOrNull() ?: NoOpAppCheckTokenProvider,
+             telemetry = getOrNull() ?: NoOpStarXTelemetry(),
+             deviceIdProvider = { storage.getString("native_device_id") }
+@@ -85,7 +91,8 @@ val sharedModule = module {
+         StarXVerticalsApiClient(
+             sessions = get(),
+             deviceIdProvider = { storage.getString("native_device_id") },
+-            tokenProvider = apiClient.tokenProvider
++            tokenProvider = apiClient.tokenProvider,
++            engine = get()
+         )
+     }
+ 
+@@ -95,7 +102,8 @@ val sharedModule = module {
+         StarXAgenticApiClient(
+             sessions = get(),
+             deviceIdProvider = { storage.getString("native_device_id") },
+-            tokenProvider = apiClient.tokenProvider
++            tokenProvider = apiClient.tokenProvider,
++            engine = get()
+         )
+     }
+ 
