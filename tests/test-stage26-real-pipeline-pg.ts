@@ -78,6 +78,7 @@ async function main() {
       computeCanonicalInputDigest,
       createBoundApprovalRequest,
       issueClassCStepUpReceipt,
+      persistClassCStepUpGrant,
       verifyAndConsumeApproval,
     } = await import('../src/lib/autopilot/approvalEngine');
     const { ModelGateway } = await import('../src/lib/sxie/gateway/modelGateway');
@@ -151,8 +152,8 @@ async function main() {
       id: traceId,
       organization_id: orgA,
       channel: 'Native Pipeline E2E',
-      provider: modelRes.provider || 'deterministic',
-      model: modelRes.model || 'fixture-responder',
+      provider: modelRes.isFixture ? 'deterministic_fixture' : (modelRes.provider || 'deterministic_fixture'),
+      model: modelRes.isFixture ? 'fixture-responder' : (modelRes.model || 'fixture-responder'),
       intent: 'crm_summary',
       rag_chunks_count: 0,
       memories_count: 0,
@@ -160,15 +161,16 @@ async function main() {
       tool_names_used: ['business.crm.list_leads'],
       requires_handoff: false,
       latency_ms: modelRes.latencyMs,
-      metadata: { executionId: leadsRes.executionId, classification: 'real_app_pipeline_pg_deterministic_model' },
+      metadata: { executionId: leadsRes.executionId, isFixture: Boolean(modelRes.isFixture), classification: 'real_app_pipeline_pg_deterministic_model' },
     });
     assert.equal(traceErr, null, `Trace persist failed: ${traceErr?.message}`);
     const sqlTrace = (await db.query(`SELECT id, tool_names_used FROM public.ai_intelligence_traces WHERE id=$1`, [traceId])).rows[0];
     assert.ok(sqlTrace?.tool_names_used.includes('business.crm.list_leads'));
     logStep('P2', 'Real ModelGateway.execute() synthesized PG lead & persisted ai_intelligence_traces row', {
       traceId,
-      provider: modelRes.provider,
-      model: modelRes.model,
+      provider: modelRes.isFixture ? 'deterministic_fixture' : modelRes.provider,
+      model: modelRes.isFixture ? 'fixture-responder' : modelRes.model,
+      isFixture: Boolean(modelRes.isFixture),
     });
 
     // 3. Unauthorized write attempts through REAL executeCapability() -> ZERO DB mutations!
@@ -245,7 +247,8 @@ async function main() {
     assert.equal(noStepUpRes.status, 428, `Expected 428 STEP_UP_REQUIRED for class_c_approval, got ${noStepUpRes.status}`);
     assert.equal(prodOverrideBlockedStatus, 401, `Expected 401 when test override meets NODE_ENV=production, got ${prodOverrideBlockedStatus}`);
 
-    // With valid server-verified step-up receipt -> 200 approved!
+    // With valid server-verified step-up receipt persisted in durable PG ledger -> 200 approved!
+    const proofId = crypto.randomUUID();
     const receipt = issueClassCStepUpReceipt({
       userId: ownerA,
       sessionHash,
@@ -254,8 +257,22 @@ async function main() {
       riskClass: 'class_c_approval',
       inputDigest: digest,
       method: 'password_reauth',
-      serverVerifiedProof: { source: 'command_step_up_grant', proofId: crypto.randomUUID(), verifiedAtMs: Date.now() },
+      serverVerifiedProof: { source: 'command_step_up_grant', proofId, verifiedAtMs: Date.now() },
     });
+    const persistedGrant = await persistClassCStepUpGrant({
+      jti: receipt.jti!,
+      userId: ownerA,
+      organizationId: orgA,
+      sessionHash,
+      approvalId: createdAppr.id,
+      riskClass: 'class_c_approval',
+      inputDigest: digest,
+      method: 'password_reauth',
+      proofSource: 'command_step_up_grant',
+      proofId,
+      expiresAtIso: receipt.expiresAtIso!,
+    });
+    assert.equal(persistedGrant.ok, true, `Failed to persist Class C step-up grant: ${persistedGrant.error}`);
     const approveRes = await approvalsRoute.POST(new Request('http://localhost/api/autopilot/approvals', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -350,10 +367,12 @@ async function main() {
 
     setTestStaffSession(null);
 
-    const outDir = path.resolve('docs/phase-7/evidence/stage-2.6-closure');
-    fs.mkdirSync(outDir, { recursive: true });
+    const outFile = process.env.STAGE_PIPELINE_OUT_FILE
+      ? path.resolve(process.env.STAGE_PIPELINE_OUT_FILE)
+      : path.join(path.resolve('docs/phase-7/evidence/stage-2.6-closure'), 'real-pipeline-pg-results.json');
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
     fs.writeFileSync(
-      path.join(outDir, 'real-pipeline-pg-results.json'),
+      outFile,
       JSON.stringify({
         executedUtc: new Date().toISOString(),
         postgresVersion: (await db.query('SHOW server_version')).rows[0].server_version,

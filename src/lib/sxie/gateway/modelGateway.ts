@@ -41,6 +41,7 @@ export interface ModelGatewayResponse<T = string> {
   ok: boolean;
   provider?: ModelProviderId;
   model?: string;
+  isFixture?: boolean;
   text: string;
   structured?: T;
   usage: {
@@ -202,6 +203,8 @@ export class ModelGateway {
         const totalTokens = completion.usage?.totalTokens ?? promptTokens + completionTokens;
         const latencyMs = Date.now() - started;
 
+        const isFixture = Boolean(req.fixtureResponder);
+        const reportedModel = isFixture ? 'fixture-responder' : model;
         recordTelemetrySpan({
           correlationId: req.correlationId,
           organizationId: req.organizationId,
@@ -209,13 +212,14 @@ export class ModelGateway {
           provider,
           status: 'ok',
           durationMs: latencyMs,
-          detail: { model, fallbackUsed, totalTokens },
+          detail: { model: reportedModel, fallbackUsed, totalTokens, isFixture },
         });
 
         return {
           ok: true,
           provider,
-          model,
+          model: reportedModel,
+          isFixture,
           text: rawText,
           structured,
           usage: {

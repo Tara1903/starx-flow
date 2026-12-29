@@ -19,6 +19,7 @@ import {
 import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
 import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
 import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
+import { cosineTopKWave1 } from '../sxie/native/wave1';
 
 export interface RAGChunk {
   chunkIndex: number;
@@ -572,6 +573,26 @@ export class MultiTenantRAG {
     const queryLower = cleanQuery.toLowerCase();
     const scoredMatches: RAGMatch[] = [];
 
+    // Optional accelerated batch cosine pre-pass when SXIE_NATIVE_VECTOR_MODE=rust|shadow
+    let batchCosineScores: Map<string, number> | null = null;
+    const vectorMode = process.env.SXIE_NATIVE_VECTOR_MODE ?? process.env.SXIE_NATIVE_MODE;
+    if (queryEmbedding && (vectorMode === 'rust' || vectorMode === 'shadow')) {
+      const dim = queryEmbedding.length;
+      const embedded = chunksToSearch.filter((c) => Array.isArray(c.embedding) && c.embedding.length === dim);
+      if (embedded.length >= 16) {
+        const mat = new Float32Array(embedded.length * dim);
+        const qVec = Float32Array.from(queryEmbedding);
+        for (let r = 0; r < embedded.length; r++) {
+          mat.set(embedded[r].embedding!, r * dim);
+        }
+        const ranked = cosineTopKWave1(mat, qVec, dim, embedded.length);
+        batchCosineScores = new Map();
+        for (const item of ranked.results) {
+          batchCosineScores.set(embedded[item.index].id, Math.max(0, item.score));
+        }
+      }
+    }
+
     for (const c of chunksToSearch) {
       const contentLower = c.content.toLowerCase();
       const titleLower = c.title.toLowerCase();
@@ -585,10 +606,10 @@ export class MultiTenantRAG {
       const lexicalScore = queryTokens.length > 0 ? Math.min(1, tokenHits / queryTokens.length) : 0;
       const phraseBoost = queryLower.length >= 6 && contentLower.includes(queryLower) ? 0.2 : 0;
 
-      // Semantic cosine similarity when vectors available
+      // Semantic cosine similarity when vectors available (uses optional batch Rust pre-pass when enabled)
       const semanticScore =
         queryEmbedding && c.embedding && c.embedding.length === queryEmbedding.length
-          ? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding))
+          ? (batchCosineScores?.get(c.id) ?? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding)))
           : 0;
 
       const combinedScore =

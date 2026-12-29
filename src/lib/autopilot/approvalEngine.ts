@@ -221,6 +221,8 @@ export interface ServerVerifiedStepUpProof {
 export interface ClassCStepUpReceipt {
   payloadB64: string;
   signatureHex: string;
+  jti?: string;
+  expiresAtIso?: string;
 }
 
 const STEP_UP_MAX_TTL_MS = 5 * 60 * 1000;
@@ -281,6 +283,7 @@ export function issueClassCStepUpReceipt(input: {
     throw new Error('Class D prohibited risk cannot receive a step-up approval receipt.');
   }
   const ttlMs = Math.min(Math.max(input.ttlMs ?? STEP_UP_MAX_TTL_MS, 10_000), STEP_UP_MAX_TTL_MS);
+  const jti = crypto.randomUUID();
   const payload = {
     v: 2,
     uid: input.userId,
@@ -294,11 +297,11 @@ export function issueClassCStepUpReceipt(input: {
     pid: input.serverVerifiedProof.proofId.trim().slice(0, 128),
     iat: nowMs,
     exp: nowMs + ttlMs,
-    jti: crypto.randomUUID(),
+    jti,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signatureHex = crypto.createHmac('sha256', getStepUpSigningSecret()).update(payloadB64).digest('hex');
-  return { payloadB64, signatureHex };
+  return { payloadB64, signatureHex, jti, expiresAtIso: new Date(nowMs + ttlMs).toISOString() };
 }
 
 /**
@@ -316,7 +319,7 @@ export function verifyClassCStepUpReceipt(input: {
   expectedInputDigest: string;
   consume?: boolean;
   nowMs?: number;
-}): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } {
+}): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod; jti?: string; expiresAtIso?: string } {
   if (isProhibitedApprovalRisk(input.expectedRiskClass)) {
     return { valid: false, code: 'PROHIBITED_CLASS_D', reason: 'Class D prohibited actions can never be approved.' };
   }
@@ -385,7 +388,96 @@ export function verifyClassCStepUpReceipt(input: {
   if (input.consume !== false) {
     consumedStepUpJtis.set(decoded.jti, decoded.exp);
   }
-  return { valid: true, method: decoded.mtd };
+  return { valid: true, method: decoded.mtd, jti: decoded.jti, expiresAtIso: new Date(decoded.exp).toISOString() };
+}
+
+/**
+ * Durable distributed Class C step-up receipt verifier & atomic single-use consumer.
+ * Uses PostgreSQL `consume_autopilot_step_up_receipt` RPC so replays fail across
+ * multiple processes, restarts, and serverless instances.
+ * Fails closed when DB verification is unavailable in production or RPC errors.
+ */
+export async function verifyAndConsumeDurableClassCStepUp(input: {
+  receipt: Partial<ClassCStepUpReceipt> | null | undefined;
+  expectedUserId: string;
+  expectedSessionHash: string | null | undefined;
+  expectedOrganizationId: string;
+  expectedApprovalId: string;
+  expectedRiskClass: string;
+  expectedInputDigest: string;
+  nowMs?: number;
+}): Promise<{ valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod; durable?: boolean }> {
+  // 1. Cryptographic & binding check without mutating process-local Set prematurely
+  const local = verifyClassCStepUpReceipt({ ...input, consume: false });
+  if (!local.valid || !local.jti) return local;
+
+  // 2. Durable atomic consumption in PostgreSQL when configured
+  if (!isSupabaseAdminConfigured) {
+    if (process.env.NODE_ENV === 'production') {
+      return { valid: false, code: 'STEP_UP_STORE_UNAVAILABLE', reason: 'Durable step-up verification ledger is unavailable.' };
+    }
+    return verifyClassCStepUpReceipt({ ...input, consume: true });
+  }
+
+  const { data, error } = await supabaseAdmin.rpc('consume_autopilot_step_up_receipt', {
+    p_jti: local.jti,
+    p_user_id: input.expectedUserId,
+    p_organization_id: input.expectedOrganizationId,
+    p_session_hash: input.expectedSessionHash,
+    p_approval_id: input.expectedApprovalId,
+    p_risk_class: input.expectedRiskClass,
+    p_input_digest: input.expectedInputDigest,
+  });
+
+  if (error) {
+    const rpcMissing = error.code === '42883' || error.code === 'PGRST202';
+    if (rpcMissing && process.env.NODE_ENV !== 'production') {
+      console.warn('[StarX Step-Up] consume_autopilot_step_up_receipt RPC missing in non-production; using process-local fallback.');
+      return { ...verifyClassCStepUpReceipt({ ...input, consume: true }), durable: false };
+    }
+    return { valid: false, code: 'STEP_UP_STORE_UNAVAILABLE', reason: 'Durable step-up verification RPC failed.' };
+  }
+
+  const res = data as { ok?: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } | null;
+  if (!res?.ok) {
+    return { valid: false, code: res?.code || 'STEP_UP_REPLAYED', reason: res?.reason || 'Step-up receipt rejected by durable ledger.' };
+  }
+  return { valid: true, method: res.method ?? local.method, durable: true };
+}
+
+/**
+ * Persists a newly issued server-verified Class C step-up grant into the durable PG ledger.
+ */
+export async function persistClassCStepUpGrant(input: {
+  jti: string;
+  userId: string;
+  organizationId: string;
+  sessionHash: string;
+  approvalId: string;
+  riskClass: string;
+  inputDigest: string;
+  method: ClassCStepUpMethod;
+  proofSource: string;
+  proofId: string;
+  expiresAtIso: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseAdminConfigured) {
+    return { ok: false, error: 'Durable step-up store unavailable.' };
+  }
+  const { error } = await supabaseAdmin.from('autopilot_step_up_grants').insert({
+    jti: input.jti,
+    user_id: input.userId,
+    organization_id: input.organizationId,
+    session_hash: input.sessionHash,
+    approval_id: input.approvalId,
+    risk_class: input.riskClass,
+    input_digest: input.inputDigest,
+    method: input.method,
+    proof_source: input.proofSource,
+    proof_id: input.proofId,
+    expires_at: input.expiresAtIso,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
 }
 
 export function isProhibitedApprovalRisk(riskClass: string | null | undefined): boolean {

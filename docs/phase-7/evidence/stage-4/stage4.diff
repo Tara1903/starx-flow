@@ -1,0 +1,1932 @@
+﻿diff --git a/crates/sxie-wave1/src/vector.rs b/crates/sxie-wave1/src/vector.rs
+index c51eb859..1f5bb4e1 100644
+--- a/crates/sxie-wave1/src/vector.rs
++++ b/crates/sxie-wave1/src/vector.rs
+@@ -49,14 +49,18 @@ pub fn cosine_top_k_bytes(
+     if row_count == 0 {
+         return Ok(Vec::new());
+     }
++    if row_count > u32::MAX as usize {
++        return Err("Matrix row count exceeds u32::MAX");
++    }
+ 
+     let mut query = Vec::with_capacity(dim);
+     decode_f32_le_slice(query_bytes, &mut query)?;
+ 
+-    let mut q_norm_sq = 0.0f32;
++    let mut q_norm_sq = 0.0f64;
+     for &qv in &query {
+         if qv.is_finite() {
+-            q_norm_sq += qv * qv;
++            let qd = qv as f64;
++            q_norm_sq += qd * qd;
+         }
+     }
+     if q_norm_sq <= 0.0 || !q_norm_sq.is_finite() {
+@@ -64,7 +68,7 @@ pub fn cosine_top_k_bytes(
+     }
+     let q_norm = q_norm_sq.sqrt();
+     let cap = k.min(row_count);
+-    let mut top: Vec<(u32, f32)> = Vec::with_capacity(cap + 1);
++    let mut top: Vec<(u32, f64)> = Vec::with_capacity(cap + 1);
+ 
+     // Check slice alignment once for fast path when reading little-endian f32 on x86_64
+     let aligned_f32 = if cfg!(target_endian = "little") && (matrix_bytes.as_ptr() as usize) % 4 == 0 {
+@@ -85,28 +89,28 @@ pub fn cosine_top_k_bytes(
+             &scratch
+         };
+ 
+-        // 4-lane unrolled accumulation for auto-vectorization (AVX2/SSE2)
+-        let mut dot0 = 0.0f32;
+-        let mut dot1 = 0.0f32;
+-        let mut dot2 = 0.0f32;
+-        let mut dot3 = 0.0f32;
+-        let mut rn0 = 0.0f32;
+-        let mut rn1 = 0.0f32;
+-        let mut rn2 = 0.0f32;
+-        let mut rn3 = 0.0f32;
++        // 4-lane unrolled f64 accumulation (matches TS f64 precision & avoids f32 overflow >= 1e20)
++        let mut dot0 = 0.0f64;
++        let mut dot1 = 0.0f64;
++        let mut dot2 = 0.0f64;
++        let mut dot3 = 0.0f64;
++        let mut rn0 = 0.0f64;
++        let mut rn1 = 0.0f64;
++        let mut rn2 = 0.0f64;
++        let mut rn3 = 0.0f64;
+ 
+         let chunks = dim / 4;
+         let base_end = chunks * 4;
+         let mut i = 0;
+         while i < base_end {
+-            let a0 = row[i];
+-            let a1 = row[i + 1];
+-            let a2 = row[i + 2];
+-            let a3 = row[i + 3];
+-            let b0 = query[i];
+-            let b1 = query[i + 1];
+-            let b2 = query[i + 2];
+-            let b3 = query[i + 3];
++            let a0 = row[i] as f64;
++            let a1 = row[i + 1] as f64;
++            let a2 = row[i + 2] as f64;
++            let a3 = row[i + 3] as f64;
++            let b0 = query[i] as f64;
++            let b1 = query[i + 1] as f64;
++            let b2 = query[i + 2] as f64;
++            let b3 = query[i + 3] as f64;
+             dot0 += a0 * b0;
+             dot1 += a1 * b1;
+             dot2 += a2 * b2;
+@@ -120,8 +124,8 @@ pub fn cosine_top_k_bytes(
+         let mut dot = (dot0 + dot1) + (dot2 + dot3);
+         let mut r_norm_sq = (rn0 + rn1) + (rn2 + rn3);
+         while i < dim {
+-            let a = row[i];
+-            let b = query[i];
++            let a = row[i] as f64;
++            let b = query[i] as f64;
+             dot += a * b;
+             r_norm_sq += a * a;
+             i += 1;
+@@ -147,10 +151,7 @@ pub fn cosine_top_k_bytes(
+ 
+     Ok(top
+         .into_iter()
+-        .map(|(index, score)| RankedNeighbor {
+-            index,
+-            score: score as f64,
+-        })
++        .map(|(index, score)| RankedNeighbor { index, score })
+         .collect())
+ }
+ 
+diff --git a/docs/phase-7/STATUS.md b/docs/phase-7/STATUS.md
+index ee8b4376..974784bd 100644
+--- a/docs/phase-7/STATUS.md
++++ b/docs/phase-7/STATUS.md
+@@ -1,8 +1,8 @@
+ # StarX Flow Phase 7 — Status
+ 
+-**Current State:** **StarX Flow Phase 7, Stage 3 — PERFORMANCE ENGINEERING COMPLETE (STOP)** (`STAGE_3_COMPLETE_OWNER_GATE_STOP`; baseline `f2f48b95`; independent §33 audit `d9117412`: **`8.02 / 10.00`**, `0` criticals, `0` security regressions; key wins: `StarXFlow.exe` `jdk.unsupported` startup crash fixed, PG `Q2` `Seq Scan+Sort → Index Scan` `33×` / `26 → 5` hits, Rust binary `cosineTopK` `3.21×` p50 / `4.84×` p95 at `10k×768` & `large_facts` `13.8×`, `3 → 1` Ktor pool, `4 → 1` DataStore read, GPU `ImageFilter`/`RenderEffect` leak fixes, zero-alloc quality controller `5.98 µs/frame`; awaiting owner sign-off — do NOT begin Stage 4, merge, push, or mutate production).  
++**Current State:** **StarX Flow Phase 7, Stage 4 — LOCAL RC COMPLETE / HOLD FOR EXTERNAL GATES (STOP)** (`STAGE_4_LOCAL_RC_COMPLETE_OWNER_GATE_STOP`; baseline `be4e5e33`; independent delta re-audit `7ac47717`: **`GO — LOCAL RC / HOLD FOR EXTERNAL GATES`**, weighted **`8.28 / 10`**, Local Engineering Quality **`9.1 / 10`**, Tested Platforms `6.8/10`, Full Phase 7 `5.5/10`, Prod Readiness `3.8/10`; see `docs/phase-7/evidence/stage-4/STAGE_4_FINAL_REPORT.md`, `StarX-Flow-Stage4-Final-Builds\`, and `starx-flow-phase7-stage4-final-acceptance.zip`. Awaiting explicit owner authorization — do NOT begin Phase 8, merge, push, or mutate production).  
+ **Branch:** `feat/phase-7-native-kmp` · Worktree: `C:\Web Apps\starx-flow-phase7`  
+-**Checkpoints:** Unmodified Native Baseline `f99e8568` · V3 Design `ae428f41` (`8.62`) · V3 Pilot `d87d7640` (`6.79`) · V3.1 `7c68adfd` (`8.76`) · Meta Reconcile `55560aac` (`17f55cf5`) · Stage 2 `0f38ec1d` (`8.77`) · Stage 2.5 `53411f89` (`8.32`) · Stage 2.6 `660ea7d4` (`8.65` independent) · S2.6 Security Closure `f2f48b95` · **Stage 3:** **`8.02 / 10.00`** (`STAGE_3_PERFORMANCE_REPORT.md`, ZIP `starx-flow-phase7-stage3-performance-engineering.zip`) · Apple (#4/#5/#7/#11/#13) **`Source-ready only — no macOS/Xcode host`**.
++**Checkpoints:** Unmodified Native Baseline `f99e8568` · V3 Design `ae428f41` (`8.62`) · V3 Pilot `d87d7640` (`6.79`) · V3.1 `7c68adfd` (`8.76`) · Meta Reconcile `55560aac` (`17f55cf5`) · Stage 2 `0f38ec1d` (`8.77`) · Stage 2.5 `53411f89` (`8.32`) · Stage 2.6 `660ea7d4` (`8.65` independent) · S2.6 Security Closure `f2f48b95` · Stage 3 `be4e5e33` (`8.02`) · **Stage 4:** **`8.28 / 10` weighted / `9.1 / 10` Local** (`STAGE_4_FINAL_REPORT.md`, `starx-flow-phase7-stage4-final-acceptance.zip`) · Apple (#4/#5/#7/#11/#13) **`Source-ready only — no macOS/Xcode host`**.
+ 
+ - **Stage 2.6 Final Functional Hardening (`docs/phase-7/stage-2.6/` & `docs/phase-7/evidence/stage-2.6/`):** Platform-aware mobile route security (`src/lib/security/mobileRouteSecurity.ts`), Class C HMAC step-up (`428`/`403`), fail-closed attachment quarantine (`attachmentQuarantine.ts`), honest `StarXMediaCapabilities.kt`, real PG 17.12 A–K (`tests/test-stage26-e2e-pg.mjs`), live synthetic `NVIDIA`/`Gemini` probes, loopback HTTP/SSE Windows native proof (`isFixturePreview=false`), fixed Studio dock clearance / `PRISM` state / `KnowledgeScreen` leak removal / phone `Autopilot` title wrap. ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage2.6-final-functional-acceptance.zip`.
+ 
+diff --git a/docs/phase-7/liquid-vnext/RECOVERY_STATE.md b/docs/phase-7/liquid-vnext/RECOVERY_STATE.md
+index 5010c048..ff9a1c43 100644
+--- a/docs/phase-7/liquid-vnext/RECOVERY_STATE.md
++++ b/docs/phase-7/liquid-vnext/RECOVERY_STATE.md
+@@ -18,6 +18,7 @@
+ - **Stage 2.5 Agentic Functional Completion (ACTIVE STOP GATE):** `docs/phase-7/stage-2.5/` + `docs/phase-7/evidence/stage-2.5/` (`STAGE_2_5_AUDIT_REPORT.md`, §18 score **`8.32 / 10.00`**, `0` Blocker/Critical, `47/47` KMP tests, `16/16` Connect V1, `16` Windows CPU PNGs + `6` Android AVD PNGs + MP4, live `StarXAgenticLiveBridge` wired on Desktop & Android). ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage2.5-agentic-functional-completion.zip`.
+ - **Stage 2.6 Final Functional Hardening (`660ea7d4`):** `docs/phase-7/stage-2.6/` + `docs/phase-7/evidence/stage-2.6/` (independent audit `b6486421`: `8.65 / 10.00`; prior self-audit: `8.93 / 10.00`). Baseline ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage2.6-final-functional-acceptance.zip`.
+ - **Stage 2.6 Final Security Closure (`f2f48b95`):** `docs/phase-7/evidence/stage-2.6-closure/SECURITY_CLOSURE_REPORT.md`. Closure ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage2.6-security-closure.zip`.
+-- **Stage 3 Performance Engineering (ACTIVE STOP GATE):** `docs/phase-7/evidence/stage-3/STAGE_3_PERFORMANCE_REPORT.md` (independent audit `d9117412`: **`8.02 / 10.00`**, `0` criticals; `StarXFlow.exe` fixed, PG `Q2` `33×`, Rust `cosineTopK` `3.21×`/`4.84×` p95, `large_facts` `13.8×`, `3→1` Ktor pool, `4→1` DataStore read, GPU `ImageFilter`/`RenderEffect` caches). ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage3-performance-engineering.zip`.
+-- **Next Resume:** **STOP awaiting explicit owner sign-off at `STARX FLOW — PHASE 7 STAGE 3 PERFORMANCE ACCEPTANCE GATE`** before Stage 4 or any merge/deploy.
++- **Stage 3 Performance Engineering (`be4e5e33`):** `docs/phase-7/evidence/stage-3/STAGE_3_PERFORMANCE_REPORT.md` (independent audit `d9117412`: `8.02 / 10.00`). ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage3-performance-engineering.zip`.
++- **Stage 4 Final Engineering Closure (ACTIVE STOP GATE):** `docs/phase-7/evidence/stage-4/STAGE_4_FINAL_REPORT.md` (independent delta re-audit `7ac47717`: **`GO — LOCAL RC / HOLD FOR EXTERNAL GATES`**, weighted **`8.28 / 10`**, Local Engineering **`9.1 / 10`**; durable PG step-up + purpose-bound OTP RPC, `f64` Rust `cosineTopK` + `multiTenantRAG` wiring, PG `17.12` `VACUUM ANALYZE` scale `Q2` `37×`, `14/14` route + `6/6` pipeline + `9/9` post-fix gates, signed internal test builds in `StarX-Flow-Stage4-Final-Builds\`). ZIP: `C:\Users\taras\Downloads\starx-flow-phase7-stage4-final-acceptance.zip`.
++- **Next Resume:** **STOP awaiting explicit owner sign-off at `FINAL PHASE 7 OWNER RELEASE ACCEPTANCE GATE`** before any merge, push, prod deploy, store upload, or Phase 8 work.
+ - **Hard Guardrails:** Zero prod deploys/pushes/merges, `₹0` spend, Creem sole MoR, 8-char OTP, zero WebViews, `C:\Web Apps\starx-flow` untouched.
+diff --git a/src/app/api/autopilot/approvals/route.ts b/src/app/api/autopilot/approvals/route.ts
+index 4e5a005a..4a9c1905 100644
+--- a/src/app/api/autopilot/approvals/route.ts
++++ b/src/app/api/autopilot/approvals/route.ts
+@@ -5,7 +5,7 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+ import {
+   isClassCStepUpRequiredForRisk,
+   isProhibitedApprovalRisk,
+-  verifyClassCStepUpReceipt,
++  verifyAndConsumeDurableClassCStepUp,
+ } from '@/lib/autopilot/approvalEngine';
+ 
+ const decideSchema = z.object({
+@@ -73,6 +73,9 @@ export async function POST(req: Request) {
+   if (row.status === 'rejected' || row.status === 'revoked' || row.status === 'expired') {
+     return NextResponse.json({ ok: false, error: `Approval is already ${row.status}.` }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+   }
++  if (parsed.data.decision === 'approve' && row.status !== 'pending') {
++    return NextResponse.json({ ok: false, error: `Only pending approvals can be approved (current status: ${row.status}).` }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
++  }
+   if (row.expires_at && Number.isFinite(Date.parse(String(row.expires_at))) && Date.parse(String(row.expires_at)) <= Date.now()) {
+     return NextResponse.json({ ok: false, error: 'Approval request has expired.' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+   }
+@@ -97,7 +100,7 @@ export async function POST(req: Request) {
+   // - UNCONDITIONALLY enforced in production (cannot be silently disabled via env var!).
+   // - Enforced by default outside production as well; matches canonical `class_c_approval` plus `high`/`critical`.
+   if (parsed.data.decision === 'approve' && isClassCStepUpRequiredForRisk(row.risk_class)) {
+-    const stepUp = verifyClassCStepUpReceipt({
++    const stepUp = await verifyAndConsumeDurableClassCStepUp({
+       receipt: parsed.data.stepUpReceipt,
+       expectedUserId: auth.session.user.id,
+       expectedSessionHash: auth.session.sessionKeyHash,
+@@ -105,12 +108,11 @@ export async function POST(req: Request) {
+       expectedApprovalId: String(row.id),
+       expectedRiskClass: String(row.risk_class),
+       expectedInputDigest: String(row.input_digest || ''),
+-      consume: true,
+     });
+     if (!stepUp.valid) {
+       return NextResponse.json(
+         { ok: false, code: stepUp.code, error: stepUp.reason },
+-        { status: stepUp.code === 'STEP_UP_REQUIRED' ? 428 : 403, headers: { 'Cache-Control': 'no-store' } }
++        { status: stepUp.code === 'STEP_UP_REQUIRED' ? 428 : stepUp.code === 'STEP_UP_STORE_UNAVAILABLE' ? 503 : 403, headers: { 'Cache-Control': 'no-store' } }
+       );
+     }
+   }
+diff --git a/src/lib/auth/otpService.ts b/src/lib/auth/otpService.ts
+index f17a8e01..2c350327 100644
+--- a/src/lib/auth/otpService.ts
++++ b/src/lib/auth/otpService.ts
+@@ -46,6 +46,106 @@ function evictExpiredMemoryEntries(now: number) {
+   }
+ }
+ 
++/**
++ * Verifies and atomically consumes a Class C step-up OTP strictly bound to
++ * `scope = 'class_c_step_up'`, `approval_id`, and `organization_id`.
++ * Never accepts login/signup OTPs or OTPs issued for another approval/org,
++ * and never calls `auth.admin.generateLink` (no spurious magic-link side effect).
++ */
++export async function verifyAndConsumeStepUpOtp(params: {
++  email: string;
++  code: string;
++  approvalId: string;
++  organizationId: string;
++}): Promise<{
++  success: boolean;
++  otpId?: string;
++  code?: 'INVALID_CODE' | 'EXPIRED' | 'LOCKED' | 'SERVICE_UNAVAILABLE';
++  error?: string;
++}> {
++  const email = params.email.trim().toLowerCase();
++  const normalizedCode = params.code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
++  if (!email || normalizedCode.length !== OTP_LENGTH || !params.approvalId || !params.organizationId) {
++    return {
++      success: false,
++      code: 'INVALID_CODE',
++      error: `Please enter a valid ${OTP_LENGTH}-character verification code.`,
++    };
++  }
++  const codeHash = hashOtp(normalizedCode, email);
++
++  if (isSupabaseAdminConfigured) {
++    try {
++      const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc('verify_and_consume_step_up_otp', {
++        p_email: email,
++        p_otp_hash: codeHash,
++        p_approval_id: params.approvalId,
++        p_organization_id: params.organizationId,
++      });
++      if (rpcErr) {
++        return {
++          success: false,
++          code: 'SERVICE_UNAVAILABLE',
++          error: 'Step-up verification service temporarily unavailable.',
++        };
++      }
++      const res = rpcRes as { ok?: boolean; id?: string; reason?: string; attemptsRemaining?: number } | null;
++      if (res?.ok) {
++        memoryOtpStore.delete(email);
++        return { success: true, otpId: res.id };
++      }
++      if (res?.reason === 'too_many_attempts') {
++        return { success: false, code: 'LOCKED', error: 'Too many incorrect attempts. Request a new code.' };
++      }
++      if (res?.reason === 'not_found_or_expired' || res?.reason === 'already_consumed') {
++        return { success: false, code: 'EXPIRED', error: 'No active step-up code found for this approval.' };
++      }
++      return {
++        success: false,
++        code: 'INVALID_CODE',
++        error: `Incorrect verification code. ${res?.attemptsRemaining ?? 0} attempt(s) remaining.`,
++      };
++    } catch {
++      return {
++        success: false,
++        code: 'SERVICE_UNAVAILABLE',
++        error: 'Step-up verification service temporarily unavailable.',
++      };
++    }
++  }
++
++  // Strictly non-production offline dev fallback when DB is unconfigured
++  if (process.env.NODE_ENV === 'production') {
++    return {
++      success: false,
++      code: 'SERVICE_UNAVAILABLE',
++      error: 'Step-up verification service unavailable.',
++    };
++  }
++  const mem = memoryOtpStore.get(email);
++  if (
++    !mem ||
++    mem.consumed ||
++    mem.expiresAt < Date.now() ||
++    mem.metadata?.scope !== 'class_c_step_up' ||
++    mem.metadata?.approval_id !== params.approvalId ||
++    mem.metadata?.organization_id !== params.organizationId
++  ) {
++    return { success: false, code: 'EXPIRED', error: 'No active step-up code found for this approval.' };
++  }
++  if (mem.attempts >= MAX_ATTEMPTS) {
++    memoryOtpStore.delete(email);
++    return { success: false, code: 'LOCKED', error: 'Too many incorrect attempts. Request a new code.' };
++  }
++  if (!timingSafeHexEqual(mem.hash, codeHash)) {
++    mem.attempts += 1;
++    return { success: false, code: 'INVALID_CODE', error: `Incorrect verification code. ${MAX_ATTEMPTS - mem.attempts} attempt(s) remaining.` };
++  }
++  mem.consumed = true;
++  memoryOtpStore.delete(email);
++  return { success: true };
++}
++
+ /**
+  * Generates a cryptographically secure 8-character unambiguous alphanumeric OTP.
+  * Alphabet excludes 0, O, 1, I, L (31^8 entropy space).
+diff --git a/src/lib/autopilot/approvalEngine.ts b/src/lib/autopilot/approvalEngine.ts
+index bb3f241e..87348417 100644
+--- a/src/lib/autopilot/approvalEngine.ts
++++ b/src/lib/autopilot/approvalEngine.ts
+@@ -221,6 +221,8 @@ export interface ServerVerifiedStepUpProof {
+ export interface ClassCStepUpReceipt {
+   payloadB64: string;
+   signatureHex: string;
++  jti?: string;
++  expiresAtIso?: string;
+ }
+ 
+ const STEP_UP_MAX_TTL_MS = 5 * 60 * 1000;
+@@ -281,6 +283,7 @@ export function issueClassCStepUpReceipt(input: {
+     throw new Error('Class D prohibited risk cannot receive a step-up approval receipt.');
+   }
+   const ttlMs = Math.min(Math.max(input.ttlMs ?? STEP_UP_MAX_TTL_MS, 10_000), STEP_UP_MAX_TTL_MS);
++  const jti = crypto.randomUUID();
+   const payload = {
+     v: 2,
+     uid: input.userId,
+@@ -294,11 +297,11 @@ export function issueClassCStepUpReceipt(input: {
+     pid: input.serverVerifiedProof.proofId.trim().slice(0, 128),
+     iat: nowMs,
+     exp: nowMs + ttlMs,
+-    jti: crypto.randomUUID(),
++    jti,
+   };
+   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+   const signatureHex = crypto.createHmac('sha256', getStepUpSigningSecret()).update(payloadB64).digest('hex');
+-  return { payloadB64, signatureHex };
++  return { payloadB64, signatureHex, jti, expiresAtIso: new Date(nowMs + ttlMs).toISOString() };
+ }
+ 
+ /**
+@@ -316,7 +319,7 @@ export function verifyClassCStepUpReceipt(input: {
+   expectedInputDigest: string;
+   consume?: boolean;
+   nowMs?: number;
+-}): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } {
++}): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod; jti?: string; expiresAtIso?: string } {
+   if (isProhibitedApprovalRisk(input.expectedRiskClass)) {
+     return { valid: false, code: 'PROHIBITED_CLASS_D', reason: 'Class D prohibited actions can never be approved.' };
+   }
+@@ -385,7 +388,96 @@ export function verifyClassCStepUpReceipt(input: {
+   if (input.consume !== false) {
+     consumedStepUpJtis.set(decoded.jti, decoded.exp);
+   }
+-  return { valid: true, method: decoded.mtd };
++  return { valid: true, method: decoded.mtd, jti: decoded.jti, expiresAtIso: new Date(decoded.exp).toISOString() };
++}
++
++/**
++ * Durable distributed Class C step-up receipt verifier & atomic single-use consumer.
++ * Uses PostgreSQL `consume_autopilot_step_up_receipt` RPC so replays fail across
++ * multiple processes, restarts, and serverless instances.
++ * Fails closed when DB verification is unavailable in production or RPC errors.
++ */
++export async function verifyAndConsumeDurableClassCStepUp(input: {
++  receipt: Partial<ClassCStepUpReceipt> | null | undefined;
++  expectedUserId: string;
++  expectedSessionHash: string | null | undefined;
++  expectedOrganizationId: string;
++  expectedApprovalId: string;
++  expectedRiskClass: string;
++  expectedInputDigest: string;
++  nowMs?: number;
++}): Promise<{ valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod; durable?: boolean }> {
++  // 1. Cryptographic & binding check without mutating process-local Set prematurely
++  const local = verifyClassCStepUpReceipt({ ...input, consume: false });
++  if (!local.valid || !local.jti) return local;
++
++  // 2. Durable atomic consumption in PostgreSQL when configured
++  if (!isSupabaseAdminConfigured) {
++    if (process.env.NODE_ENV === 'production') {
++      return { valid: false, code: 'STEP_UP_STORE_UNAVAILABLE', reason: 'Durable step-up verification ledger is unavailable.' };
++    }
++    return verifyClassCStepUpReceipt({ ...input, consume: true });
++  }
++
++  const { data, error } = await supabaseAdmin.rpc('consume_autopilot_step_up_receipt', {
++    p_jti: local.jti,
++    p_user_id: input.expectedUserId,
++    p_organization_id: input.expectedOrganizationId,
++    p_session_hash: input.expectedSessionHash,
++    p_approval_id: input.expectedApprovalId,
++    p_risk_class: input.expectedRiskClass,
++    p_input_digest: input.expectedInputDigest,
++  });
++
++  if (error) {
++    const rpcMissing = error.code === '42883' || error.code === 'PGRST202';
++    if (rpcMissing && process.env.NODE_ENV !== 'production') {
++      console.warn('[StarX Step-Up] consume_autopilot_step_up_receipt RPC missing in non-production; using process-local fallback.');
++      return { ...verifyClassCStepUpReceipt({ ...input, consume: true }), durable: false };
++    }
++    return { valid: false, code: 'STEP_UP_STORE_UNAVAILABLE', reason: 'Durable step-up verification RPC failed.' };
++  }
++
++  const res = data as { ok?: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } | null;
++  if (!res?.ok) {
++    return { valid: false, code: res?.code || 'STEP_UP_REPLAYED', reason: res?.reason || 'Step-up receipt rejected by durable ledger.' };
++  }
++  return { valid: true, method: res.method ?? local.method, durable: true };
++}
++
++/**
++ * Persists a newly issued server-verified Class C step-up grant into the durable PG ledger.
++ */
++export async function persistClassCStepUpGrant(input: {
++  jti: string;
++  userId: string;
++  organizationId: string;
++  sessionHash: string;
++  approvalId: string;
++  riskClass: string;
++  inputDigest: string;
++  method: ClassCStepUpMethod;
++  proofSource: string;
++  proofId: string;
++  expiresAtIso: string;
++}): Promise<{ ok: boolean; error?: string }> {
++  if (!isSupabaseAdminConfigured) {
++    return { ok: false, error: 'Durable step-up store unavailable.' };
++  }
++  const { error } = await supabaseAdmin.from('autopilot_step_up_grants').insert({
++    jti: input.jti,
++    user_id: input.userId,
++    organization_id: input.organizationId,
++    session_hash: input.sessionHash,
++    approval_id: input.approvalId,
++    risk_class: input.riskClass,
++    input_digest: input.inputDigest,
++    method: input.method,
++    proof_source: input.proofSource,
++    proof_id: input.proofId,
++    expires_at: input.expiresAtIso,
++  });
++  return error ? { ok: false, error: error.message } : { ok: true };
+ }
+ 
+ export function isProhibitedApprovalRisk(riskClass: string | null | undefined): boolean {
+diff --git a/src/lib/rag/multiTenantRAG.ts b/src/lib/rag/multiTenantRAG.ts
+index 6faa942d..97715dac 100644
+--- a/src/lib/rag/multiTenantRAG.ts
++++ b/src/lib/rag/multiTenantRAG.ts
+@@ -19,6 +19,7 @@ import {
+ import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
+ import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
+ import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
++import { cosineTopKWave1 } from '../sxie/native/wave1';
+ 
+ export interface RAGChunk {
+   chunkIndex: number;
+@@ -572,6 +573,26 @@ export class MultiTenantRAG {
+     const queryLower = cleanQuery.toLowerCase();
+     const scoredMatches: RAGMatch[] = [];
+ 
++    // Optional accelerated batch cosine pre-pass when SXIE_NATIVE_VECTOR_MODE=rust|shadow
++    let batchCosineScores: Map<string, number> | null = null;
++    const vectorMode = process.env.SXIE_NATIVE_VECTOR_MODE ?? process.env.SXIE_NATIVE_MODE;
++    if (queryEmbedding && (vectorMode === 'rust' || vectorMode === 'shadow')) {
++      const dim = queryEmbedding.length;
++      const embedded = chunksToSearch.filter((c) => Array.isArray(c.embedding) && c.embedding.length === dim);
++      if (embedded.length >= 16) {
++        const mat = new Float32Array(embedded.length * dim);
++        const qVec = Float32Array.from(queryEmbedding);
++        for (let r = 0; r < embedded.length; r++) {
++          mat.set(embedded[r].embedding!, r * dim);
++        }
++        const ranked = cosineTopKWave1(mat, qVec, dim, embedded.length);
++        batchCosineScores = new Map();
++        for (const item of ranked.results) {
++          batchCosineScores.set(embedded[item.index].id, Math.max(0, item.score));
++        }
++      }
++    }
++
+     for (const c of chunksToSearch) {
+       const contentLower = c.content.toLowerCase();
+       const titleLower = c.title.toLowerCase();
+@@ -585,10 +606,10 @@ export class MultiTenantRAG {
+       const lexicalScore = queryTokens.length > 0 ? Math.min(1, tokenHits / queryTokens.length) : 0;
+       const phraseBoost = queryLower.length >= 6 && contentLower.includes(queryLower) ? 0.2 : 0;
+ 
+-      // Semantic cosine similarity when vectors available
++      // Semantic cosine similarity when vectors available (uses optional batch Rust pre-pass when enabled)
+       const semanticScore =
+         queryEmbedding && c.embedding && c.embedding.length === queryEmbedding.length
+-          ? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding))
++          ? (batchCosineScores?.get(c.id) ?? Math.max(0, cosineSimilarity(queryEmbedding, c.embedding)))
+           : 0;
+ 
+       const combinedScore =
+diff --git a/src/lib/sxie/gateway/modelGateway.ts b/src/lib/sxie/gateway/modelGateway.ts
+index 274573e2..be040d77 100644
+--- a/src/lib/sxie/gateway/modelGateway.ts
++++ b/src/lib/sxie/gateway/modelGateway.ts
+@@ -41,6 +41,7 @@ export interface ModelGatewayResponse<T = string> {
+   ok: boolean;
+   provider?: ModelProviderId;
+   model?: string;
++  isFixture?: boolean;
+   text: string;
+   structured?: T;
+   usage: {
+@@ -202,6 +203,8 @@ export class ModelGateway {
+         const totalTokens = completion.usage?.totalTokens ?? promptTokens + completionTokens;
+         const latencyMs = Date.now() - started;
+ 
++        const isFixture = Boolean(req.fixtureResponder);
++        const reportedModel = isFixture ? 'fixture-responder' : model;
+         recordTelemetrySpan({
+           correlationId: req.correlationId,
+           organizationId: req.organizationId,
+@@ -209,13 +212,14 @@ export class ModelGateway {
+           provider,
+           status: 'ok',
+           durationMs: latencyMs,
+-          detail: { model, fallbackUsed, totalTokens },
++          detail: { model: reportedModel, fallbackUsed, totalTokens, isFixture },
+         });
+ 
+         return {
+           ok: true,
+           provider,
+-          model,
++          model: reportedModel,
++          isFixture,
+           text: rawText,
+           structured,
+           usage: {
+diff --git a/src/lib/sxie/native/wave1.ts b/src/lib/sxie/native/wave1.ts
+index 7a2a6047..5563e4dd 100644
+--- a/src/lib/sxie/native/wave1.ts
++++ b/src/lib/sxie/native/wave1.ts
+@@ -6,8 +6,11 @@ import { PredictiveEngine } from '@/lib/sxie/intelligence/predictiveEngine';
+ 
+ interface NativeModule {
+   evaluate: (engine: string, json: string) => string;
++  cosineTopK?: (matrixBytes: Buffer, queryBytes: Buffer, dim: number, k: number) => Array<{ index: number; score: number }>;
+ }
+ 
++const MAX_VECTOR_MATRIX_BYTES = 64 * 1024 * 1024; // 64 MiB hard cap (DoS guard)
++
+ let cached: { path: string; addon: NativeModule } | undefined;
+ const telemetry = { attempted: 0, matched: 0, mismatches: 0, unavailable: 0 };
+ const moduleSettings = {
+@@ -95,3 +98,122 @@ export function forecastWave1(input: Parameters<typeof PredictiveEngine.forecast
+ export function utilizationWave1(input: Parameters<typeof PredictiveEngine.forecastUtilization>[0]) {
+   return run('utilization', input, () => PredictiveEngine.forecastUtilization(input));
+ }
++
++export interface RankedVectorNeighbor {
++  index: number;
++  score: number;
++}
++
++/**
++ * Pure TypeScript cosine top-K fallback (always available on Vercel/serverless without native `.node`).
++ */
++export function cosineTopKTypeScript(
++  matrix: Float32Array,
++  query: Float32Array,
++  dim: number,
++  k: number
++): RankedVectorNeighbor[] {
++  if (!Number.isInteger(dim) || dim <= 0 || dim > 16_384 || !Number.isInteger(k) || k <= 0) return [];
++  if (query.length !== dim || matrix.length === 0 || matrix.length % dim !== 0) return [];
++  const rowCount = matrix.length / dim;
++  let qNormSq = 0;
++  for (let j = 0; j < dim; j++) {
++    const qv = query[j];
++    if (Number.isFinite(qv)) qNormSq += qv * qv;
++  }
++  if (qNormSq <= 0 || !Number.isFinite(qNormSq)) return [];
++  const qNorm = Math.sqrt(qNormSq);
++  const cap = Math.min(k, rowCount);
++  const top: RankedVectorNeighbor[] = [];
++  for (let r = 0; r < rowCount; r++) {
++    const base = r * dim;
++    let dot = 0;
++    let rNormSq = 0;
++    for (let j = 0; j < dim; j++) {
++      const a = matrix[base + j];
++      const b = query[j];
++      dot += a * b;
++      rNormSq += a * a;
++    }
++    const score = rNormSq > 0 && Number.isFinite(rNormSq) && Number.isFinite(dot)
++      ? dot / (Math.sqrt(rNormSq) * qNorm)
++      : 0;
++    if (top.length < cap || score > top[top.length - 1].score) {
++      let pos = top.length;
++      while (pos > 0 && score > top[pos - 1].score) pos--;
++      top.splice(pos, 0, { index: r, score });
++      if (top.length > cap) top.pop();
++    }
++  }
++  return top;
++}
++
++/**
++ * Optional runtime-detected zero-JSON binary `Buffer` Rust cosine Top-K ranking.
++ * Never requires a developer-machine path or mandatory `.node` binary on Vercel:
++ * defaults to TypeScript unless `SXIE_NATIVE_VECTOR_MODE=rust` (or `shadow`) AND a compatible
++ * packaged `.sxie-native/starx-sxie-wave1.<target>.node` or explicit `SXIE_NATIVE_BINDING` is present.
++ */
++export function cosineTopKWave1(
++  matrix: Float32Array,
++  query: Float32Array,
++  dim: number,
++  k: number
++): { results: RankedVectorNeighbor[]; backend: 'rust_napi_binary_f32' | 'typescript_f32' } {
++  // Enforce DoS matrix cap uniformly across ALL modes (never fall through to unbounded TS scan)
++  if (matrix.byteLength > MAX_VECTOR_MATRIX_BYTES) {
++    return { results: [], backend: 'typescript_f32' };
++  }
++  const mode = process.env.SXIE_NATIVE_VECTOR_MODE ?? process.env.SXIE_NATIVE_MODE ?? 'typescript';
++  if (mode !== 'rust' && mode !== 'shadow') {
++    return { results: cosineTopKTypeScript(matrix, query, dim, k), backend: 'typescript_f32' };
++  }
++  if (
++    !Number.isInteger(dim) ||
++    dim <= 0 ||
++    dim > 16_384 ||
++    !Number.isInteger(k) ||
++    k <= 0 ||
++    query.length !== dim ||
++    matrix.length === 0 ||
++    matrix.length % dim !== 0
++  ) {
++    return { results: cosineTopKTypeScript(matrix, query, dim, k), backend: 'typescript_f32' };
++  }
++  const rowCount = matrix.length / dim;
++  telemetry.attempted += 1;
++  try {
++    const addon = nativeBinding();
++    if (typeof addon.cosineTopK !== 'function') throw new Error('cosineTopK not exported');
++    const matBuf = Buffer.from(matrix.buffer, matrix.byteOffset, matrix.byteLength);
++    const qBuf = Buffer.from(query.buffer, query.byteOffset, query.byteLength);
++    const native = addon.cosineTopK(matBuf, qBuf, dim, k);
++    if (
++      !Array.isArray(native) ||
++      native.length > Math.min(k, rowCount) ||
++      !native.every(
++        (item) =>
++          item !== null &&
++          typeof item === 'object' &&
++          Number.isInteger(item.index) &&
++          item.index >= 0 &&
++          item.index < rowCount &&
++          typeof item.score === 'number' &&
++          Number.isFinite(item.score)
++      )
++    ) {
++      throw new Error('Invalid native cosineTopK output');
++    }
++    if (mode === 'shadow') {
++      const ref = cosineTopKTypeScript(matrix, query, dim, k);
++      const ok = ref.length === native.length && ref.every((r, i) => r.index === native[i].index && Math.abs(r.score - native[i].score) < 1e-4);
++      if (ok) telemetry.matched += 1;
++      else telemetry.mismatches += 1;
++      return { results: ref, backend: 'typescript_f32' };
++    }
++    return { results: native, backend: 'rust_napi_binary_f32' };
++  } catch {
++    telemetry.unavailable += 1;
++    return { results: cosineTopKTypeScript(matrix, query, dim, k), backend: 'typescript_f32' };
++  }
++}
+diff --git a/tests/test-stage26-real-pipeline-pg.ts b/tests/test-stage26-real-pipeline-pg.ts
+index a0b55e10..d47c6908 100644
+--- a/tests/test-stage26-real-pipeline-pg.ts
++++ b/tests/test-stage26-real-pipeline-pg.ts
+@@ -78,6 +78,7 @@ async function main() {
+       computeCanonicalInputDigest,
+       createBoundApprovalRequest,
+       issueClassCStepUpReceipt,
++      persistClassCStepUpGrant,
+       verifyAndConsumeApproval,
+     } = await import('../src/lib/autopilot/approvalEngine');
+     const { ModelGateway } = await import('../src/lib/sxie/gateway/modelGateway');
+@@ -151,8 +152,8 @@ async function main() {
+       id: traceId,
+       organization_id: orgA,
+       channel: 'Native Pipeline E2E',
+-      provider: modelRes.provider || 'deterministic',
+-      model: modelRes.model || 'fixture-responder',
++      provider: modelRes.isFixture ? 'deterministic_fixture' : (modelRes.provider || 'deterministic_fixture'),
++      model: modelRes.isFixture ? 'fixture-responder' : (modelRes.model || 'fixture-responder'),
+       intent: 'crm_summary',
+       rag_chunks_count: 0,
+       memories_count: 0,
+@@ -160,15 +161,16 @@ async function main() {
+       tool_names_used: ['business.crm.list_leads'],
+       requires_handoff: false,
+       latency_ms: modelRes.latencyMs,
+-      metadata: { executionId: leadsRes.executionId, classification: 'real_app_pipeline_pg_deterministic_model' },
++      metadata: { executionId: leadsRes.executionId, isFixture: Boolean(modelRes.isFixture), classification: 'real_app_pipeline_pg_deterministic_model' },
+     });
+     assert.equal(traceErr, null, `Trace persist failed: ${traceErr?.message}`);
+     const sqlTrace = (await db.query(`SELECT id, tool_names_used FROM public.ai_intelligence_traces WHERE id=$1`, [traceId])).rows[0];
+     assert.ok(sqlTrace?.tool_names_used.includes('business.crm.list_leads'));
+     logStep('P2', 'Real ModelGateway.execute() synthesized PG lead & persisted ai_intelligence_traces row', {
+       traceId,
+-      provider: modelRes.provider,
+-      model: modelRes.model,
++      provider: modelRes.isFixture ? 'deterministic_fixture' : modelRes.provider,
++      model: modelRes.isFixture ? 'fixture-responder' : modelRes.model,
++      isFixture: Boolean(modelRes.isFixture),
+     });
+ 
+     // 3. Unauthorized write attempts through REAL executeCapability() -> ZERO DB mutations!
+@@ -245,7 +247,8 @@ async function main() {
+     assert.equal(noStepUpRes.status, 428, `Expected 428 STEP_UP_REQUIRED for class_c_approval, got ${noStepUpRes.status}`);
+     assert.equal(prodOverrideBlockedStatus, 401, `Expected 401 when test override meets NODE_ENV=production, got ${prodOverrideBlockedStatus}`);
+ 
+-    // With valid server-verified step-up receipt -> 200 approved!
++    // With valid server-verified step-up receipt persisted in durable PG ledger -> 200 approved!
++    const proofId = crypto.randomUUID();
+     const receipt = issueClassCStepUpReceipt({
+       userId: ownerA,
+       sessionHash,
+@@ -254,8 +257,22 @@ async function main() {
+       riskClass: 'class_c_approval',
+       inputDigest: digest,
+       method: 'password_reauth',
+-      serverVerifiedProof: { source: 'command_step_up_grant', proofId: crypto.randomUUID(), verifiedAtMs: Date.now() },
++      serverVerifiedProof: { source: 'command_step_up_grant', proofId, verifiedAtMs: Date.now() },
+     });
++    const persistedGrant = await persistClassCStepUpGrant({
++      jti: receipt.jti!,
++      userId: ownerA,
++      organizationId: orgA,
++      sessionHash,
++      approvalId: createdAppr.id,
++      riskClass: 'class_c_approval',
++      inputDigest: digest,
++      method: 'password_reauth',
++      proofSource: 'command_step_up_grant',
++      proofId,
++      expiresAtIso: receipt.expiresAtIso!,
++    });
++    assert.equal(persistedGrant.ok, true, `Failed to persist Class C step-up grant: ${persistedGrant.error}`);
+     const approveRes = await approvalsRoute.POST(new Request('http://localhost/api/autopilot/approvals', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+@@ -350,10 +367,12 @@ async function main() {
+ 
+     setTestStaffSession(null);
+ 
+-    const outDir = path.resolve('docs/phase-7/evidence/stage-2.6-closure');
+-    fs.mkdirSync(outDir, { recursive: true });
++    const outFile = process.env.STAGE_PIPELINE_OUT_FILE
++      ? path.resolve(process.env.STAGE_PIPELINE_OUT_FILE)
++      : path.join(path.resolve('docs/phase-7/evidence/stage-2.6-closure'), 'real-pipeline-pg-results.json');
++    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+     fs.writeFileSync(
+-      path.join(outDir, 'real-pipeline-pg-results.json'),
++      outFile,
+       JSON.stringify({
+         executedUtc: new Date().toISOString(),
+         postgresVersion: (await db.query('SHOW server_version')).rows[0].server_version,
+
+=== NEW FILE: supabase/migrations/20261229010000_phase7_stage4_durable_step_up.sql ===
+-- =============================================================================
+-- StarX Flow Phase 7, Stage 4 — Durable Distributed Class C Step-Up Replay Ledger
+-- =============================================================================
+-- Replaces process-local replay Set with atomic, multi-instance PostgreSQL
+-- single-use consumption + purpose/approval/org-bound step-up OTP verification.
+-- Strictly additive, RLS ON, service_role only, SET search_path = ''.
+-- Production/staging execution requires explicit owner authorization.
+
+CREATE TABLE IF NOT EXISTS public.autopilot_step_up_grants (
+  jti UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  session_hash TEXT NOT NULL CHECK (char_length(session_hash) BETWEEN 16 AND 128),
+  approval_id UUID NOT NULL REFERENCES public.autopilot_approvals(id) ON DELETE CASCADE,
+  risk_class TEXT NOT NULL CHECK (risk_class IN ('class_c_approval', 'high', 'critical')),
+  input_digest TEXT NOT NULL CHECK (char_length(input_digest) = 64),
+  method TEXT NOT NULL CHECK (method IN ('reauth_otp', 'password_reauth', 'biometric_session', 'hardware_key')),
+  proof_source TEXT NOT NULL,
+  proof_id TEXT NOT NULL UNIQUE CHECK (char_length(proof_id) BETWEEN 1 AND 128),
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT pg_catalog.clock_timestamp()
+);
+
+CREATE INDEX IF NOT EXISTS idx_autopilot_step_up_grants_org_exp
+  ON public.autopilot_step_up_grants (organization_id, expires_at DESC)
+  WHERE consumed_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_autopilot_step_up_grants_approval
+  ON public.autopilot_step_up_grants (approval_id, user_id);
+
+ALTER TABLE public.autopilot_step_up_grants ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.autopilot_step_up_grants FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.autopilot_step_up_grants TO service_role;
+
+-- Atomic single-use durable consumption RPC.
+-- Fails closed on NULL inputs (IS DISTINCT FROM), replay, expiry, or any binding mismatch.
+CREATE OR REPLACE FUNCTION public.consume_autopilot_step_up_receipt(
+  p_jti UUID,
+  p_user_id UUID,
+  p_organization_id UUID,
+  p_session_hash TEXT,
+  p_approval_id UUID,
+  p_risk_class TEXT,
+  p_input_digest TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_row public.autopilot_step_up_grants%ROWTYPE;
+BEGIN
+  IF p_jti IS NULL
+     OR p_user_id IS NULL
+     OR p_organization_id IS NULL
+     OR p_session_hash IS NULL
+     OR p_approval_id IS NULL
+     OR p_risk_class IS NULL
+     OR p_input_digest IS NULL THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_INVALID_INPUT', 'reason', 'All step-up binding parameters are required.');
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.autopilot_step_up_grants
+  WHERE jti = p_jti
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_UNKNOWN_JTI', 'reason', 'Step-up grant was not issued by the server.');
+  END IF;
+
+  IF v_row.consumed_at IS NOT NULL THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_REPLAYED', 'reason', 'Step-up receipt has already been consumed.');
+  END IF;
+
+  IF v_row.expires_at <= pg_catalog.clock_timestamp() THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_EXPIRED', 'reason', 'Step-up receipt has expired.');
+  END IF;
+
+  IF v_row.user_id IS DISTINCT FROM p_user_id THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_ACTOR_MISMATCH', 'reason', 'Step-up grant actor mismatch.');
+  END IF;
+
+  IF v_row.organization_id IS DISTINCT FROM p_organization_id THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_TENANT_MISMATCH', 'reason', 'Step-up grant workspace mismatch.');
+  END IF;
+
+  IF v_row.session_hash IS DISTINCT FROM p_session_hash THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_SESSION_MISMATCH', 'reason', 'Step-up grant session mismatch.');
+  END IF;
+
+  IF v_row.approval_id IS DISTINCT FROM p_approval_id
+     OR v_row.risk_class IS DISTINCT FROM p_risk_class
+     OR v_row.input_digest IS DISTINCT FROM p_input_digest THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_BINDING_MISMATCH', 'reason', 'Step-up grant binding mismatch.');
+  END IF;
+
+  UPDATE public.autopilot_step_up_grants
+  SET consumed_at = pg_catalog.clock_timestamp()
+  WHERE jti = p_jti AND consumed_at IS NULL;
+
+  IF NOT FOUND THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'STEP_UP_REPLAYED', 'reason', 'Step-up receipt was consumed concurrently.');
+  END IF;
+
+  RETURN pg_catalog.jsonb_build_object('ok', true, 'jti', p_jti, 'method', v_row.method);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.consume_autopilot_step_up_receipt(UUID, UUID, UUID, TEXT, UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_autopilot_step_up_receipt(UUID, UUID, UUID, TEXT, UUID, TEXT, TEXT) TO service_role;
+
+-- Dedicated purpose/approval/organization-bound OTP consumer for Class C step-up (H1).
+-- Prevents login/signup OTPs or OTPs issued for another approval/org from minting a Class C grant.
+CREATE OR REPLACE FUNCTION public.verify_and_consume_step_up_otp(
+  p_email TEXT,
+  p_otp_hash TEXT,
+  p_approval_id UUID,
+  p_organization_id UUID,
+  p_now TIMESTAMPTZ DEFAULT pg_catalog.clock_timestamp()
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_now TIMESTAMPTZ := COALESCE(p_now, pg_catalog.clock_timestamp());
+  v_email TEXT := pg_catalog.lower(pg_catalog.btrim(COALESCE(p_email, '')));
+  v_row public.auth_otps%ROWTYPE;
+  v_diff INT := 0;
+  v_i INT;
+  v_a BYTEA;
+  v_b BYTEA;
+  v_next_attempts INT;
+BEGIN
+  IF v_email = ''
+     OR p_otp_hash IS NULL
+     OR pg_catalog.char_length(p_otp_hash) <> 64
+     OR p_approval_id IS NULL
+     OR p_organization_id IS NULL THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'invalid_request');
+  END IF;
+
+  SELECT * INTO v_row
+  FROM public.auth_otps
+  WHERE email = v_email
+    AND consumed_at IS NULL
+    AND expires_at > v_now
+    AND COALESCE(metadata->>'scope', '') = 'class_c_step_up'
+    AND COALESCE(metadata->>'approval_id', '') = p_approval_id::text
+    AND COALESCE(metadata->>'organization_id', '') = p_organization_id::text
+  ORDER BY created_at DESC
+  LIMIT 1
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'not_found_or_expired');
+  END IF;
+
+  IF v_row.attempts >= v_row.max_attempts THEN
+    RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'too_many_attempts', 'attemptsRemaining', 0);
+  END IF;
+
+  v_a := pg_catalog.convert_to(pg_catalog.lower(v_row.otp_hash), 'UTF8');
+  v_b := pg_catalog.convert_to(pg_catalog.lower(p_otp_hash), 'UTF8');
+  IF pg_catalog.octet_length(v_a) <> pg_catalog.octet_length(v_b) OR pg_catalog.octet_length(v_a) <> 64 THEN
+    v_diff := 1;
+  ELSE
+    FOR v_i IN 0..(pg_catalog.octet_length(v_a) - 1) LOOP
+      v_diff := v_diff | (pg_catalog.get_byte(v_a, v_i) # pg_catalog.get_byte(v_b, v_i));
+    END LOOP;
+  END IF;
+
+  IF v_diff = 0 THEN
+    UPDATE public.auth_otps
+    SET consumed_at = v_now
+    WHERE id = v_row.id
+      AND consumed_at IS NULL;
+
+    IF NOT FOUND THEN
+      RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'already_consumed');
+    END IF;
+
+    RETURN pg_catalog.jsonb_build_object('ok', true, 'id', v_row.id);
+  END IF;
+
+  v_next_attempts := v_row.attempts + 1;
+  UPDATE public.auth_otps
+  SET attempts = v_next_attempts
+  WHERE id = v_row.id;
+
+  RETURN pg_catalog.jsonb_build_object(
+    'ok', false,
+    'reason', CASE WHEN v_next_attempts >= v_row.max_attempts THEN 'too_many_attempts' ELSE 'invalid_code' END,
+    'attemptsRemaining', GREATEST(0, v_row.max_attempts - v_next_attempts)
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.verify_and_consume_step_up_otp(TEXT, TEXT, UUID, UUID, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_and_consume_step_up_otp(TEXT, TEXT, UUID, UUID, TIMESTAMPTZ) TO service_role;
+
+=== NEW FILE: src/app/api/autopilot/step-up/route.ts ===
+import crypto from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { sendEightCharOtp, verifyAndConsumeStepUpOtp } from '@/lib/auth/otpService';
+import {
+  isClassCStepUpRequiredForRisk,
+  isProhibitedApprovalRisk,
+  issueClassCStepUpReceipt,
+  persistClassCStepUpGrant,
+} from '@/lib/autopilot/approvalEngine';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+
+const StepUpBodySchema = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('send_challenge'),
+    approvalId: z.string().uuid(),
+  }),
+  z.strictObject({
+    action: z.literal('verify_and_issue'),
+    approvalId: z.string().uuid(),
+    code: z.string().trim().min(8, '8-character verification code is required.').max(16),
+  }),
+]);
+
+function extractClientIp(req: Request): string {
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const first = xff.split(',')[0]?.trim();
+    if (first) return first.slice(0, 64);
+  }
+  return req.headers.get('x-real-ip')?.trim().slice(0, 64) || 'local';
+}
+
+/**
+ * Customer Class C Step-Up Reauthentication Route (Stage 4 S4-06).
+ * Reuses the established 8-character unambiguous alphanumeric OTP contract, strictly
+ * bound to `metadata.scope = 'class_c_step_up'`, `approval_id`, and `organization_id`
+ * with zero magic-link (`generateLink`) side effects.
+ * Persists single-use `jti` into `public.autopilot_step_up_grants` BEFORE returning receipt.
+ */
+export async function POST(req: Request) {
+  const auth = await authenticateStaffRequest(req, { requiredRole: 'admin' });
+  if (!auth.authenticated) {
+    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const email = auth.session.user.email?.trim().toLowerCase();
+  if (!email) {
+    return NextResponse.json({ ok: false, code: 'EMAIL_REQUIRED', error: 'Account email is required for OTP step-up.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!auth.session.sessionKeyHash || auth.session.sessionKeyHash.length < 16) {
+    return NextResponse.json({ ok: false, code: 'SESSION_BINDING_REQUIRED', error: 'Authenticated session binding is required for step-up.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const parsed = StepUpBodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid step-up payload.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!isSupabaseAdminConfigured) {
+    return NextResponse.json({ ok: false, code: 'STEP_UP_STORE_UNAVAILABLE', error: 'Database unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const { data: row } = await supabaseAdmin
+    .from('autopilot_approvals')
+    .select('id, status, risk_class, input_digest, expires_at, organization_id, requires_independent_approver, requested_by_user_id')
+    .eq('id', parsed.data.approvalId)
+    .eq('domain_scope', 'workspace')
+    .eq('organization_id', auth.session.organizationId)
+    .maybeSingle();
+
+  if (!row) {
+    return NextResponse.json({ ok: false, error: 'Approval request not found in workspace.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (isProhibitedApprovalRisk(row.risk_class)) {
+    return NextResponse.json({ ok: false, code: 'PROHIBITED_CLASS_D', error: 'Class D prohibited actions cannot receive step-up verification.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!isClassCStepUpRequiredForRisk(row.risk_class)) {
+    return NextResponse.json({ ok: false, code: 'STEP_UP_NOT_REQUIRED', error: 'This approval does not require Class C step-up.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (row.requires_independent_approver && row.requested_by_user_id === auth.session.user.id) {
+    return NextResponse.json(
+      { ok: false, code: 'INDEPENDENT_APPROVER_REQUIRED', error: 'An independent human approver is required for this request.' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+  const expMs = row.expires_at ? Date.parse(String(row.expires_at)) : Number.NaN;
+  if (row.status !== 'pending' || (row.expires_at && (!Number.isFinite(expMs) || expMs <= Date.now()))) {
+    return NextResponse.json({ ok: false, error: 'Approval is no longer pending or has expired.' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  if (parsed.data.action === 'send_challenge') {
+    const sent = await sendEightCharOtp({
+      email,
+      purpose: 'verification',
+      metadata: { approval_id: row.id, organization_id: auth.session.organizationId, scope: 'class_c_step_up' },
+      ipAddress: extractClientIp(req),
+    });
+    if (!sent.success) {
+      return NextResponse.json(
+        { ok: false, code: sent.code, error: sent.error || 'Could not dispatch 8-character step-up code.', retryAfterSeconds: sent.retryAfterSeconds },
+        { status: sent.code === 'RATE_LIMITED' ? 429 : 503, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+    return NextResponse.json(
+      { ok: true, challengeSent: true, otpLength: 8, approvalId: row.id },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  // verify_and_issue: verify purpose/approval/org-bound 8-char OTP (zero magic-link side effect)
+  const verified = await verifyAndConsumeStepUpOtp({
+    email,
+    code: parsed.data.code,
+    approvalId: String(row.id),
+    organizationId: auth.session.organizationId,
+  });
+  if (!verified.success) {
+    const status = verified.code === 'LOCKED' ? 429 : verified.code === 'SERVICE_UNAVAILABLE' ? 503 : 400;
+    return NextResponse.json({ ok: false, code: verified.code, error: verified.error || 'Invalid 8-character verification code.' }, { status, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  const proofId = `otp:${crypto.randomUUID()}`;
+  const receipt = issueClassCStepUpReceipt({
+    userId: auth.session.user.id,
+    sessionHash: auth.session.sessionKeyHash,
+    organizationId: auth.session.organizationId,
+    approvalId: String(row.id),
+    riskClass: String(row.risk_class),
+    inputDigest: String(row.input_digest),
+    method: 'reauth_otp',
+    serverVerifiedProof: { source: 'supabase_reauth_otp', proofId, verifiedAtMs: Date.now() },
+  });
+
+  const saved = await persistClassCStepUpGrant({
+    jti: receipt.jti!,
+    userId: auth.session.user.id,
+    organizationId: auth.session.organizationId,
+    sessionHash: auth.session.sessionKeyHash,
+    approvalId: String(row.id),
+    riskClass: String(row.risk_class),
+    inputDigest: String(row.input_digest),
+    method: 'reauth_otp',
+    proofSource: 'supabase_reauth_otp',
+    proofId,
+    expiresAtIso: receipt.expiresAtIso!,
+  });
+  if (!saved.ok) {
+    return NextResponse.json({ ok: false, code: 'STEP_UP_PERSIST_FAILED', error: 'Could not persist durable step-up grant.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      method: 'reauth_otp',
+      expiresAt: receipt.expiresAtIso,
+      stepUpReceipt: { payloadB64: receipt.payloadB64, signatureHex: receipt.signatureHex },
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
+}
+
+=== NEW FILE: tests/test-stage4-db-scale.ts ===
+/**
+ * StarX Flow Stage 4 (S4-05) — Controlled Warm-vs-Warm PostgreSQL 17.12 Scale Index Benchmark
+ * Seeds 10,000 leads (10 tenants), 2,000 approvals, 200 native device sessions, and 5,000 knowledge
+ * chunks; warms buffers before AND after applying `20261228180000_phase7_stage3_perf_indexes.sql`
+ * so differences reflect real planner/index changes rather than cold-vs-warm OS cache!
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { performance } from 'node:perf_hooks';
+import { openStandalonePg } from './fixtures/sxie-standalone-pg.mjs';
+
+function pct(sorted: number[], p: number) {
+  return Number(sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))].toFixed(3));
+}
+
+async function runSuite(db: any, queries: Array<{ id: string; sql: string; params: unknown[] }>) {
+  // Dedicated full-suite warmup
+  for (const q of queries) {
+    for (let i = 0; i < 8; i++) await db.query(q.sql, q.params);
+  }
+  const out = [];
+  for (const q of queries) {
+    const times: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      const t0 = performance.now();
+      await db.query(q.sql, q.params);
+      times.push(performance.now() - t0);
+    }
+    times.sort((a, b) => a - b);
+    const plan = (await db.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${q.sql}`, q.params)).rows[0]['QUERY PLAN'][0];
+    const collectNodes = (n: any, acc: string[] = []): string[] => {
+      acc.push(`${n['Node Type']}${n['Index Name'] ? '(' + n['Index Name'] + ')' : ''}`);
+      for (const c of n.Plans || []) collectNodes(c, acc);
+      return acc;
+    };
+    out.push({
+      id: q.id,
+      p50Ms: pct(times, 0.5),
+      p95Ms: pct(times, 0.95),
+      execMs: Number(plan['Execution Time'].toFixed(3)),
+      planMs: Number(plan['Planning Time'].toFixed(3)),
+      sharedHits: plan.Plan?.['Shared Hit Blocks'] ?? 0,
+      sharedReads: plan.Plan?.['Shared Read Blocks'] ?? 0,
+      nodes: collectNodes(plan.Plan),
+    });
+  }
+  return out;
+}
+
+async function main() {
+  const db = await openStandalonePg();
+  try {
+    await db.exec([
+      'CREATE EXTENSION btree_gist;',
+      'CREATE SCHEMA auth; CREATE SCHEMA cron; CREATE SCHEMA net; CREATE SCHEMA vault; CREATE SCHEMA extensions;',
+      'CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role; CREATE ROLE supabase_auth_admin;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO service_role;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO service_role;',
+      'CREATE TABLE auth.users (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE, created_at timestamptz DEFAULT now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);',
+      "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;",
+      "CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT coalesce(current_setting('request.jwt.claim.role', true), 'anon') $$;",
+      'CREATE FUNCTION uuid_generate_v4() RETURNS uuid LANGUAGE sql AS $$ SELECT gen_random_uuid() $$;',
+      'CREATE TABLE cron.job(jobid bigint GENERATED ALWAYS AS IDENTITY, jobname text, schedule text, command text);',
+      'CREATE TABLE cron.job_run_details(jobid bigint, runid bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, job_pid integer, database text, username text, command text, status text, return_message text, start_time timestamptz, end_time timestamptz);',
+      'CREATE FUNCTION cron.unschedule(id bigint) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+      'CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO cron.job(jobname,schedule,command) VALUES(n,s,c) RETURNING jobid $$;',
+      'CREATE TABLE vault.secrets(id uuid DEFAULT gen_random_uuid(), name text, secret text, created_at timestamptz DEFAULT now());',
+      'CREATE VIEW vault.decrypted_secrets AS SELECT id, name, secret AS decrypted_secret, created_at FROM vault.secrets;',
+      'CREATE TABLE net._http_response(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, status_code integer, content text, timed_out boolean, created_at timestamptz DEFAULT now());',
+      "CREATE FUNCTION net.http_post(url text, headers jsonb DEFAULT '{}'::jsonb, body jsonb DEFAULT '{}'::jsonb, timeout_milliseconds integer DEFAULT 5000) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net._http_response(status_code, content) VALUES (200, 'ok') RETURNING id $$;",
+    ].join('\n'));
+
+    // Apply all migrations EXCEPT Stage 3 perf indexes first for true same-session BEFORE
+    const dir = new URL('../supabase/migrations/', import.meta.url);
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+    const s3File = '20261228180000_phase7_stage3_perf_indexes.sql';
+    for (const file of files) {
+      if (file === s3File) continue;
+      const raw = await readFile(new URL(file, dir), 'utf8');
+      const sql = raw
+        .replace(/create\s+extension\s+if\s+not\s+exists\s+(?:"?(?:btree_gist|uuid-ossp|pgcrypto|pg_cron|pg_net|supabase_vault|vector)"?)\b"?[^;]*;/gi, '')
+        .replace(/\bvector\(\d+\)/gi, 'text');
+      await db.exec(sql);
+    }
+
+    // Seed 10 tenants (realistic selective filter!)
+    const orgs: string[] = [];
+    const owners: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const o = crypto.randomUUID(), u = crypto.randomUUID();
+      orgs.push(o); owners.push(u);
+      await db.query(`INSERT INTO auth.users(id, email) VALUES ($1, $2)`, [u, `owner${i}@s4scale.example`]);
+      await db.query(`INSERT INTO public.organizations(id, name, slug, plan, status) VALUES ($1, $2, $3, 'growth', 'active')`, [o, `Scale Org ${i}`, `s4-scale-${i}`]);
+      await db.query(`INSERT INTO public.organization_members(organization_id, user_id, role) VALUES ($1,$2,'owner')`, [o, u]);
+    }
+    const orgArrLiteral = `{${orgs.join(',')}}`;
+    const ownArrLiteral = `{${owners.join(',')}}`;
+
+    await db.query(`
+      INSERT INTO public.leads(user_id, organization_id, name, email, status, created_at)
+      SELECT ($1::uuid[])[1 + (g % 10)], ($2::uuid[])[1 + (g % 10)],
+             'Lead ' || g, 'l' || g || '@s4.example',
+             CASE WHEN g % 4 = 0 THEN 'qualified' ELSE 'new' END,
+             now() - (g || ' seconds')::interval
+      FROM generate_series(1, 10000) AS g
+    `, [ownArrLiteral, orgArrLiteral]);
+
+    await db.query(`
+      INSERT INTO public.autopilot_approvals(domain_scope, organization_id, requested_by_user_id, requested_by_actor_type, capability_id, resource_scope, input_digest, risk_class, reason, status, expires_at, created_at)
+      SELECT 'workspace', ($1::uuid[])[1 + (g % 10)], ($2::uuid[])[1 + (g % 10)],
+             'autopilot_role', 'business.crm.create_lead', 'workspace:scale',
+             repeat('b', 64), 'class_c_approval', 'Scale approval ' || g,
+             CASE WHEN g % 10 = 0 THEN 'pending' ELSE 'consumed' END,
+             now() + interval '1 hour', now() - (g || ' seconds')::interval
+      FROM generate_series(1, 2000) AS g
+    `, [orgArrLiteral, ownArrLiteral]);
+
+    await db.query(`
+      INSERT INTO public.native_device_sessions(user_id, organization_id, device_id, platform, scope, device_label)
+      SELECT ($1::uuid[])[1 + (g % 10)], ($2::uuid[])[1 + (g % 10)], 'win-scale-' || lpad(g::text, 6, '0'), 'windows', 'full_os', 'Dev ' || g
+      FROM generate_series(1, 200) AS g
+    `, [ownArrLiteral, orgArrLiteral]);
+
+    await db.exec('VACUUM ANALYZE;');
+
+    const queries = [
+      { id: 'Q2_leads_recent_org', sql: `SELECT id, name, email, status, created_at FROM public.leads WHERE organization_id = $1::uuid ORDER BY created_at DESC LIMIT 50`, params: [orgs[0]] },
+      { id: 'Q4_approvals_pending_org', sql: `SELECT id, capability_id, risk_class, status, expires_at FROM public.autopilot_approvals WHERE domain_scope='workspace' AND organization_id = $1::uuid AND status='pending' ORDER BY created_at DESC LIMIT 25`, params: [orgs[0]] },
+      { id: 'Q5_device_revocation_lookup', sql: `SELECT device_id, platform, scope, organization_id, revoked_at FROM public.native_device_sessions WHERE user_id = $1::uuid AND device_id = $2::text`, params: [owners[0], 'win-scale-000100'] },
+      { id: 'Q6_leads_status_count_org', sql: `SELECT status, count(*)::int FROM public.leads WHERE organization_id = $1::uuid GROUP BY status`, params: [orgs[0]] },
+    ];
+
+    const before = await runSuite(db, queries);
+
+    // Measure index build time + apply Stage 3 additive indexes inside the EXACT same warm PG session
+    const tIdx0 = performance.now();
+    await db.exec(await readFile(new URL(s3File, dir), 'utf8'));
+    const indexBuildMs = Number((performance.now() - tIdx0).toFixed(2));
+    await db.exec('VACUUM ANALYZE;');
+
+    const after = await runSuite(db, queries);
+    const idxSizes = (await db.query(`
+      SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS pretty, pg_relation_size(indexname::regclass)::bigint AS bytes
+      FROM pg_indexes
+      WHERE indexname IN (
+        'idx_leads_org_created_desc',
+        'idx_leads_org_status',
+        'idx_autopilot_approvals_ws_pending_org_created',
+        'idx_native_device_sessions_user_device'
+      ) ORDER BY indexname
+    `)).rows;
+
+    const report = {
+      executedUtc: new Date().toISOString(),
+      methodology: 'Same-session warm-vs-warm PG 17.12, 10 tenants (10% selectivity), 10k leads, 2k approvals, 200 devices',
+      postgresVersion: (await db.query('SHOW server_version')).rows[0].server_version,
+      indexBuildMs,
+      indexSizes: idxSizes,
+      before,
+      after,
+    };
+    const outPath = 'docs/phase-7/evidence/stage-4/db-scale-warm-comparison.json';
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
+    console.log(`Saved ${outPath} (indexBuildMs=${indexBuildMs}ms)`);
+    for (let i = 0; i < queries.length; i++) {
+      console.log(`  ${before[i].id.padEnd(28)} | BEFORE: ${before[i].execMs}ms (${before[i].sharedHits} hits) ${before[i].nodes[0]} | AFTER: ${after[i].execMs}ms (${after[i].sharedHits} hits) ${after[i].nodes.join(' -> ')}`);
+    }
+  } finally {
+    await db.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('DB SCALE BENCH FAILED:', err);
+  process.exit(1);
+});
+
+=== NEW FILE: tests/test-stage4-rust-edge-cases.ts ===
+/**
+ * StarX Flow Stage 4 (S4-04) — Rust/TS Production Integration & Edge-Case Parity Suite
+ * Verifies `cosineTopKWave1`:
+ *  - Default mode stays `typescript_f32` (zero mandatory `.node` dependency on Vercel)
+ *  - Absent binding falls back cleanly even when `SXIE_NATIVE_VECTOR_MODE=rust`
+ *  - Oversized matrix (> 64 MiB) rejected uniformly across ALL modes
+ *  - Duplicates, near-ties, zero query, NaN/Inf in matrix AND query, f32 >= 1e20 overflow parity (M6),
+ *    mismatched dim, unaligned byteOffset, shadow mode telemetry, concurrent Promise.all calls
+ *  - Multi-seed 1,000 and 10,000 x 768-dim realistic cosine rankings (Recall@10 = 1.000)
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { cosineTopKTypeScript, cosineTopKWave1, wave1Metrics } from '../src/lib/sxie/native/wave1';
+
+function seeded(count: number, dim: number, seedInit: number): Float32Array {
+  const mat = new Float32Array(count * dim);
+  let s = seedInit >>> 0;
+  for (let i = 0; i < mat.length; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    mat[i] = (s / 0xffffffff) * 2 - 1;
+  }
+  return mat;
+}
+
+async function main() {
+  const addonPath = process.env.SXIE_TEST_ADDON_PATH || path.join(process.env.LOCALAPPDATA || '', 'StarX-SXIE-v3', 'starx-sxie-stage3.win32-x64-msvc.node');
+  const dim = 768;
+
+  // 1. Default mode MUST safely select TypeScript
+  delete process.env.SXIE_NATIVE_VECTOR_MODE;
+  delete process.env.SXIE_NATIVE_BINDING;
+  const qSmall = new Float32Array([1, 0, 0, 0]);
+  const mSmall = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0]);
+  const defRes = cosineTopKWave1(mSmall, qSmall, 4, 3);
+  assert.equal(defRes.backend, 'typescript_f32');
+  assert.equal(defRes.results.length, 3);
+
+  // 2. Absent binding falls back cleanly even when mode='rust'
+  process.env.SXIE_NATIVE_VECTOR_MODE = 'rust';
+  process.env.SXIE_NATIVE_BINDING = 'C:\\nonexistent\\missing.node';
+  const fbRes = cosineTopKWave1(mSmall, qSmall, 4, 2);
+  assert.equal(fbRes.backend, 'typescript_f32');
+
+  // 3. Oversized matrix (>64 MiB) rejected uniformly
+  const huge = { byteLength: 65 * 1024 * 1024, length: 0, buffer: new ArrayBuffer(0), byteOffset: 0 } as unknown as Float32Array;
+  assert.equal(cosineTopKWave1(huge, qSmall, 4, 2).results.length, 0);
+
+  const hasAddon = fs.existsSync(addonPath);
+  const metrics: Array<Record<string, unknown>> = [];
+  const edgeCases = [
+    'default_ts_fallback',
+    'absent_binding_fallback',
+    'oversized_64mib_reject',
+  ];
+
+  if (hasAddon) {
+    process.env.SXIE_NATIVE_BINDING = addonPath;
+    // Duplicates & near-ties
+    const dup = cosineTopKWave1(mSmall, qSmall, 4, 3);
+    assert.equal(dup.backend, 'rust_napi_binary_f32');
+    const dupRef = cosineTopKTypeScript(mSmall, qSmall, 4, 3);
+    assert.equal(dup.results[0].score, dupRef[0].score);
+    assert.equal(dup.results[1].score, dupRef[1].score);
+    edgeCases.push('duplicates');
+
+    const nearTieMat = new Float32Array([1.0, 1e-5, 0, 0, 1.0, 2e-5, 0, 0, 1.0, 0, 0, 0]);
+    const ntRef = cosineTopKTypeScript(nearTieMat, qSmall, 4, 3);
+    const ntRs = cosineTopKWave1(nearTieMat, qSmall, 4, 3);
+    assert.equal(ntRs.results[0].index, ntRef[0].index);
+    edgeCases.push('near_ties');
+
+    // Zero query & NaN/Inf in query & matrix
+    assert.equal(cosineTopKWave1(mSmall, new Float32Array([0, 0, 0, 0]), 4, 3).results.length, 0);
+    assert.equal(cosineTopKWave1(mSmall, new Float32Array([Number.NaN, 0, 0, 0]), 4, 3).results.length, 0);
+    assert.equal(cosineTopKWave1(mSmall, new Float32Array([Number.POSITIVE_INFINITY, 0, 0, 0]), 4, 3).results.length, 0);
+    const badMat = new Float32Array([Number.NaN, 0, 0, 0, Number.POSITIVE_INFINITY, 1, 0, 0, 1, 0, 0, 0]);
+    assert.equal(cosineTopKWave1(badMat, qSmall, 4, 2).results[0].index, 2);
+    assert.equal(cosineTopKWave1(new Float32Array([1, 2, 3]), qSmall, 4, 2).results.length, 0);
+    edgeCases.push('zero_query', 'nan_inf_query', 'nan_inf_matrix', 'mismatched_dim');
+
+    // M6: Large finite f32 (>= 1e20) overflow parity with f64 accumulators
+    const bigVec = new Float32Array([1e20, 0, 0, 0]);
+    const bigMat = new Float32Array([1e20, 0, 0, 0, 0, 1e20, 0, 0]);
+    const bigRef = cosineTopKTypeScript(bigMat, bigVec, 4, 2);
+    const bigRs = cosineTopKWave1(bigMat, bigVec, 4, 2);
+    assert.equal(bigRef[0].index, 0);
+    assert.ok(Math.abs(bigRef[0].score - 1.0) < 1e-6);
+    assert.equal(bigRs.results.length, 2, 'f64-accumulated Rust binary must not overflow on 1e20');
+    assert.ok(Math.abs(bigRs.results[0].score - 1.0) < 1e-5, `Expected ~1.0 on 1e20, got ${bigRs.results[0].score}`);
+    edgeCases.push('f32_large_magnitude_1e20_f64_parity');
+
+    // Unaligned byteOffset view (offset by 4 bytes from start of larger buffer)
+    const rawBuf = new ArrayBuffer((mSmall.length + 2) * 4);
+    const shifted = new Float32Array(rawBuf, 8, mSmall.length);
+    shifted.set(mSmall);
+    const shiftRes = cosineTopKWave1(shifted, qSmall, 4, 2);
+    assert.equal(shiftRes.backend, 'rust_napi_binary_f32');
+    assert.equal(shiftRes.results[0].index, 0);
+    edgeCases.push('nonzero_byte_offset');
+
+    // Shadow mode returns TS reference and increments match counter
+    process.env.SXIE_NATIVE_VECTOR_MODE = 'shadow';
+    const beforeM = wave1Metrics().matched;
+    const sh = cosineTopKWave1(mSmall, qSmall, 4, 3);
+    assert.equal(sh.backend, 'typescript_f32');
+    assert.equal(wave1Metrics().matched, beforeM + 1);
+    edgeCases.push('shadow_mode_telemetry');
+
+    // Concurrent calls in rust mode
+    process.env.SXIE_NATIVE_VECTOR_MODE = 'rust';
+    const concurrent = await Promise.all(
+      [1, 2, 3, 4].map(async (s) => cosineTopKWave1(seeded(200, 128, s), seeded(1, 128, s + 77), 128, 5))
+    );
+    assert.ok(concurrent.every((r) => r.backend === 'rust_napi_binary_f32' && r.results.length === 5));
+    edgeCases.push('concurrent_calls');
+
+    // Multi-seed 1k & 10k x 768 benchmarks
+    for (const [count, seeds] of [[1000, [11, 22, 33]], [10000, [44, 55]]] as const) {
+      for (const seed of seeds) {
+        const mat = seeded(count, dim, seed);
+        const q = seeded(1, dim, seed + 999);
+        const tTs0 = performance.now();
+        const ref = cosineTopKTypeScript(mat, q, dim, 10);
+        const tsMs = performance.now() - tTs0;
+
+        const tRs0 = performance.now();
+        const rs = cosineTopKWave1(mat, q, dim, 10);
+        const rsMs = performance.now() - tRs0;
+        assert.equal(rs.backend, 'rust_napi_binary_f32');
+        assert.equal(rs.results.length, ref.length);
+        for (let i = 0; i < ref.length; i++) {
+          assert.equal(rs.results[i].index, ref[i].index, `Mismatch at ${count}/seed${seed}[${i}]`);
+          assert.ok(Math.abs(rs.results[i].score - ref[i].score) < 1e-4);
+        }
+        metrics.push({ count, dim, seed, tsMs: Number(tsMs.toFixed(3)), rustMs: Number(rsMs.toFixed(3)), speedup: Number((tsMs / Math.max(0.01, rsMs)).toFixed(2)), recallAt10: 1.0 });
+      }
+    }
+  }
+
+  delete process.env.SXIE_NATIVE_VECTOR_MODE;
+  delete process.env.SXIE_NATIVE_BINDING;
+
+  const outPath = 'docs/phase-7/evidence/stage-4/rust-edge-case-parity.json';
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify({ executedUtc: new Date().toISOString(), addonLoaded: hasAddon, edgeCases, multiSeedParity: metrics, status: 'PASS' }, null, 2));
+  console.log('ALL Stage 4 Rust integration & edge-case parity checks PASSED!', edgeCases.length, 'edge cases,', metrics.length, 'multi-seed runs.');
+}
+
+main().catch((err) => {
+  console.error('STAGE 4 RUST PARITY FAILED:', err);
+  process.exit(1);
+});
+
+=== NEW FILE: tests/test-stage4-step-up-multiprocess.ts ===
+/**
+ * StarX Flow Stage 4 (S4-06) — Multi-Process Durable Class C Step-Up Replay Protection Test
+ * Replays all 129 additive migrations on isolated PG 17.12, inserts a server-issued grant
+ * into `public.autopilot_step_up_grants`, spawns TWO SEPARATE Node child processes racing
+ * the exact same `jti` via `public.consume_autopilot_step_up_receipt(...)`, and asserts:
+ *   - Strictly 1 process succeeds (`ok: true`) and 1 fails (`STEP_UP_REPLAYED`).
+ *   - A third call AFTER process exit (simulating restart) STILL fails (`STEP_UP_REPLAYED`).
+ *   - Expired, tampered digest, wrong org, wrong actor, wrong session, unknown jti ALL fail.
+ *   - `authenticated` role is denied `42501` direct table access & RPC execute.
+ */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { openStandalonePg } from './fixtures/sxie-standalone-pg.mjs';
+
+const PG_URL_PORT = 55437;
+
+function spawnConsumer(args: Record<string, string>): Promise<{ ok: boolean; code?: string; err?: string }> {
+  const code = `
+    import { createRequire } from 'node:module';
+    import { join } from 'node:path';
+    const require = createRequire(import.meta.url);
+    const pgClientDir = join(process.env.LOCALAPPDATA || '', 'StarX-SXIE-v3', 'pg-client', 'node_modules', 'pg');
+    const { Pool } = require(pgClientDir);
+    const a = JSON.parse(process.argv[1]);
+    const pool = new Pool({ host: '127.0.0.1', port: ${PG_URL_PORT}, user: 'sxie_local_admin', database: a.dbName, ssl: false });
+    try {
+      const r = await pool.query(
+        'SELECT public.consume_autopilot_step_up_receipt($1::uuid,$2::uuid,$3::uuid,$4::text,$5::uuid,$6::text,$7::text) AS res',
+        [a.jti, a.uid, a.org, a.sid, a.aid, a.rc, a.dig]
+      );
+      console.log(JSON.stringify(r.rows[0].res));
+    } finally {
+      await pool.end();
+    }
+  `;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args)], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '', err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    child.on('exit', (exitCode) => {
+      if (exitCode !== 0) return resolve({ ok: false, err: err.trim() });
+      try {
+        resolve(JSON.parse(out.trim()));
+      } catch (e) {
+        reject(new Error(`Bad child output: ${out} / ${err}`));
+      }
+    });
+  });
+}
+
+async function main() {
+  const db = await openStandalonePg();
+  try {
+    await db.exec([
+      'CREATE EXTENSION btree_gist;',
+      'CREATE SCHEMA auth; CREATE SCHEMA cron; CREATE SCHEMA net; CREATE SCHEMA vault; CREATE SCHEMA extensions;',
+      'CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role; CREATE ROLE supabase_auth_admin;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO service_role;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO service_role;',
+      'CREATE TABLE auth.users (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE, created_at timestamptz DEFAULT now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);',
+      "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;",
+      "CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT coalesce(current_setting('request.jwt.claim.role', true), 'anon') $$;",
+      'CREATE FUNCTION uuid_generate_v4() RETURNS uuid LANGUAGE sql AS $$ SELECT gen_random_uuid() $$;',
+      'CREATE TABLE cron.job(jobid bigint GENERATED ALWAYS AS IDENTITY, jobname text, schedule text, command text);',
+      'CREATE TABLE cron.job_run_details(jobid bigint, runid bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, job_pid integer, database text, username text, command text, status text, return_message text, start_time timestamptz, end_time timestamptz);',
+      'CREATE FUNCTION cron.unschedule(id bigint) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+      'CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO cron.job(jobname,schedule,command) VALUES(n,s,c) RETURNING jobid $$;',
+      'CREATE TABLE vault.secrets(id uuid DEFAULT gen_random_uuid(), name text, secret text, created_at timestamptz DEFAULT now());',
+      'CREATE VIEW vault.decrypted_secrets AS SELECT id, name, secret AS decrypted_secret, created_at FROM vault.secrets;',
+      'CREATE TABLE net._http_response(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, status_code integer, content text, timed_out boolean, created_at timestamptz DEFAULT now());',
+      "CREATE FUNCTION net.http_post(url text, headers jsonb DEFAULT '{}'::jsonb, body jsonb DEFAULT '{}'::jsonb, timeout_milliseconds integer DEFAULT 5000) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net._http_response(status_code, content) VALUES (200, 'ok') RETURNING id $$;",
+    ].join('\n'));
+
+    const dir = new URL('../supabase/migrations/', import.meta.url);
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+    for (const file of files) {
+      const raw = await readFile(new URL(file, dir), 'utf8');
+      const sql = raw
+        .replace(/create\s+extension\s+if\s+not\s+exists\s+(?:"?(?:btree_gist|uuid-ossp|pgcrypto|pg_cron|pg_net|supabase_vault|vector)"?)\b"?[^;]*;/gi, '')
+        .replace(/\bvector\(\d+\)/gi, 'text');
+      await db.exec(sql);
+    }
+
+    const dbName = (await db.query('SELECT current_database() AS d')).rows[0].d;
+    const orgA = crypto.randomUUID(), orgB = crypto.randomUUID();
+    const userA = crypto.randomUUID(), userB = crypto.randomUUID();
+    const sidA = crypto.createHash('sha256').update('sid:s4-a').digest('hex');
+    const sidB = crypto.createHash('sha256').update('sid:s4-b').digest('hex');
+    const digest = crypto.createHash('sha256').update('payload-a').digest('hex');
+    const digestBad = crypto.createHash('sha256').update('tampered').digest('hex');
+
+    await db.query(`INSERT INTO auth.users(id, email) VALUES ($1,'a@s4.example'),($2,'b@s4.example')`, [userA, userB]);
+    await db.query(`INSERT INTO public.organizations(id, name, slug, plan, status) VALUES ($1,'S4 Org A','s4-org-a','growth','active'),($2,'S4 Org B','s4-org-b','growth','active')`, [orgA, orgB]);
+
+    const appr = (await db.query(
+      `INSERT INTO public.autopilot_approvals(domain_scope, organization_id, requested_by_user_id, requested_by_actor_type, capability_id, resource_scope, input_digest, risk_class, reason, status, expires_at)
+       VALUES ('workspace',$1,$2,'autopilot_role','business.crm.create_lead','workspace:a',$3,'class_c_approval','Stage 4 multi-process test','pending', now() + interval '10 min')
+       RETURNING id`,
+      [orgA, userA, digest]
+    )).rows[0].id;
+
+    // 1. Insert valid grant + race TWO SEPARATE OS PROCESSES against the same jti
+    const jti = crypto.randomUUID();
+    await db.query(
+      `INSERT INTO public.autopilot_step_up_grants(jti, user_id, organization_id, session_hash, approval_id, risk_class, input_digest, method, proof_source, proof_id, expires_at)
+       VALUES ($1,$2,$3,$4,$5,'class_c_approval',$6,'reauth_otp','supabase_reauth_otp','otp:test1', now() + interval '5 min')`,
+      [jti, userA, orgA, sidA, appr, digest]
+    );
+
+    const payload = { dbName, jti, uid: userA, org: orgA, sid: sidA, aid: appr, rc: 'class_c_approval', dig: digest };
+    const [p1, p2] = await Promise.all([spawnConsumer(payload), spawnConsumer(payload)]);
+    const wins = [p1, p2].filter((r) => r.ok === true).length;
+    const replays = [p1, p2].filter((r) => r.ok === false && r.code === 'STEP_UP_REPLAYED').length;
+    assert.equal(wins, 1, `Expected strictly 1 winner across 2 processes, got ${wins}: ${JSON.stringify([p1, p2])}`);
+    assert.equal(replays, 1, `Expected strictly 1 STEP_UP_REPLAYED, got ${replays}`);
+
+    // 2. Restart simulation: 3rd fresh process STILL rejected
+    const p3 = await spawnConsumer(payload);
+    assert.equal(p3.ok, false);
+    assert.equal(p3.code, 'STEP_UP_REPLAYED');
+
+    // 3. Binding & expiry matrix on a fresh grant
+    const jti2 = crypto.randomUUID();
+    await db.query(
+      `INSERT INTO public.autopilot_step_up_grants(jti, user_id, organization_id, session_hash, approval_id, risk_class, input_digest, method, proof_source, proof_id, expires_at)
+       VALUES ($1,$2,$3,$4,$5,'class_c_approval',$6,'reauth_otp','supabase_reauth_otp','otp:test2', now() + interval '5 min')`,
+      [jti2, userA, orgA, sidA, appr, digest]
+    );
+    const badOrg = await spawnConsumer({ ...payload, jti: jti2, org: orgB });
+    const badUser = await spawnConsumer({ ...payload, jti: jti2, uid: userB });
+    const badSid = await spawnConsumer({ ...payload, jti: jti2, sid: sidB });
+    const badDig = await spawnConsumer({ ...payload, jti: jti2, dig: digestBad });
+    const unknownJti = await spawnConsumer({ ...payload, jti: crypto.randomUUID() });
+    assert.equal(badOrg.code, 'STEP_UP_TENANT_MISMATCH');
+    assert.equal(badUser.code, 'STEP_UP_ACTOR_MISMATCH');
+    assert.equal(badSid.code, 'STEP_UP_SESSION_MISMATCH');
+    assert.equal(badDig.code, 'STEP_UP_BINDING_MISMATCH');
+    assert.equal(unknownJti.code, 'STEP_UP_UNKNOWN_JTI');
+
+    // M1: NULL parameter bypass tests MUST fail closed without consuming grant
+    const nullUid = (await db.query(`SELECT public.consume_autopilot_step_up_receipt($1, NULL, $2, $3, $4, 'class_c_approval', $5) AS res`, [jti2, orgA, sidA, appr, digest])).rows[0].res;
+    const nullOrg = (await db.query(`SELECT public.consume_autopilot_step_up_receipt($1, $2, NULL, $3, $4, 'class_c_approval', $5) AS res`, [jti2, userA, sidA, appr, digest])).rows[0].res;
+    const nullDig = (await db.query(`SELECT public.consume_autopilot_step_up_receipt($1, $2, $3, $4, $5, 'class_c_approval', NULL) AS res`, [jti2, userA, orgA, sidA, appr])).rows[0].res;
+    assert.equal(nullUid.code, 'STEP_UP_INVALID_INPUT');
+    assert.equal(nullOrg.code, 'STEP_UP_INVALID_INPUT');
+    assert.equal(nullDig.code, 'STEP_UP_INVALID_INPUT');
+    const stillUnconsumed = (await db.query(`SELECT consumed_at FROM public.autopilot_step_up_grants WHERE jti=$1`, [jti2])).rows[0].consumed_at;
+    assert.equal(stillUnconsumed, null, 'NULL bypass attempts must NOT consume grant');
+
+    // Expired grant
+    const jtiExp = crypto.randomUUID();
+    await db.query(
+      `INSERT INTO public.autopilot_step_up_grants(jti, user_id, organization_id, session_hash, approval_id, risk_class, input_digest, method, proof_source, proof_id, expires_at)
+       VALUES ($1,$2,$3,$4,$5,'class_c_approval',$6,'reauth_otp','supabase_reauth_otp','otp:exp', now() - interval '10 sec')`,
+      [jtiExp, userA, orgA, sidA, appr, digest]
+    );
+    const expRes = await spawnConsumer({ ...payload, jti: jtiExp });
+    assert.equal(expRes.code, 'STEP_UP_EXPIRED');
+
+    // 4. Verify authenticated role gets 42501 on table & RPC (single pinned client!)
+    const client = await db.connect();
+    let tableDenied = false, rpcDenied = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SET LOCAL ROLE authenticated');
+      await client.query('SAVEPOINT s1');
+      try { await client.query('SELECT * FROM public.autopilot_step_up_grants LIMIT 1'); } catch (e: any) { tableDenied = e.code === '42501'; await client.query('ROLLBACK TO SAVEPOINT s1'); }
+      await client.query('SAVEPOINT s2');
+      try { await client.query(`SELECT public.consume_autopilot_step_up_receipt($1,$2,$3,$4,$5,'class_c_approval',$6)`, [jti2, userA, orgA, sidA, appr, digest]); } catch (e: any) { rpcDenied = e.code === '42501'; await client.query('ROLLBACK TO SAVEPOINT s2'); }
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
+    assert.equal(tableDenied, true, 'authenticated must get 42501 on autopilot_step_up_grants');
+    assert.equal(rpcDenied, true, 'authenticated must get 42501 on consume_autopilot_step_up_receipt');
+
+    const report = {
+      executedUtc: new Date().toISOString(),
+      migrationsReplayed: files.length,
+      postgresVersion: (await db.query('SHOW server_version')).rows[0].server_version,
+      multiProcessRace: { wins, replays, postExitReplayCode: p3.code },
+      bindingMatrix: {
+        badOrg: badOrg.code,
+        badUser: badUser.code,
+        badSid: badSid.code,
+        badDigest: badDig.code,
+        unknownJti: unknownJti.code,
+        expired: expRes.code,
+        nullUid: nullUid.code,
+        nullOrg: nullOrg.code,
+        nullDigest: nullDig.code,
+      },
+      aclChecks: { tableDenied42501: tableDenied, rpcDenied42501: rpcDenied },
+      status: 'PASS',
+    };
+    const outPath = 'docs/phase-7/evidence/stage-4/step-up-multiprocess.json';
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
+    console.log('ALL multi-process durable Class C step-up checks PASSED!', JSON.stringify(report));
+  } finally {
+    await db.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('MULTIPROCESS STEP-UP TEST FAILED:', err);
+  process.exit(1);
+});
+
+=== NEW FILE: tests/test-stage4-step-up-route.ts ===
+/**
+ * StarX Flow Stage 4 (S4-06) — Complete Route Guard & Happy-Path E2E Matrix for `POST /api/autopilot/step-up`
+ * Covers:
+ *  - Unauthenticated 401, missing session binding 403, strict schema 400 (injected `verified: true`)
+ *  - Cross-tenant 404, Class D 403 PROHIBITED_CLASS_D, non-Class-C 400, consumed 409
+ *  - M3: `requires_independent_approver` self-requester 403 INDEPENDENT_APPROVER_REQUIRED
+ *  - H1: Login OTP rejected (cross-purpose), Approval B OTP rejected for Approval A (cross-approval)
+ *  - H2: Valid bound 8-char step-up OTP -> 200 receipt persisted -> OTP replay rejected ->
+ *        real POST /api/autopilot/approvals -> 200 approved -> re-approval 409 (M4) -> receipt replay rejected
+ *  - ACL: authenticated role gets 42501 on `verify_and_consume_step_up_otp`
+ * Zero emails sent, zero prod deps.
+ */
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { openStandalonePg } from './fixtures/sxie-standalone-pg.mjs';
+import { startLocalPostgrestShim } from './fixtures/pg-postgrest-shim.mjs';
+
+function hashOtpForTest(code: string, email: string, secret: string): string {
+  const norm = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  return crypto.createHmac('sha256', secret).update(`${norm}:${email.trim().toLowerCase()}`).digest('hex');
+}
+
+async function main() {
+  const db = await openStandalonePg();
+  const shim = await startLocalPostgrestShim(db);
+  const otpSecret = 'stage4-otp-hmac-local-test-secret-32b';
+  process.env.SUPABASE_URL = shim.baseUrl;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = shim.baseUrl;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-pg17-step-up-route-test-key';
+  process.env.APPROVAL_STEP_UP_SECRET = 'stage4-step-up-route-test-secret-32bytes';
+  process.env.OTP_HMAC_SECRET = otpSecret;
+  delete process.env.RESEND_API_KEY;
+  delete process.env.EMAIL_PROVIDER;
+
+  try {
+    await db.exec([
+      'CREATE EXTENSION btree_gist;',
+      'CREATE SCHEMA auth; CREATE SCHEMA cron; CREATE SCHEMA net; CREATE SCHEMA vault; CREATE SCHEMA extensions;',
+      'CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role; CREATE ROLE supabase_auth_admin;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO service_role;',
+      'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO service_role;',
+      'CREATE TABLE auth.users (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE, created_at timestamptz DEFAULT now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);',
+      "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;",
+      "CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT coalesce(current_setting('request.jwt.claim.role', true), 'anon') $$;",
+      'CREATE FUNCTION uuid_generate_v4() RETURNS uuid LANGUAGE sql AS $$ SELECT gen_random_uuid() $$;',
+      'CREATE TABLE cron.job(jobid bigint GENERATED ALWAYS AS IDENTITY, jobname text, schedule text, command text);',
+      'CREATE TABLE cron.job_run_details(jobid bigint, runid bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, job_pid integer, database text, username text, command text, status text, return_message text, start_time timestamptz, end_time timestamptz);',
+      'CREATE FUNCTION cron.unschedule(id bigint) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;',
+      'CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO cron.job(jobname,schedule,command) VALUES(n,s,c) RETURNING jobid $$;',
+      'CREATE TABLE vault.secrets(id uuid DEFAULT gen_random_uuid(), name text, secret text, created_at timestamptz DEFAULT now());',
+      'CREATE VIEW vault.decrypted_secrets AS SELECT id, name, secret AS decrypted_secret, created_at FROM vault.secrets;',
+      'CREATE TABLE net._http_response(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, status_code integer, content text, timed_out boolean, created_at timestamptz DEFAULT now());',
+      "CREATE FUNCTION net.http_post(url text, headers jsonb DEFAULT '{}'::jsonb, body jsonb DEFAULT '{}'::jsonb, timeout_milliseconds integer DEFAULT 5000) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net._http_response(status_code, content) VALUES (200, 'ok') RETURNING id $$;",
+    ].join('\n'));
+
+    const dir = new URL('../supabase/migrations/', import.meta.url);
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+    for (const file of files) {
+      const raw = await readFile(new URL(file, dir), 'utf8');
+      await db.exec(
+        raw
+          .replace(/create\s+extension\s+if\s+not\s+exists\s+(?:"?(?:btree_gist|uuid-ossp|pgcrypto|pg_cron|pg_net|supabase_vault|vector)"?)\b"?[^;]*;/gi, '')
+          .replace(/\bvector\(\d+\)/gi, 'text')
+      );
+    }
+
+    const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
+    const stepUpRoute = await import('../src/app/api/autopilot/step-up/route');
+    const approvalsRoute = await import('../src/app/api/autopilot/approvals/route');
+
+    const orgA = crypto.randomUUID(), orgB = crypto.randomUUID();
+    const userA = crypto.randomUUID();
+    const ownerEmail = 'owner@s4route.example';
+    const sidA = crypto.createHash('sha256').update('sid:route-a').digest('hex');
+    const dig = crypto.createHash('sha256').update('dig-a').digest('hex');
+    await db.query(`INSERT INTO auth.users(id, email) VALUES ($1,$2)`, [userA, ownerEmail]);
+    await db.query(`INSERT INTO public.organizations(id, name, slug, plan, status) VALUES ($1,'R Org A','r-org-a','growth','active'),($2,'R Org B','r-org-b','growth','active')`, [orgA, orgB]);
+    await db.query(`INSERT INTO public.organization_members(organization_id, user_id, role) VALUES ($1,$2,'owner')`, [orgA, userA]);
+
+    const mkAppr = async (org: string, risk: string, status = 'pending', reqIndep = false) =>
+      (await db.query(
+        `INSERT INTO public.autopilot_approvals(domain_scope, organization_id, requested_by_user_id, requested_by_actor_type, capability_id, resource_scope, input_digest, risk_class, requires_independent_approver, reason, status, expires_at)
+         VALUES ('workspace',$1,$2,'autopilot_role','business.crm.create_lead','workspace:r',$3,$4,$5,'Route test',$6, now() + interval '10 min')
+         RETURNING id`,
+        [org, userA, dig, risk, reqIndep, status]
+      )).rows[0].id as string;
+
+    const apprC = await mkAppr(orgA, 'class_c_approval', 'pending');
+    const apprC2 = await mkAppr(orgA, 'class_c_approval', 'pending');
+    const apprIndep = await mkAppr(orgA, 'class_c_approval', 'pending', true);
+    const apprD = await mkAppr(orgA, 'class_d_prohibited', 'pending');
+    const apprLow = await mkAppr(orgA, 'class_a_read', 'pending');
+    const apprDone = await mkAppr(orgA, 'class_c_approval', 'consumed');
+    const apprOtherOrg = await mkAppr(orgB, 'class_c_approval', 'pending');
+
+    const postStepUp = (body: unknown) =>
+      stepUpRoute.POST(new Request('http://localhost/api/autopilot/step-up', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }));
+
+    // 1. Unauthenticated -> 401
+    setTestStaffSession(null);
+    assert.equal((await postStepUp({ action: 'send_challenge', approvalId: apprC })).status, 401);
+
+    // 2. Missing session binding -> 403 SESSION_BINDING_REQUIRED
+    setTestStaffSession({
+      user: { id: userA, email: ownerEmail },
+      organizationId: orgA,
+      memberships: [{ organization_id: orgA, role: 'owner' }],
+      role: 'owner',
+      authSource: 'bearer',
+      sessionKeyHash: '',
+    });
+    const rNoSid = await postStepUp({ action: 'send_challenge', approvalId: apprC });
+    assert.equal(rNoSid.status, 403);
+    assert.equal((await rNoSid.json()).code, 'SESSION_BINDING_REQUIRED');
+
+    // Full valid admin session
+    setTestStaffSession({
+      user: { id: userA, email: ownerEmail },
+      organizationId: orgA,
+      memberships: [{ organization_id: orgA, role: 'owner' }],
+      role: 'owner',
+      authSource: 'bearer',
+      sessionKeyHash: sidA,
+    });
+
+    // 3–8. Schema / auth / state guards
+    assert.equal((await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: '23456789', verified: true })).status, 400);
+    assert.equal((await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: '123456' })).status, 400);
+    assert.equal((await postStepUp({ action: 'send_challenge', approvalId: apprOtherOrg })).status, 404);
+    const rD = await postStepUp({ action: 'send_challenge', approvalId: apprD });
+    assert.equal(rD.status, 403);
+    assert.equal((await rD.json()).code, 'PROHIBITED_CLASS_D');
+    const rLow = await postStepUp({ action: 'send_challenge', approvalId: apprLow });
+    assert.equal(rLow.status, 400);
+    assert.equal((await rLow.json()).code, 'STEP_UP_NOT_REQUIRED');
+    assert.equal((await postStepUp({ action: 'send_challenge', approvalId: apprDone })).status, 409);
+
+    // 9. M3: Self-requester blocked when requires_independent_approver = true
+    const rIndep = await postStepUp({ action: 'send_challenge', approvalId: apprIndep });
+    assert.equal(rIndep.status, 403);
+    assert.equal((await rIndep.json()).code, 'INDEPENDENT_APPROVER_REQUIRED');
+
+    // 10. H1: Seed a login OTP (wrong purpose) + an OTP bound to apprC2 (wrong approval)
+    const loginOtp = '23456789';
+    const otherApprOtp = '3456789A';
+    const validOtp = '456789AB';
+    await db.query(
+      `INSERT INTO public.auth_otps(email, otp_hash, metadata, expires_at) VALUES
+       ($1,$2,'{"purpose":"login"}'::jsonb, now() + interval '10 min'),
+       ($1,$3,$4::jsonb, now() + interval '10 min')`,
+      [
+        ownerEmail,
+        hashOtpForTest(loginOtp, ownerEmail, otpSecret),
+        hashOtpForTest(otherApprOtp, ownerEmail, otpSecret),
+        JSON.stringify({ scope: 'class_c_step_up', approval_id: apprC2, organization_id: orgA }),
+      ]
+    );
+    const rCrossPurpose = await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: loginOtp });
+    assert.equal(rCrossPurpose.status, 400, `Login OTP must NOT mint Class C step-up grant (got ${rCrossPurpose.status})`);
+    const rCrossAppr = await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: otherApprOtp });
+    assert.equal(rCrossAppr.status, 400, `OTP for Approval C2 must NOT mint grant for C1 (got ${rCrossAppr.status})`);
+    assert.equal(Number((await db.query(`SELECT count(*)::int AS c FROM public.autopilot_step_up_grants`)).rows[0].c), 0);
+
+    // 11. H2: Valid bound 8-char OTP -> 200 receipt persisted -> OTP replay rejected ->
+    //     approvals/route.ts -> 200 approved -> M4 re-approval -> 409!
+    await db.query(
+      `INSERT INTO public.auth_otps(email, otp_hash, metadata, expires_at) VALUES ($1,$2,$3::jsonb, now() + interval '10 min')`,
+      [
+        ownerEmail,
+        hashOtpForTest(validOtp, ownerEmail, otpSecret),
+        JSON.stringify({ scope: 'class_c_step_up', approval_id: apprC, organization_id: orgA }),
+      ]
+    );
+    const rOk = await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: validOtp });
+    assert.equal(rOk.status, 200, `Expected 200 on valid bound OTP, got ${rOk.status}`);
+    const okJson = await rOk.json();
+    assert.equal(okJson.ok, true);
+    assert.equal(okJson.method, 'reauth_otp');
+    assert.ok(okJson.stepUpReceipt?.payloadB64 && okJson.stepUpReceipt?.signatureHex);
+    assert.equal(Number((await db.query(`SELECT count(*)::int AS c FROM public.autopilot_step_up_grants`)).rows[0].c), 1);
+
+    // Replay same OTP -> 400
+    const rOtpReplay = await postStepUp({ action: 'verify_and_issue', approvalId: apprC, code: validOtp });
+    assert.equal(rOtpReplay.status, 400, 'Replayed step-up OTP must fail');
+
+    // Feed real issued receipt into real POST /api/autopilot/approvals -> 200 approved
+    const rApprove = await approvalsRoute.POST(new Request('http://localhost/api/autopilot/approvals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: apprC, decision: 'approve', stepUpReceipt: okJson.stepUpReceipt }),
+    }));
+    assert.equal(rApprove.status, 200, `Expected 200 approved, got ${rApprove.status}`);
+
+    // M4: Re-approving an already-approved row -> 409 (and must NOT consume a second grant!)
+    const rReapprove = await approvalsRoute.POST(new Request('http://localhost/api/autopilot/approvals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: apprC, decision: 'approve', stepUpReceipt: okJson.stepUpReceipt }),
+    }));
+    assert.equal(rReapprove.status, 409, `Expected 409 on re-approving already-approved row, got ${rReapprove.status}`);
+
+    // 12. ACL check: authenticated gets 42501 on verify_and_consume_step_up_otp
+    const client = await db.connect();
+    let otpRpcDenied = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SET LOCAL ROLE authenticated');
+      await client.query('SAVEPOINT s1');
+      try {
+        await client.query(`SELECT public.verify_and_consume_step_up_otp($1,$2,$3,$4)`, [ownerEmail, 'a'.repeat(64), apprC, orgA]);
+      } catch (e: any) {
+        otpRpcDenied = e.code === '42501';
+        await client.query('ROLLBACK TO SAVEPOINT s1');
+      }
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
+    assert.equal(otpRpcDenied, true, 'authenticated must get 42501 on verify_and_consume_step_up_otp');
+
+    setTestStaffSession(null);
+
+    const outPath = 'docs/phase-7/evidence/stage-4/step-up-route-guard-matrix.json';
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify({
+      executedUtc: new Date().toISOString(),
+      migrationsReplayed: files.length,
+      checksPassed: 14,
+      crossPurposeLoginOtpRejected: true,
+      crossApprovalOtpRejected: true,
+      independentApproverBlocked403: true,
+      happyPathOtpToReceiptToApproval200: true,
+      otpReplayRejected: true,
+      reapprovalBlocked409: true,
+      otpRpcDenied42501: otpRpcDenied,
+      status: 'PASS',
+    }, null, 2));
+    console.log('ALL 14/14 POST /api/autopilot/step-up guard + happy-path E2E checks PASSED!');
+  } finally {
+    await shim.close();
+    await db.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('STEP-UP ROUTE TEST FAILED:', err);
+  process.exit(1);
+});

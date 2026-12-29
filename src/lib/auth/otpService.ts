@@ -47,6 +47,106 @@ function evictExpiredMemoryEntries(now: number) {
 }
 
 /**
+ * Verifies and atomically consumes a Class C step-up OTP strictly bound to
+ * `scope = 'class_c_step_up'`, `approval_id`, and `organization_id`.
+ * Never accepts login/signup OTPs or OTPs issued for another approval/org,
+ * and never calls `auth.admin.generateLink` (no spurious magic-link side effect).
+ */
+export async function verifyAndConsumeStepUpOtp(params: {
+  email: string;
+  code: string;
+  approvalId: string;
+  organizationId: string;
+}): Promise<{
+  success: boolean;
+  otpId?: string;
+  code?: 'INVALID_CODE' | 'EXPIRED' | 'LOCKED' | 'SERVICE_UNAVAILABLE';
+  error?: string;
+}> {
+  const email = params.email.trim().toLowerCase();
+  const normalizedCode = params.code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (!email || normalizedCode.length !== OTP_LENGTH || !params.approvalId || !params.organizationId) {
+    return {
+      success: false,
+      code: 'INVALID_CODE',
+      error: `Please enter a valid ${OTP_LENGTH}-character verification code.`,
+    };
+  }
+  const codeHash = hashOtp(normalizedCode, email);
+
+  if (isSupabaseAdminConfigured) {
+    try {
+      const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc('verify_and_consume_step_up_otp', {
+        p_email: email,
+        p_otp_hash: codeHash,
+        p_approval_id: params.approvalId,
+        p_organization_id: params.organizationId,
+      });
+      if (rpcErr) {
+        return {
+          success: false,
+          code: 'SERVICE_UNAVAILABLE',
+          error: 'Step-up verification service temporarily unavailable.',
+        };
+      }
+      const res = rpcRes as { ok?: boolean; id?: string; reason?: string; attemptsRemaining?: number } | null;
+      if (res?.ok) {
+        memoryOtpStore.delete(email);
+        return { success: true, otpId: res.id };
+      }
+      if (res?.reason === 'too_many_attempts') {
+        return { success: false, code: 'LOCKED', error: 'Too many incorrect attempts. Request a new code.' };
+      }
+      if (res?.reason === 'not_found_or_expired' || res?.reason === 'already_consumed') {
+        return { success: false, code: 'EXPIRED', error: 'No active step-up code found for this approval.' };
+      }
+      return {
+        success: false,
+        code: 'INVALID_CODE',
+        error: `Incorrect verification code. ${res?.attemptsRemaining ?? 0} attempt(s) remaining.`,
+      };
+    } catch {
+      return {
+        success: false,
+        code: 'SERVICE_UNAVAILABLE',
+        error: 'Step-up verification service temporarily unavailable.',
+      };
+    }
+  }
+
+  // Strictly non-production offline dev fallback when DB is unconfigured
+  if (process.env.NODE_ENV === 'production') {
+    return {
+      success: false,
+      code: 'SERVICE_UNAVAILABLE',
+      error: 'Step-up verification service unavailable.',
+    };
+  }
+  const mem = memoryOtpStore.get(email);
+  if (
+    !mem ||
+    mem.consumed ||
+    mem.expiresAt < Date.now() ||
+    mem.metadata?.scope !== 'class_c_step_up' ||
+    mem.metadata?.approval_id !== params.approvalId ||
+    mem.metadata?.organization_id !== params.organizationId
+  ) {
+    return { success: false, code: 'EXPIRED', error: 'No active step-up code found for this approval.' };
+  }
+  if (mem.attempts >= MAX_ATTEMPTS) {
+    memoryOtpStore.delete(email);
+    return { success: false, code: 'LOCKED', error: 'Too many incorrect attempts. Request a new code.' };
+  }
+  if (!timingSafeHexEqual(mem.hash, codeHash)) {
+    mem.attempts += 1;
+    return { success: false, code: 'INVALID_CODE', error: `Incorrect verification code. ${MAX_ATTEMPTS - mem.attempts} attempt(s) remaining.` };
+  }
+  mem.consumed = true;
+  memoryOtpStore.delete(email);
+  return { success: true };
+}
+
+/**
  * Generates a cryptographically secure 8-character unambiguous alphanumeric OTP.
  * Alphabet excludes 0, O, 1, I, L (31^8 entropy space).
  */

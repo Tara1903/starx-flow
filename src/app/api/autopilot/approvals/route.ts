@@ -5,7 +5,7 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
   isClassCStepUpRequiredForRisk,
   isProhibitedApprovalRisk,
-  verifyClassCStepUpReceipt,
+  verifyAndConsumeDurableClassCStepUp,
 } from '@/lib/autopilot/approvalEngine';
 
 const decideSchema = z.object({
@@ -73,6 +73,9 @@ export async function POST(req: Request) {
   if (row.status === 'rejected' || row.status === 'revoked' || row.status === 'expired') {
     return NextResponse.json({ ok: false, error: `Approval is already ${row.status}.` }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
   }
+  if (parsed.data.decision === 'approve' && row.status !== 'pending') {
+    return NextResponse.json({ ok: false, error: `Only pending approvals can be approved (current status: ${row.status}).` }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (row.expires_at && Number.isFinite(Date.parse(String(row.expires_at))) && Date.parse(String(row.expires_at)) <= Date.now()) {
     return NextResponse.json({ ok: false, error: 'Approval request has expired.' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -97,7 +100,7 @@ export async function POST(req: Request) {
   // - UNCONDITIONALLY enforced in production (cannot be silently disabled via env var!).
   // - Enforced by default outside production as well; matches canonical `class_c_approval` plus `high`/`critical`.
   if (parsed.data.decision === 'approve' && isClassCStepUpRequiredForRisk(row.risk_class)) {
-    const stepUp = verifyClassCStepUpReceipt({
+    const stepUp = await verifyAndConsumeDurableClassCStepUp({
       receipt: parsed.data.stepUpReceipt,
       expectedUserId: auth.session.user.id,
       expectedSessionHash: auth.session.sessionKeyHash,
@@ -105,12 +108,11 @@ export async function POST(req: Request) {
       expectedApprovalId: String(row.id),
       expectedRiskClass: String(row.risk_class),
       expectedInputDigest: String(row.input_digest || ''),
-      consume: true,
     });
     if (!stepUp.valid) {
       return NextResponse.json(
         { ok: false, code: stepUp.code, error: stepUp.reason },
-        { status: stepUp.code === 'STEP_UP_REQUIRED' ? 428 : 403, headers: { 'Cache-Control': 'no-store' } }
+        { status: stepUp.code === 'STEP_UP_REQUIRED' ? 428 : stepUp.code === 'STEP_UP_STORE_UNAVAILABLE' ? 503 : 403, headers: { 'Cache-Control': 'no-store' } }
       );
     }
   }

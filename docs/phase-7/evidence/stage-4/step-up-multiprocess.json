@@ -1,0 +1,26 @@
+{
+  "executedUtc": "2026-12-29T11:39:33.663Z",
+  "migrationsReplayed": 129,
+  "postgresVersion": "17.12",
+  "multiProcessRace": {
+    "wins": 1,
+    "replays": 1,
+    "postExitReplayCode": "STEP_UP_REPLAYED"
+  },
+  "bindingMatrix": {
+    "badOrg": "STEP_UP_TENANT_MISMATCH",
+    "badUser": "STEP_UP_ACTOR_MISMATCH",
+    "badSid": "STEP_UP_SESSION_MISMATCH",
+    "badDigest": "STEP_UP_BINDING_MISMATCH",
+    "unknownJti": "STEP_UP_UNKNOWN_JTI",
+    "expired": "STEP_UP_EXPIRED",
+    "nullUid": "STEP_UP_INVALID_INPUT",
+    "nullOrg": "STEP_UP_INVALID_INPUT",
+    "nullDigest": "STEP_UP_INVALID_INPUT"
+  },
+  "aclChecks": {
+    "tableDenied42501": true,
+    "rpcDenied42501": true
+  },
+  "status": "PASS"
+}
