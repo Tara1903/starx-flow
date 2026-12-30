@@ -61,17 +61,27 @@ export async function GET(req: NextRequest) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
 
-    const { enforceEntitlement } = await import('@/lib/entitlements/enforceEntitlement');
-    const entCheck = await enforceEntitlement({
-      organizationId: auth.session.organizationId,
-      userId: auth.session.user.id,
-      category: 'api_requests_per_min',
-      requireWriteAccess: false,
-    });
-    if (!entCheck.allowed) return entCheck.response;
-
     const userId = auth.session.user.id;
     const rawOrg = auth.session.organizationId || userId;
+    const orgId =
+      isSupabaseAdminConfigured && isValidUuid(userId)
+        ? await lookupExistingOrganizationId(userId, rawOrg)
+        : null;
+
+    // Enforce workspace entitlements whenever an organization exists or an explicit org ID was requested.
+    // Brand-new personal accounts with zero organization memberships yet (rawOrg === userId, orgId === null)
+    // must still be able to read their authenticated profile defaults instead of failing with 503.
+    if (orgId || rawOrg !== userId) {
+      const { enforceEntitlement } = await import('@/lib/entitlements/enforceEntitlement');
+      const entCheck = await enforceEntitlement({
+        organizationId: orgId || rawOrg,
+        userId,
+        category: 'api_requests_per_min',
+        requireWriteAccess: false,
+      });
+      if (!entCheck.allowed) return entCheck.response;
+    }
+
     const defaults = {
       name: '',
       businessName: '',
@@ -95,7 +105,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, profile: defaults });
     }
 
-    const orgId = await lookupExistingOrganizationId(userId, rawOrg);
     const effectiveOrgId = orgId || rawOrg;
     const [profRes, orgRes, subRes, receptionistRes] = await Promise.all([
       supabaseAdmin
