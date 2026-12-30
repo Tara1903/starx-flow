@@ -17,6 +17,7 @@ const FOOTER_COLUMNS = [
       { label: "Capabilities", href: "/features" },
       { label: "AI workforce", href: "/ai-agents" },
       { label: "How it works", href: "/how-it-works" },
+      { label: "Download apps", href: "/download" },
       { label: "Mobile app", href: "/app" },
     ],
   },

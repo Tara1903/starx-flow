@@ -42,6 +42,7 @@ const PRIMARY_DESTINATIONS: readonly PrimaryDestination[] = [
       p === "/business-workflow-automation" ||
       p === "/how-it-works" ||
       p === "/app" ||
+      p === "/download" ||
       p.startsWith("/scenarios/"),
   },
   {
@@ -88,6 +89,7 @@ const MOBILE_MORE_LINKS: readonly { label: string; href: string; detail: string 
   { label: "Resources & guides", href: "/resources", detail: "Playbooks, implementation guides & architecture notes" },
   { label: "Book a demo", href: "/demo", detail: "Guided walkthrough matched to your industry" },
   { label: "Contact", href: "/contact", detail: "Sales, onboarding, and platform support" },
+  { label: "Download centre", href: "/download", detail: "Windows, Android, TV, Wear OS, Web PWA & SHA-256 verification" },
   { label: "Android companion", href: "/app", detail: "Portable StarX Flow app architecture" },
 ];
 

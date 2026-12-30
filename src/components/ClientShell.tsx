@@ -143,7 +143,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             </PageTransition>}
           </main>
           {isPublicMarketing ? (
-            <><NimbusSpectrumFooter /><MobileAppDiscovery automatic={false} /></>
+            <><NimbusSpectrumFooter /><MobileAppDiscovery automatic /></>
           ) : (
             showFooter && <><Footer /><MobileAppDiscovery automatic={false} /></>
           )}

@@ -46,7 +46,10 @@ export function MobileAppPage({
             </div>
             <h1 className="sx-display-xl">Your workspace, <span className="sx-serif-italic">wherever work takes you.</span></h1>
             <p className="sx-body">Keep conversations, customers and appointments close with the StarX Flow mobile companion.</p>
-            <a href="#download" className="sx-cta-primary inline-flex items-center gap-2">{downloadEnabled ? "Download Now" : "Download information"} <ArrowDown size={16} /></a>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/download" className="sx-cta-primary inline-flex items-center gap-2">Open Download Centre <ArrowUpRight size={16} /></Link>
+              <a href="#download" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#1E623D] px-5 text-sm text-[#FAFAFA] hover:border-[#34D399]">{downloadEnabled ? "In-app updater APK" : "In-app updater info"} <ArrowDown size={15} /></a>
+            </div>
             <p className="text-sm text-[#A4C7B5]">Google Play - Coming soon &nbsp;&nbsp; Apple App Store - Coming soon</p>
           </EditorialReveal>
           <div className="flex justify-center" style={{ perspective: "1100px" }}>
