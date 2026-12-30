@@ -1111,51 +1111,111 @@ fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
 }
 
 @Composable
-fun NotificationsScreen(snapshot: StarXWorkspaceSnapshot, onOpenAutopilot: () -> Unit = {}) {
+fun NotificationsScreen(
+    snapshot: StarXWorkspaceSnapshot,
+    onOpenAutopilot: () -> Unit = {},
+    onOpenDestination: (String) -> Unit = { onOpenAutopilot() },
+    onMarkAllRead: () -> Unit = {},
+    onMarkOneRead: (String) -> Unit = {}
+) {
     val colors = LocalStarXLiquidColors.current
     var filterTab by remember { mutableStateOf("All") }
-    var dismissedAll by remember { mutableStateOf(false) }
-    val alerts = if (dismissedAll) emptyList() else snapshot.autopilotApprovals
+    val approvals = snapshot.autopilotApprovals
+    val feedItems = snapshot.notificationFeed
+    val unreadCount = snapshot.unreadNotifications.coerceAtLeast(feedItems.count { it.readAt == null })
     val subtitle = when {
-        alerts.isEmpty() && (snapshot.unreadNotifications == 0 || dismissedAll) -> "No unread alerts across your workspace."
-        snapshot.unreadNotifications > alerts.size -> "${alerts.size} approval alerts • ${snapshot.unreadNotifications} unread total."
-        else -> "${alerts.size} pending ${if (alerts.size == 1) "alert" else "alerts"} awaiting review."
+        approvals.isEmpty() && feedItems.isEmpty() && unreadCount == 0 -> "No unread alerts across your workspace."
+        feedItems.isNotEmpty() -> "$unreadCount unread • ${feedItems.size} recent ${if (feedItems.size == 1) "alert" else "alerts"}${if (approvals.isNotEmpty()) " • ${approvals.size} approvals" else ""}."
+        else -> "${approvals.size} pending ${if (approvals.size == 1) "approval" else "approvals"} awaiting review."
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StarXSectionHeader(
             "Notifications",
             subtitle,
             trailing = {
-                if (alerts.isNotEmpty()) {
-                    OutlinedButton(onClick = { dismissedAll = true }) { Text("Mark all read", color = colors.textPrimary, fontSize = 11.5.sp) }
+                if (unreadCount > 0 || feedItems.any { it.readAt == null }) {
+                    OutlinedButton(onClick = onMarkAllRead) { Text("Mark all read", color = colors.textPrimary, fontSize = 11.5.sp) }
                 }
             }
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("All", "Approvals", "Escalations", "Sync").forEach { t -> StarXChip(t, filterTab == t, { filterTab = t }) }
+            listOf("All", "Unread", "Approvals", "Escalations", "Operations").forEach { t -> StarXChip(t, filterTab == t, { filterTab = t }) }
         }
-        val filteredAlerts = remember(alerts, filterTab) {
-            alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }
+        val filteredApprovals = remember(approvals, filterTab) {
+            approvals.filter {
+                filterTab == "All" ||
+                    filterTab == "Approvals" ||
+                    (filterTab == "Escalations" && it.riskClass in setOf("high", "critical"))
+            }
         }
-        if (alerts.isEmpty()) StarXEmptyBanner("All caught up", "No new escalations or device alerts.")
-        else filteredAlerts.forEach { ap ->
-            val isHighRisk = ap.riskClass in setOf("high", "critical")
-            val sevColor = when { isHighRisk -> colors.statusError; ap.riskClass.equals("medium", true) -> colors.statusWarning; else -> colors.accentOnSurface }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
-                    .border(0.5.dp, if (isHighRisk) colors.statusError.copy(alpha = 0.36f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(34.dp).clip(CircleShape).background(sevColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Notifications, contentDescription = null, tint = sevColor, modifier = Modifier.size(18.dp))
+        val filteredFeed = remember(feedItems, filterTab) {
+            feedItems.filter { item ->
+                when (filterTab) {
+                    "All" -> true
+                    "Unread" -> item.readAt == null
+                    "Approvals" -> item.category.equals("approvals", true) || item.eventType.contains("handoff", true)
+                    "Escalations" -> item.category.equals("security", true) || item.eventType.contains("security", true) || item.eventType.contains("failure", true)
+                    "Operations" -> !item.category.equals("security", true)
+                    else -> true
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(ap.title ?: "Pending approval", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text("${formatEnumLabel(ap.riskClass)} risk • ${ap.createdAt ?: "just now"}", color = colors.textSecondary, fontSize = 11.sp)
+            }
+        }
+        if (filteredApprovals.isEmpty() && filteredFeed.isEmpty()) {
+            StarXEmptyBanner("All caught up", "No alerts match this filter right now.")
+        } else {
+            filteredApprovals.forEach { ap ->
+                val isHighRisk = ap.riskClass in setOf("high", "critical")
+                val sevColor = when { isHighRisk -> colors.statusError; ap.riskClass.equals("medium", true) -> colors.statusWarning; else -> colors.accentOnSurface }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+                        .border(0.5.dp, if (isHighRisk) colors.statusError.copy(alpha = 0.36f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(sevColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Notifications, contentDescription = null, tint = sevColor, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(ap.title ?: "Pending approval", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text("${formatEnumLabel(ap.riskClass)} risk • ${ap.createdAt ?: "just now"}", color = colors.textSecondary, fontSize = 11.sp)
+                    }
+                    StarXStatusBadge("${formatEnumLabel(ap.riskClass)} risk", if (isHighRisk) StarXStatusTone.ERROR else StarXStatusTone.WARNING)
+                    OutlinedButton(onClick = onOpenAutopilot, modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)) { Text("Review", color = colors.textPrimary, fontSize = 11.sp) }
                 }
-                StarXStatusBadge("${formatEnumLabel(ap.riskClass)} risk", if (isHighRisk) StarXStatusTone.ERROR else StarXStatusTone.WARNING)
-                OutlinedButton(onClick = onOpenAutopilot, modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)) { Text("Review", color = colors.textPrimary, fontSize = 11.sp) }
+            }
+            filteredFeed.forEach { item ->
+                val isUnread = item.readAt == null
+                val isSecurity = item.category.equals("security", true) || item.eventType.contains("failure", true)
+                val sevColor = when {
+                    isSecurity -> colors.statusError
+                    isUnread -> colors.accentOnSurface
+                    else -> colors.textSecondary
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+                        .border(0.5.dp, if (isUnread) sevColor.copy(alpha = 0.36f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(sevColor.copy(alpha = if (colors.isDark) 0.18f else 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Notifications, contentDescription = null, tint = sevColor, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.title, color = colors.textPrimary, fontSize = 13.sp, fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Medium)
+                        Text(item.body, color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${formatEnumLabel(item.category)} • ${item.createdAt}", color = colors.textSecondary, fontSize = 10.5.sp)
+                    }
+                    if (isUnread) {
+                        StarXStatusBadge("Unread", if (isSecurity) StarXStatusTone.ERROR else StarXStatusTone.INFO)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (isUnread) onMarkOneRead(item.id)
+                            onOpenDestination(item.deepLinkRoute)
+                        },
+                        modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+                    ) { Text("Open", color = colors.textPrimary, fontSize = 11.sp) }
+                }
             }
         }
     }

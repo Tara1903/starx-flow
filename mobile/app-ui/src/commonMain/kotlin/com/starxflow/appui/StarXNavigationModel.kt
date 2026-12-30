@@ -34,6 +34,7 @@ import com.starxflow.shared.data.network.KnowledgeConflictDto
 import com.starxflow.shared.data.network.KnowledgeDocumentsResponse
 import com.starxflow.shared.data.network.KnowledgeRetrieveResponse
 import com.starxflow.shared.data.network.KnowledgeSourceCitedDto
+import com.starxflow.shared.data.network.MobileNotificationFeedItemDto
 import com.starxflow.shared.data.network.NativeDeviceSessionDto
 import com.starxflow.shared.data.network.OnboardingChecklistDto
 import com.starxflow.shared.data.network.OnboardingChecklistStepDto
@@ -145,6 +146,7 @@ data class StarXWorkspaceSnapshot(
     val isOffline: Boolean = false,
     val queuedOutboxCount: Int = 0,
     val unreadNotifications: Int = 0,
+    val notificationFeed: List<MobileNotificationFeedItemDto> = emptyList(),
 
     val dashboard: StarXViewState<DashboardSummary> = StarXViewState.Loading,
     val conversations: StarXViewState<List<Conversation>> = StarXViewState.Loading,
@@ -225,6 +227,7 @@ interface StarXShellActions {
     fun onRequestGdprExport() {}
     fun onSignOut() {}
     fun onDismissFeedback() {}
+    fun onMarkNotificationsRead(notificationId: String? = null, markAll: Boolean = false) {}
     // Stage 2.5 — Agentic Workforce, Autopilot Governance, RAG, Streaming Studio & Workflows
     fun onUpdateAgentConfig(agentId: String, model: String, autonomyLevel: Int, maxSteps: Int, requireApproval: Boolean, systemPrompt: String) {}
     fun onTransitionAgentLifecycle(agentId: String, action: String, versionId: String? = null, reason: String? = null) {}

@@ -95,6 +95,7 @@ import com.starxflow.shared.domain.model.Workflow
 import java.awt.Component
 import java.awt.Container
 import java.awt.Desktop
+import java.awt.TrayIcon
 import java.io.File
 import java.net.URI
 import java.util.UUID
@@ -121,6 +122,19 @@ private fun loadDesktopBuildTimeEnv(): Properties = Properties().apply {
     val stream = Thread.currentThread().contextClassLoader?.getResourceAsStream("starx-env.properties")
         ?: DesktopRoomDatabaseFactory::class.java.classLoader?.getResourceAsStream("starx-env.properties")
     stream?.use { it.reader(Charsets.UTF_8).use(::load) }
+}
+
+private fun mapNotificationRouteToDestination(route: String): StarXDestination = when {
+    route.contains("inbox", true) || route.contains("conversation", true) -> StarXDestination.INBOX
+    route.contains("calendar", true) || route.contains("booking", true) || route.contains("appointment", true) -> StarXDestination.CALENDAR
+    route.contains("lead", true) || route.contains("crm", true) -> StarXDestination.CRM
+    route.contains("task", true) -> StarXDestination.TASKS
+    route.contains("order", true) -> StarXDestination.ORDERS
+    route.contains("workflow", true) || route.contains("automation", true) -> StarXDestination.AUTOMATION
+    route.contains("agent", true) || route.contains("workforce", true) -> StarXDestination.WORKFORCE
+    route.contains("security", true) || route.contains("settings", true) -> StarXDestination.SETTINGS
+    route.contains("autopilot", true) -> StarXDestination.AUTOPILOT
+    else -> StarXDestination.NOTIFICATIONS
 }
 
 private fun openSystemBrowser(url: String): Boolean {
@@ -1794,12 +1808,20 @@ fun main(args: Array<String>) {
             visible = mainVisible,
             undecorated = true
         ) {
+            var trayIconRef by remember { mutableStateOf<TrayIcon?>(null) }
+            var desktopAlertsEnabled by remember { mutableStateOf(DesktopAlertPreferences.isEnabled()) }
+            var externalNavReq by remember { mutableStateOf<Pair<Long, StarXDestination>?>(null) }
             LaunchedEffect(window) {
                 Win32WindowChrome.enhanceBorderlessWindow(window)
-                Win32WindowChrome.installSystemTray(
+                trayIconRef = Win32WindowChrome.installSystemTray(
                     onShow = { mainVisible = true; state.isMinimized = false },
                     onAskStarX = { showCompanionPip = true },
-                    onQuit = ::exitApplication
+                    onQuit = ::exitApplication,
+                    alertsEnabled = desktopAlertsEnabled,
+                    onToggleAlerts = { enabled ->
+                        desktopAlertsEnabled = enabled
+                        DesktopAlertPreferences.setEnabled(enabled)
+                    }
                 )
             }
             val scope = rememberCoroutineScope()
@@ -1899,6 +1921,7 @@ fun main(args: Array<String>) {
                     val tm = withContext(Dispatchers.IO) { verticalsClient.getTeamMembers() }
                     val dv = withContext(Dispatchers.IO) { apiClient.listDeviceSessions() }
                     val inv = withContext(Dispatchers.IO) { verticalsClient.getInvoices() }
+                    val notifFeed = withContext(Dispatchers.IO) { apiClient.getNotificationFeed() }
                     val u = sessions.currentUser.value
                     snapshot = snapshot.copy(
                         userEmail = u?.email.orEmpty(),
@@ -2079,9 +2102,55 @@ fun main(args: Array<String>) {
                             } else StarXViewState.Error("Could not load devices.")
                             StarXResult.Loading -> StarXViewState.Loading
                         },
-                        invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices
+                        invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices,
+                        notificationFeed = if (notifFeed is StarXResult.Success) notifFeed.data.items else snapshot.notificationFeed,
+                        unreadNotifications = if (notifFeed is StarXResult.Success) notifFeed.data.unreadCount else snapshot.unreadNotifications
                     )
                     agenticBridge.refreshStage25()
+                }
+            }
+
+            // Live Windows Action Center notification watcher (uses authenticated /api/mobile/v1/notifications/feed;
+            // seeds existing IDs on initial poll to avoid startup toast spam, stops cleanly on sign-out/org switch).
+            LaunchedEffect(isSignedIn, snapshot.activeOrgId) {
+                if (!isSignedIn || showShowcase) return@LaunchedEffect
+                val seenAlertIds = mutableSetOf<String>()
+                var seeded = false
+                while (sessions.isLoggedIn.value) {
+                    val res = withContext(Dispatchers.IO) { apiClient.getNotificationFeed() }
+                    if (res is StarXResult.Success) {
+                        val items = res.data.items
+                        snapshot = snapshot.copy(
+                            notificationFeed = items,
+                            unreadNotifications = res.data.unreadCount
+                        )
+                        if (!seeded) {
+                            seenAlertIds.addAll(items.map { it.id })
+                            seeded = true
+                        } else {
+                            val freshUnread = items.filter { it.readAt == null && seenAlertIds.add(it.id) }
+                            seenAlertIds.addAll(items.map { it.id })
+                            if (desktopAlertsEnabled && freshUnread.isNotEmpty()) {
+                                freshUnread.take(3).forEach { alert ->
+                                    val isUrgent = alert.category.equals("security", true) ||
+                                        alert.eventType.contains("failure", true)
+                                    val dest = mapNotificationRouteToDestination(alert.deepLinkRoute)
+                                    Win32WindowChrome.showNotification(
+                                        icon = trayIconRef,
+                                        title = alert.title,
+                                        body = alert.body,
+                                        messageType = if (isUrgent) TrayIcon.MessageType.WARNING else TrayIcon.MessageType.INFO,
+                                        onClick = {
+                                            mainVisible = true
+                                            state.isMinimized = false
+                                            externalNavReq = System.nanoTime() to dest
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    delay(25_000L)
                 }
             }
 
@@ -2373,6 +2442,26 @@ fun main(args: Array<String>) {
                     override fun onDismissFeedback() {
                         snapshot = snapshot.copy(lastActionFeedback = null)
                     }
+                    override fun onMarkNotificationsRead(notificationId: String?, markAll: Boolean) {
+                        scope.launch {
+                            val res = withContext(Dispatchers.IO) {
+                                apiClient.markNotificationsRead(notificationId = notificationId, markAll = markAll)
+                            }
+                            if (res is StarXResult.Success) {
+                                val updated = snapshot.notificationFeed.map { item ->
+                                    if (markAll || item.id == notificationId) item.copy(readAt = item.readAt ?: "read")
+                                    else item
+                                }
+                                snapshot = snapshot.copy(
+                                    notificationFeed = updated,
+                                    unreadNotifications = updated.count { it.readAt == null },
+                                    lastActionFeedback = if (markAll) "All notifications marked read." else null
+                                )
+                            } else if (res is StarXResult.Error) {
+                                snapshot = snapshot.copy(lastActionFeedback = res.message)
+                            }
+                        }
+                    }
                     override fun onUpdateAgentConfig(agentId: String, model: String, autonomyLevel: Int, maxSteps: Int, requireApproval: Boolean, systemPrompt: String) =
                         agenticBridge.onUpdateAgentConfig(agentId, model, autonomyLevel, maxSteps, requireApproval, systemPrompt)
                     override fun onTransitionAgentLifecycle(agentId: String, action: String, versionId: String?, reason: String?) =
@@ -2415,6 +2504,7 @@ fun main(args: Array<String>) {
                     initialQualityCap = initialQuality,
                     initialReducedTransparency = savedRT,
                     initialReducedMotion = savedRM,
+                    externalNavigationRequest = externalNavReq,
                     windowChrome = StarXWindowChromeCallbacks(
                         onMinimize = { state.isMinimized = true },
                         onToggleMaximize = {

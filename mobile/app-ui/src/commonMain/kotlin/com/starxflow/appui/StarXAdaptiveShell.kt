@@ -197,6 +197,7 @@ fun StarXAdaptiveBusinessOsShell(
     windowChrome: StarXWindowChromeCallbacks = StarXWindowChromeCallbacks(),
     externalPointerLight: StarXPointerLightState? = null,
     initialLightOverride: Offset? = null,
+    externalNavigationRequest: Pair<Long, StarXDestination>? = null,
     onResolvedIsDarkChanged: (Boolean) -> Unit = {},
     onShellComposeTick: (() -> Unit)? = null,
     onPersistPreferences: (StarXLiquidThemeMode, StarXQualityTier, Boolean, Boolean) -> Unit = { _, _, _, _ -> }
@@ -229,6 +230,10 @@ fun StarXAdaptiveBusinessOsShell(
             if (recentDests.size > 4) recentDests.removeLast()
         }
         destination = next
+    }
+
+    LaunchedEffect(externalNavigationRequest) {
+        externalNavigationRequest?.second?.let { navigateTo(it) }
     }
 
     var showCommandPalette by remember { mutableStateOf(initialShowCommandPalette) }
@@ -603,7 +608,27 @@ fun StarXAdaptiveBusinessOsShell(
                                             StarXDestination.AUTOMATION -> AutomationScreen(snapshot, actions)
                                             StarXDestination.CONNECT -> ConnectScreen(snapshot, actions)
                                             StarXDestination.ANALYTICS -> AnalyticsScreen(snapshot, actions)
-                                            StarXDestination.NOTIFICATIONS -> NotificationsScreen(snapshot) { navigateTo(StarXDestination.AUTOPILOT) }
+                                            StarXDestination.NOTIFICATIONS -> NotificationsScreen(
+                                                snapshot = snapshot,
+                                                onOpenAutopilot = { navigateTo(StarXDestination.AUTOPILOT) },
+                                                onOpenDestination = { route ->
+                                                    val target = when {
+                                                        route.contains("inbox", true) || route.contains("conversation", true) -> StarXDestination.INBOX
+                                                        route.contains("calendar", true) || route.contains("booking", true) || route.contains("appointment", true) -> StarXDestination.CALENDAR
+                                                        route.contains("lead", true) || route.contains("crm", true) -> StarXDestination.CRM
+                                                        route.contains("task", true) -> StarXDestination.TASKS
+                                                        route.contains("order", true) -> StarXDestination.ORDERS
+                                                        route.contains("workflow", true) || route.contains("automation", true) -> StarXDestination.AUTOMATION
+                                                        route.contains("agent", true) || route.contains("workforce", true) -> StarXDestination.WORKFORCE
+                                                        route.contains("security", true) || route.contains("settings", true) -> StarXDestination.SETTINGS
+                                                        route.contains("autopilot", true) -> StarXDestination.AUTOPILOT
+                                                        else -> StarXDestination.DASHBOARD
+                                                    }
+                                                    navigateTo(target)
+                                                },
+                                                onMarkAllRead = { actions.onMarkNotificationsRead(markAll = true) },
+                                                onMarkOneRead = { id -> actions.onMarkNotificationsRead(notificationId = id, markAll = false) }
+                                            )
                                             StarXDestination.SETTINGS -> SettingsDevicesScreen(
                                                 snapshot = snapshot,
                                                 themeMode = themeMode,

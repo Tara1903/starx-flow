@@ -7,6 +7,7 @@ import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.platform.win32.WinUser
 import com.sun.jna.win32.StdCallLibrary
+import java.awt.CheckboxMenuItem
 import java.awt.Color as AwtColor
 import java.awt.GraphicsEnvironment
 import java.awt.MenuItem
@@ -98,13 +99,18 @@ object Win32WindowChrome {
         }
     }
 
+    @Volatile private var pendingNotificationClick: Pair<Long, () -> Unit>? = null
+
     /**
-     * Lightweight AWT SystemTray registration (`Show`, `Ask StarX`, `Quit`) with graceful headless guard.
+     * Lightweight AWT SystemTray registration (`Show`, `Ask StarX`, `Desktop alerts`, `Quit`) with graceful headless guard.
+     * Supports native Windows 10/11 Action Center toast notifications via [showNotification].
      */
     fun installSystemTray(
         onShow: () -> Unit,
         onAskStarX: () -> Unit,
-        onQuit: () -> Unit
+        onQuit: () -> Unit,
+        alertsEnabled: Boolean = true,
+        onToggleAlerts: (Boolean) -> Unit = {}
     ): TrayIcon? {
         if (GraphicsEnvironment.isHeadless() || !SystemTray.isSupported()) return null
         return runCatching {
@@ -118,19 +124,71 @@ object Win32WindowChrome {
             g.fillPolygon(xs, ys, 8)
             g.dispose()
 
+            val alertsToggle = CheckboxMenuItem("Desktop alerts", alertsEnabled).apply {
+                addItemListener { onToggleAlerts(state) }
+            }
             val menu = PopupMenu().apply {
                 add(MenuItem("Show StarX Flow").apply { addActionListener { onShow() } })
                 add(MenuItem("Ask StarX Companion").apply { addActionListener { onAskStarX() } })
+                add(alertsToggle)
                 addSeparator()
                 add(MenuItem("Quit").apply { addActionListener { onQuit() } })
             }
             val icon = TrayIcon(img, "StarX Flow — AI Business OS", menu).apply {
                 isImageAutoSize = true
-                addActionListener { onShow() }
+                addActionListener {
+                    val pending = pendingNotificationClick
+                    if (pending != null && System.currentTimeMillis() - pending.first < 120_000L) {
+                        pendingNotificationClick = null
+                        pending.second()
+                    } else {
+                        onShow()
+                    }
+                }
             }
             SystemTray.getSystemTray().add(icon)
             icon
         }.getOrNull()
+    }
+
+    /** Displays a native OS toast / Action Center notification through the registered tray icon. */
+    fun showNotification(
+        icon: TrayIcon?,
+        title: String,
+        body: String,
+        messageType: TrayIcon.MessageType = TrayIcon.MessageType.INFO,
+        onClick: (() -> Unit)? = null
+    ): Boolean {
+        if (icon == null || GraphicsEnvironment.isHeadless()) return false
+        return runCatching {
+            if (onClick != null) {
+                pendingNotificationClick = System.currentTimeMillis() to onClick
+            }
+            val safeTitle = title.replace(Regex("[\\r\\n]+"), " ").trim().take(100).ifBlank { "StarX Flow" }
+            val safeBody = body.replace(Regex("[\\r\\n]+"), " ").trim().take(240).ifBlank { "New workspace alert." }
+            icon.displayMessage(safeTitle, safeBody, messageType)
+            true
+        }.getOrDefault(false)
+    }
+}
+
+/**
+ * Persists Windows desktop alert opt-in preference (`%USERPROFILE%/.starx-flow/desktop-alerts.txt`).
+ */
+object DesktopAlertPreferences {
+    private val file: File by lazy {
+        File(System.getProperty("user.home"), ".starx-flow/desktop-alerts.txt")
+    }
+
+    fun isEnabled(): Boolean = runCatching {
+        if (!file.exists()) true else file.readText().trim().equals("true", ignoreCase = true)
+    }.getOrDefault(true)
+
+    fun setEnabled(enabled: Boolean) {
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(enabled.toString())
+        }
     }
 }
 
