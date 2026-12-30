@@ -717,66 +717,75 @@ fun StarXAndroidLiquidApp(
         val cbUri = pendingAuthCallbackUri ?: return@LaunchedEffect
         onAuthCallbackHandled()
         if (showcaseEnabled) return@LaunchedEffect
-        authBusy = true
-        awaitingBrowser = false
-        authError = null
-        authStatus = "Completing sign-in…"
-        try {
-            val savedTx = secureStorage.getString(KEY_PENDING_PKCE_TX)
-            if (!savedTx.isNullOrBlank()) {
-                pkceCoordinator.restorePendingTx(savedTx)
-            }
-            when (val res = pkceCoordinator.validateAndConsumeCallback(cbUri)) {
-                is PkceCallbackResult.Verified -> {
-                    secureStorage.remove(KEY_PENDING_PKCE_TX)
-                    val done = withContext(Dispatchers.IO) {
-                        if (res.clientId.isNotEmpty()) {
-                            apiClient.completeFirstPartyBrowserSignIn(
-                                code = res.code,
-                                codeVerifier = res.codeVerifier,
-                                clientId = res.clientId,
-                                redirectUri = res.redirectUri
-                            )
-                        } else {
-                            apiClient.completePkceSignIn(res.code, res.codeVerifier)
-                        }
-                    }
-                    when (done) {
-                        is StarXResult.Success -> {
-                            val (ok, note) = registerCurrentDevice()
-                            if (!ok) {
-                                authError = note
-                                authStatus = null
-                            } else {
-                                authStatus = null
-                                otpCodeSent = false
-                                snapshot = snapshot.copy(
-                                    userEmail = done.data.email,
-                                    activeOrgId = done.data.organizationId.orEmpty(),
-                                    activeWorkspaceName = done.data.businessName.ifBlank { "Personal Workspace" },
-                                    userRole = done.data.role,
-                                    lastActionFeedback = note
+        // Launch on the composition scope so clearing `pendingAuthCallbackUri` does NOT cancel
+        // the in-flight PKCE token exchange and device registration coroutine.
+        scope.launch {
+            authBusy = true
+            awaitingBrowser = false
+            authError = null
+            authStatus = "Completing sign-in…"
+            try {
+                val savedTx = secureStorage.getString(KEY_PENDING_PKCE_TX)
+                if (!savedTx.isNullOrBlank()) {
+                    pkceCoordinator.restorePendingTx(savedTx)
+                }
+                when (val res = pkceCoordinator.validateAndConsumeCallback(cbUri)) {
+                    is PkceCallbackResult.Verified -> {
+                        secureStorage.remove(KEY_PENDING_PKCE_TX)
+                        val done = withContext(Dispatchers.IO) {
+                            if (res.clientId.isNotEmpty()) {
+                                apiClient.completeFirstPartyBrowserSignIn(
+                                    code = res.code,
+                                    codeVerifier = res.codeVerifier,
+                                    clientId = res.clientId,
+                                    redirectUri = res.redirectUri
                                 )
-                                refreshVertical(StarXDestination.DASHBOARD)
+                            } else {
+                                apiClient.completePkceSignIn(res.code, res.codeVerifier)
                             }
                         }
-                        is StarXResult.Error -> {
-                            authError = done.message
-                            authStatus = null
+                        when (done) {
+                            is StarXResult.Success -> {
+                                val (ok, note) = registerCurrentDevice()
+                                if (!ok) {
+                                    authError = note
+                                    authStatus = null
+                                } else {
+                                    authStatus = null
+                                    otpCodeSent = false
+                                    snapshot = snapshot.copy(
+                                        userEmail = done.data.email,
+                                        activeOrgId = done.data.organizationId.orEmpty(),
+                                        activeWorkspaceName = done.data.businessName.ifBlank { "Personal Workspace" },
+                                        userRole = done.data.role,
+                                        lastActionFeedback = note
+                                    )
+                                    refreshVertical(StarXDestination.DASHBOARD)
+                                }
+                            }
+                            is StarXResult.Error -> {
+                                authError = done.message
+                                authStatus = null
+                            }
+                            StarXResult.Loading -> Unit
                         }
-                        StarXResult.Loading -> Unit
+                    }
+                    is PkceCallbackResult.Rejected -> {
+                        if (res.reason.startsWith("Authorization cancelled") || res.reason.startsWith("Authorization request expired")) {
+                            secureStorage.remove(KEY_PENDING_PKCE_TX)
+                        }
+                        authError = res.reason
+                        authStatus = null
                     }
                 }
-                is PkceCallbackResult.Rejected -> {
-                    if (res.reason.startsWith("Authorization cancelled") || res.reason.startsWith("Authorization request expired")) {
-                        secureStorage.remove(KEY_PENDING_PKCE_TX)
-                    }
-                    authError = res.reason
-                    authStatus = null
-                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                authError = e.message ?: "Could not complete sign-in. Please try again."
+                authStatus = null
+            } finally {
+                authBusy = false
             }
-        } finally {
-            authBusy = false
         }
     }
 
