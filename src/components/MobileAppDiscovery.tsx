@@ -241,7 +241,7 @@ export function MobileAppDiscovery({
                       className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#19B583] px-5 text-sm font-semibold text-[#050908] hover:bg-[#34D399]"
                     >
                       <Download size={15} />
-                      <span>Download {artifact.format}</span>
+                      <span>{entry.family === "desktop" ? "Install (Direct)" : "Install (Sideload)"}</span>
                     </a>
                   ) : entry.webLaunchUrl ? (
                     <Link
@@ -264,7 +264,7 @@ export function MobileAppDiscovery({
                 </div>
 
                 <div className="flex items-center justify-between pt-2 text-xs text-[#9CB3A8]">
-                  <span>{entry.storeStatus}</span>
+                  <span>{artifact ? `${formatBytes(artifact.bytes)} · SHA-256 verified · no store required` : entry.storeStatus}</span>
                   <button
                     type="button"
                     onClick={dismiss}

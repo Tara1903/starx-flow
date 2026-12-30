@@ -6,6 +6,7 @@ import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowDown, ArrowUpRight, Bell, CalendarDays, CloudOff, Inbox, Users } from "lucide-react";
 import { EditorialReveal, usePublicReducedMotion } from "@/components/PublicMotion";
 import { ANDROID_RELEASE, type AndroidReleaseManifestEntry } from "@/lib/androidRelease";
+import { findReleaseEntry, formatBytes, getPrimaryDownloadArtifact } from "@/lib/releases/platformCatalog";
 
 const features = [
   { icon: Inbox, title: "Conversations in reach", text: "Review shared inbox threads and take over a conversation when your team needs you." },
@@ -30,6 +31,8 @@ export function MobileAppPage({
 }) {
   const section = useRef<HTMLElement>(null);
   const reduced = usePublicReducedMotion();
+  const directAndroidEntry = findReleaseEntry("android");
+  const directAndroidApk = directAndroidEntry ? getPrimaryDownloadArtifact(directAndroidEntry) : null;
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "end start"] });
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 25 });
   const y = useTransform(progress, [0, 1], [32, -32]);
@@ -47,10 +50,20 @@ export function MobileAppPage({
             <h1 className="sx-display-xl">Your workspace, <span className="sx-serif-italic">wherever work takes you.</span></h1>
             <p className="sx-body">Keep conversations, customers and appointments close with the StarX Flow mobile companion.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/download" className="sx-cta-primary inline-flex items-center gap-2">Open Download Centre <ArrowUpRight size={16} /></Link>
-              <a href="#download" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#1E623D] px-5 text-sm text-[#FAFAFA] hover:border-[#34D399]">{downloadEnabled ? "In-app updater APK" : "In-app updater info"} <ArrowDown size={15} /></a>
+              {directAndroidApk && (
+                <a href={directAndroidApk.downloadUrl} className="sx-cta-primary inline-flex items-center gap-2">
+                  Install Android (Sideload) <ArrowDown size={16} />
+                </a>
+              )}
+              <Link href="/download" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#1E623D] px-5 text-sm text-[#FAFAFA] hover:border-[#34D399]">
+                All platforms & checksums <ArrowUpRight size={15} />
+              </Link>
             </div>
-            <p className="text-sm text-[#A4C7B5]">Google Play - Coming soon &nbsp;&nbsp; Apple App Store - Coming soon</p>
+            <p className="text-sm text-[#A4C7B5]">
+              {directAndroidApk
+                ? `Direct signed APK · v${directAndroidEntry?.version} (build ${directAndroidEntry?.buildNumber}) · ${directAndroidApk.architecture} · ${formatBytes(directAndroidApk.bytes)} · no Play Store required`
+                : "Direct signed APK sideload — see /download for checksums and builds"}
+            </p>
           </EditorialReveal>
           <div className="flex justify-center" style={{ perspective: "1100px" }}>
             <motion.figure style={reduced ? undefined : { y, rotateY: rotate, rotateX: 3, transformStyle: "preserve-3d" }} className="relative w-[250px] sm:w-[290px] rounded-[2.6rem] p-3 border border-[#4E9D77]/50 bg-[#010B06] shadow-[0_35px_110px_rgba(16,185,129,0.14)]">
@@ -79,13 +92,24 @@ export function MobileAppPage({
           <div className="space-y-5">
             <div className="sx-eyebrow"><span className="sx-eyebrow-rule" />Availability</div>
             <h2 className="sx-display-lg">Get ready for mobile.</h2>
-            {downloadEnabled ? (
+            {directAndroidApk ? (
+              <div className="flex flex-wrap gap-3">
+                <a href={directAndroidApk.downloadUrl} className="sx-cta-primary inline-flex items-center gap-2">
+                  Install Android APK (Sideload)
+                </a>
+                {downloadEnabled && (
+                  <a href={release.downloadPath} className="inline-flex min-h-11 items-center rounded-full border border-[#1E623D] px-5 text-sm text-[#FAFAFA] hover:border-[#34D399]">
+                    In-app updater APK
+                  </a>
+                )}
+              </div>
+            ) : downloadEnabled ? (
               <a href={release.downloadPath} className="sx-cta-primary">Download Android APK</a>
             ) : (
               <p className="sx-body">The signed Android release is undergoing device acceptance. Public downloads will open after approval.</p>
             )}
-            <p className="text-sm text-[#A4C7B5]">Version {release.version} · Build {release.versionCode} · {(release.bytes / 1_000_000).toFixed(2)} MB</p>
-            <p className="break-all text-xs text-[#A4C7B5]">SHA-256 {release.sha256}</p>
+            <p className="text-sm text-[#A4C7B5]">Version {directAndroidEntry?.version ?? release.version} · Build {directAndroidEntry?.buildNumber ?? release.versionCode} · {((directAndroidApk?.bytes ?? release.bytes) / 1_000_000).toFixed(2)} MB</p>
+            <p className="break-all text-xs text-[#A4C7B5]">SHA-256 {directAndroidApk?.sha256 ?? release.sha256}</p>
             {release.releaseNotes.length > 0 && (
               <div className="rounded-xl border border-[#1E623D]/40 bg-[#010B06]/80 p-4 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#34D399]">Release notes · v{release.version}</p>
@@ -97,8 +121,8 @@ export function MobileAppPage({
               </div>
             )}
             <div className="flex flex-wrap gap-3">
-              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Google Play - Coming soon</span>
-              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Apple App Store - Coming soon</span>
+              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Direct Sideload · APK v3 Signed</span>
+              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">FCM + Crashlytics Active</span>
             </div>
           </div>
           <div className="rounded-2xl border border-[#1E623D]/50 bg-[#010B06] p-7 space-y-4">

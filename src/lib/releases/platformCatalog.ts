@@ -92,12 +92,12 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     buildNumber: 1,
     channel: 'production',
     status: 'verified_direct',
-    statusLabel: 'Direct Installer',
+    statusLabel: 'Direct Install',
     minOs: 'Windows 10 / 11 (64-bit)',
     architectureLabel: 'x86_64',
     publishedAt: PHASE8_RELEASE_DATE,
     firebaseStatus: 'Native Action Center alerts via live workspace feed (25s sync)',
-    storeStatus: 'Microsoft Store — Planned',
+    storeStatus: 'Direct sideload installer (no store required)',
     summary:
       'Native desktop workspace with volumetric StarX Liquid shell, system tray controls, Action Center notifications, and browser PKCE sign-in.',
     blockerNote:
@@ -168,12 +168,12 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     buildNumber: 10,
     channel: 'production',
     status: 'verified_direct',
-    statusLabel: 'Signed APK',
+    statusLabel: 'Sideload APK',
     minOs: 'Android 10.0+ (API 29)',
     architectureLabel: 'arm64-v8a / armeabi-v7a / x86_64',
     publishedAt: PHASE8_RELEASE_DATE,
     firebaseStatus: 'FCM Push, Crashlytics, Performance & App Check active',
-    storeStatus: 'Google Play — Coming soon',
+    storeStatus: 'Direct APK sideload (no Play Store required)',
     summary:
       'Adaptive native Kotlin Multiplatform app for phones, tablets, and foldables with offline outbox, FCM push notifications, Crashlytics, and unified browser PKCE auth.',
     installSteps: [
@@ -304,12 +304,12 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     buildNumber: 1,
     channel: 'beta',
     status: 'beta_direct',
-    statusLabel: 'Beta Companion',
+    statusLabel: 'Beta Sideload',
     minOs: 'Android TV 10.0+ (API 29)',
     architectureLabel: 'Universal APK',
     publishedAt: PHASE8_RELEASE_DATE,
     firebaseStatus: 'Registered in Firebase; client FCM receiver pending',
-    storeStatus: 'Google Play TV — Pending',
+    storeStatus: 'Direct TV APK sideload (Beta)',
     summary:
       'Read-only 10-foot mission control display with D-pad navigation, burn-in pixel shift, and secure pairing code onboarding.',
     blockerNote:
@@ -351,12 +351,12 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     buildNumber: 1,
     channel: 'beta',
     status: 'beta_direct',
-    statusLabel: 'Beta Companion',
+    statusLabel: 'Beta Sideload',
     minOs: 'Wear OS 3.0+ (API 30)',
     architectureLabel: 'Universal APK',
     publishedAt: PHASE8_RELEASE_DATE,
     firebaseStatus: 'Registered in Firebase; client FCM receiver pending',
-    storeStatus: 'Google Play Wear — Pending',
+    storeStatus: 'Direct watch APK sideload (Beta)',
     summary:
       'Glanceable round/square wrist companion showing open workspace tasks and bookings via scoped pairing token, with safe phone handoff.',
     blockerNote:

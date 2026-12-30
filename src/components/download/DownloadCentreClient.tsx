@@ -141,7 +141,7 @@ export function DownloadCentreClient() {
                   >
                     <Download size={16} />
                     <span>
-                      Download for {recommendedEntry.shortName} · v{recommendedEntry.version}
+                      Install {recommendedEntry.shortName} (Sideload)
                     </span>
                   </a>
                 ) : recommendedEntry.webLaunchUrl ? (
@@ -269,17 +269,32 @@ export function DownloadCentreClient() {
                       >
                         <Download size={15} />
                         <span>
-                          Download {primary.format} ({formatBytes(primary.bytes)})
+                          {entry.family === 'desktop' ? 'Install' : 'Sideload'} {primary.format} ({formatBytes(primary.bytes)})
                         </span>
                       </a>
                     ) : entry.webLaunchUrl ? (
-                      <Link
-                        href={entry.webLaunchUrl}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#19B583] px-5 text-sm font-semibold text-[#050908] transition-colors hover:bg-[#34D399]"
-                      >
-                        <Globe size={15} />
-                        <span>Open Web App</span>
-                      </Link>
+                      <>
+                        <Link
+                          href={entry.webLaunchUrl}
+                          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#19B583] px-5 text-sm font-semibold text-[#050908] transition-colors hover:bg-[#34D399]"
+                        >
+                          <Globe size={15} />
+                          <span>Open Web App</span>
+                        </Link>
+                        {entry.id === 'chromeos' && (() => {
+                          const androidEntry = PLATFORM_RELEASES.find((p) => p.id === 'android');
+                          const x86Art = androidEntry?.artifacts.find((a) => a.id === 'android-x86_64');
+                          return x86Art ? (
+                            <a
+                              href={x86Art.downloadUrl}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#19B583]/50 bg-[#19B583]/15 px-4 text-xs font-medium text-[#34D399] hover:bg-[#19B583] hover:text-[#050908]"
+                            >
+                              <Download size={14} />
+                              <span>Sideload APK</span>
+                            </a>
+                          ) : null;
+                        })()}
+                      </>
                     ) : (
                       <span className="inline-flex min-h-11 items-center rounded-full border border-[rgba(165,232,207,0.18)] px-4 text-xs text-[#9CB3A8]">
                         {entry.storeStatus}

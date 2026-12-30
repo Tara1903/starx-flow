@@ -29,8 +29,8 @@ const CAMERA_TARGETS: Record<ShowcaseDeviceKey, { pos: [number, number, number];
   desktop: { pos: [-1.45, 0.72, 6.2], look: [-0.85, 0.18, -0.25] },
   phone: { pos: [1.55, 0.55, 5.45], look: [1.05, 0.18, 0.25] },
   tablet: { pos: [0.08, 0.68, 6.05], look: [0.05, 0.22, -0.05] },
-  tv: { pos: [0.0, 1.05, 7.6], look: [0.0, 0.45, -1.6] },
-  watch: { pos: [2.55, 0.48, 5.15], look: [1.95, 0.08, 0.35] },
+  tv: { pos: [0.0, 1.05, 8.2], look: [0.15, 0.45, -1.6] },
+  watch: { pos: [2.55, 0.48, 5.4], look: [2.15, 0.08, 0.35] },
 };
 
 function drawDesktopScreenCanvas(ctx: CanvasRenderingContext2D) {
@@ -281,8 +281,8 @@ export function SpatialDownloadStage3D({
     const prismGeo = track(createStarxPrismGeometry());
     const prismMat = trackM(createStarxPrismMaterial(budget.enableDispersion));
     const prismMesh = new THREE.Mesh(prismGeo, prismMat);
-    prismMesh.scale.setScalar(0.46);
-    prismMesh.position.set(0, 1.48, -0.85);
+    prismMesh.scale.setScalar(0.42);
+    prismMesh.position.set(-1.35, 1.72, -1.1);
     stageGroup.add(prismMesh);
 
     // Reflective obsidian pedestal halo
@@ -506,7 +506,7 @@ export function SpatialDownloadStage3D({
 
         if (!budget.reducedMotion) {
           prismMesh.rotation.y = t * 0.42;
-          prismMesh.position.y = 1.48 + Math.sin(t * 1.1) * 0.06;
+          prismMesh.position.y = 1.72 + Math.sin(t * 1.1) * 0.05;
           orbitRing.rotation.z = t * 0.08;
           phoneGroup.position.y = -0.05 + Math.sin(t * 0.9 + 1.2) * 0.03;
           watchGroup.position.y = -0.14 + Math.sin(t * 1.05 + 2.1) * 0.03;
