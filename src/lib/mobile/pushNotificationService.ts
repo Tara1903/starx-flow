@@ -10,7 +10,7 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid } from '../crm/organizationHelper';
 
-export type PushPlatform = 'android' | 'ios';
+export type PushPlatform = 'android' | 'ios' | 'web';
 export type PushPreviewMode = 'privacy_safe' | 'standard';
 
 export type PushEventType =

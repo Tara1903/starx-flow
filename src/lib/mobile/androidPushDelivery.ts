@@ -169,26 +169,107 @@ function isTokenInvalidError(body: { error?: { details?: Array<{ errorCode?: str
   return false;
 }
 
+export function resolveWebDashboardPath(deepLinkRoute: string): string {
+  const match = /^starxflow:\/\/([a-z0-9_-]+)(?:\/([a-z0-9_-]+))?$/i.exec(deepLinkRoute || '');
+  const tab = (match?.[1] || 'dashboard').toLowerCase();
+  switch (tab) {
+    case 'inbox':
+      return '/dashboard?section=inbox';
+    case 'calendar':
+      return '/dashboard?section=calendar';
+    case 'crm':
+      return '/dashboard?section=crm';
+    case 'automation':
+      return '/dashboard?section=workflows';
+    case 'agents':
+      return '/dashboard/workforce';
+    case 'autopilot':
+      return '/dashboard/autopilot';
+    default:
+      return '/dashboard';
+  }
+}
+
+export function buildFcmMessageForDevice(params: {
+  token: string;
+  platform: 'android' | 'web';
+  payload: ReturnType<typeof formatSafeNotificationPayload>;
+  organizationId: string;
+  alertId: string;
+  eventType: AndroidAlertType;
+  siteUrl?: string;
+}) {
+  const data = {
+    title: params.payload.title,
+    body: params.payload.body,
+    organizationId: params.organizationId,
+    route: params.payload.deepLinkRoute,
+    alertId: params.alertId,
+    eventType: params.eventType,
+    category: params.payload.category,
+    ...(params.payload.channel ? { channel: params.payload.channel } : {}),
+  };
+
+  if (params.platform === 'web') {
+    const baseOrigin = (params.siteUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://starx-flow.runs-on.dev')
+      .trim()
+      .replace(/\/+$/, '');
+    const safeOrigin = /^https:\/\/[a-z0-9.-]+$/i.test(baseOrigin)
+      ? baseOrigin
+      : 'https://starx-flow.runs-on.dev';
+    const webLink = `${safeOrigin}${resolveWebDashboardPath(params.payload.deepLinkRoute)}`;
+    return {
+      token: params.token,
+      data: { ...data, webLink },
+      webpush: {
+        headers: {
+          Urgency: params.payload.category === 'crm' ? 'normal' : 'high',
+          TTL: '86400',
+        },
+        notification: {
+          title: params.payload.title,
+          body: params.payload.body,
+          icon: '/logo.svg',
+          badge: '/logo.svg',
+          tag: params.alertId,
+        },
+        fcm_options: {
+          link: webLink,
+        },
+      },
+    };
+  }
+
+  return {
+    token: params.token,
+    data,
+    android: {
+      priority: params.payload.category === 'crm' ? 'normal' : 'high',
+      ttl: '900s',
+    },
+  };
+}
+
 export async function sendAndroidAlert(job: ReceptionistJob) {
   const source = process.env.FCM_SERVICE_ACCOUNT_JSON;
   const eventType: unknown = job.payload?.androidAlertType;
-  if (!source || !isSupabaseAdminConfigured) return { success: false, error: 'Android push provider is unavailable.' };
+  if (!source || !isSupabaseAdminConfigured) return { success: false, error: 'Push provider is unavailable.' };
   if (!isAndroidAlertType(eventType) || !isValidUuid(job.organizationId) || !isValidUuid(job.targetId)) {
-    return { success: false, error: 'Android push alert is invalid.' };
+    return { success: false, error: 'Push alert is invalid.' };
   }
 
   const { organizationId } = job;
   const prefColumn = preferences[eventType];
   const { data: devices, error } = await supabaseAdmin
     .from('mobile_push_devices')
-    .select('token,user_id,updated_at')
+    .select('platform,token,user_id,updated_at')
     .eq('organization_id', organizationId)
-    .eq('platform', 'android')
+    .in('platform', ['android', 'web'])
     .eq('enabled', true)
     .eq(prefColumn, true)
     .is('revoked_at', null);
 
-  if (error) return { success: false, error: 'Could not load registered Android devices.' };
+  if (error) return { success: false, error: 'Could not load registered push devices.' };
   if (!devices?.length) {
     await PushNotificationService.recordDeliveryLog({
       organizationId,
@@ -251,29 +332,20 @@ export async function sendAndroidAlert(job: ReceptionistJob) {
     }
     const batch = await Promise.all(
       recipients.slice(offset, offset + 10).map(async (device) => {
+        const devicePlatform: 'android' | 'web' = device.platform === 'web' ? 'web' : 'android';
+        const message = buildFcmMessageForDevice({
+          token: device.token,
+          platform: devicePlatform,
+          payload,
+          organizationId,
+          alertId: job.id,
+          eventType,
+        });
         const response = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
           method: 'POST',
           signal: AbortSignal.timeout(4000),
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: {
-              token: device.token,
-              data: {
-                title: payload.title,
-                body: payload.body,
-                organizationId,
-                route: payload.deepLinkRoute,
-                alertId: job.id,
-                eventType,
-                category: payload.category,
-                ...(payload.channel ? { channel: payload.channel } : {}),
-              },
-              android: {
-                priority: payload.category === 'crm' ? 'normal' : 'high',
-                ttl: '900s',
-              },
-            },
-          }),
+          body: JSON.stringify({ message }),
         });
         const body = (await response.json()) as {
           name?: string;
@@ -291,7 +363,7 @@ export async function sendAndroidAlert(job: ReceptionistJob) {
         const { error: revokeError } = await supabaseAdmin
           .from('mobile_push_devices')
           .update({ enabled: false, revoked_at: new Date().toISOString() })
-          .eq('platform', 'android')
+          .eq('platform', devicePlatform)
           .eq('token', device.token)
           .eq('user_id', device.user_id)
           .eq('organization_id', organizationId)

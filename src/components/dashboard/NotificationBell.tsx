@@ -6,6 +6,12 @@ import { Bell, AlertTriangle, CheckCheck, Info, ShieldAlert } from 'lucide-react
 import { crmFetch } from '@/lib/crm/crmApi';
 import { cn } from '@/lib/utils';
 import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
+import {
+  disableWebPushNotifications,
+  enableWebPushNotifications,
+  getWebPushStatus,
+  type WebPushStatus,
+} from '@/lib/mobile/webPushClient';
 import type { UnifiedNotificationItem } from '@/app/api/notifications/route';
 
 export function NotificationBell() {
@@ -18,6 +24,8 @@ export function NotificationBell() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [items, setItems] = useState<UnifiedNotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pushStatus, setPushStatus] = useState<WebPushStatus | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const reqGenRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -71,6 +79,7 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     void loadNotifications();
+    void getWebPushStatus().then(setPushStatus);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
@@ -107,6 +116,29 @@ export function NotificationBell() {
     setOpen(false);
     router.push(item.href);
     void loadNotifications();
+  };
+
+  useEffect(() => {
+    const onPush = () => void loadNotifications();
+    window.addEventListener('starx:web-push', onPush);
+    return () => window.removeEventListener('starx:web-push', onPush);
+  }, [loadNotifications]);
+
+  const toggleBrowserAlerts = async () => {
+    setActionError(null);
+    setPushBusy(true);
+    try {
+      if (pushStatus === 'enabled') {
+        const res = await disableWebPushNotifications();
+        setPushStatus(res.status);
+      } else {
+        const res = await enableWebPushNotifications();
+        setPushStatus(res.status);
+        if (!res.ok && res.error) setActionError(res.error);
+      }
+    } finally {
+      setPushBusy(false);
+    }
   };
 
   const markAllRead = async () => {
@@ -221,6 +253,30 @@ export function NotificationBell() {
               })
             )}
           </div>
+
+          {pushStatus && pushStatus !== 'unsupported' && (
+            <div className="flex items-center justify-between px-3.5 py-2.5 border-t border-divider bg-canvas-alt">
+              <span className="text-[11px] text-ink-muted">
+                {pushStatus === 'enabled'
+                  ? 'Browser alerts active'
+                  : pushStatus === 'denied'
+                    ? 'Browser alerts blocked'
+                    : pushStatus === 'not_configured'
+                      ? 'Browser push pending setup'
+                      : 'Get desktop/web alerts'}
+              </span>
+              {pushStatus !== 'denied' && pushStatus !== 'not_configured' && (
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={() => void toggleBrowserAlerts()}
+                  className="text-[11px] font-medium text-selected hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {pushBusy ? 'Updating...' : pushStatus === 'enabled' ? 'Disable' : 'Enable'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
