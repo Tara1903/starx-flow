@@ -26,11 +26,11 @@ const DEVICE_META: ReadonlyArray<{
 ];
 
 const CAMERA_TARGETS: Record<ShowcaseDeviceKey, { pos: [number, number, number]; look: [number, number, number] }> = {
-  desktop: { pos: [-1.1, 0.55, 5.1], look: [-0.95, 0.12, 0] },
-  phone: { pos: [1.45, 0.25, 4.1], look: [1.35, 0.05, 0.45] },
-  tablet: { pos: [0.05, 0.4, 4.65], look: [0.05, 0.05, 0.15] },
-  tv: { pos: [0.0, 0.95, 6.2], look: [0.0, 0.42, -1.55] },
-  watch: { pos: [2.35, 0.2, 3.65], look: [2.35, -0.1, 0.55] },
+  desktop: { pos: [-1.45, 0.72, 6.2], look: [-0.85, 0.18, -0.25] },
+  phone: { pos: [1.55, 0.55, 5.45], look: [1.05, 0.18, 0.25] },
+  tablet: { pos: [0.08, 0.68, 6.05], look: [0.05, 0.22, -0.05] },
+  tv: { pos: [0.0, 1.05, 7.6], look: [0.0, 0.45, -1.6] },
+  watch: { pos: [2.55, 0.48, 5.15], look: [1.95, 0.08, 0.35] },
 };
 
 function drawDesktopScreenCanvas(ctx: CanvasRenderingContext2D) {
@@ -220,7 +220,7 @@ export function SpatialDownloadStage3D({
       0.1,
       40,
     );
-    camera.position.set(-0.9, 0.7, 5.4);
+    camera.position.set(-1.45, 0.72, 6.2);
 
     const cleanupIBL = installProgressiveStudioIBL(renderer, scene, budget.tier === 'high');
 
@@ -281,12 +281,12 @@ export function SpatialDownloadStage3D({
     const prismGeo = track(createStarxPrismGeometry());
     const prismMat = trackM(createStarxPrismMaterial(budget.enableDispersion));
     const prismMesh = new THREE.Mesh(prismGeo, prismMat);
-    prismMesh.scale.setScalar(0.55);
-    prismMesh.position.set(0, 1.85, -0.4);
+    prismMesh.scale.setScalar(0.46);
+    prismMesh.position.set(0, 1.48, -0.85);
     stageGroup.add(prismMesh);
 
     // Reflective obsidian pedestal halo
-    const ringGeo = track(new THREE.TorusGeometry(2.75, 0.015, 16, 120));
+    const ringGeo = track(new THREE.TorusGeometry(3.1, 0.014, 16, 120));
     const ringMat = trackM(
       new THREE.MeshStandardMaterial({
         color: '#19B583',
@@ -303,8 +303,8 @@ export function SpatialDownloadStage3D({
 
     // 1. Desktop Workstation
     const desktopGroup = new THREE.Group();
-    desktopGroup.position.set(-1.15, 0.0, 0.0);
-    desktopGroup.rotation.y = 0.22;
+    desktopGroup.position.set(-1.75, -0.04, 0.05);
+    desktopGroup.rotation.y = 0.26;
     stageGroup.add(desktopGroup);
 
     const dCanvas = document.createElement('canvas');
@@ -332,7 +332,7 @@ export function SpatialDownloadStage3D({
 
     // 2. Tablet / PWA Centerpiece
     const tabletGroup = new THREE.Group();
-    tabletGroup.position.set(0.2, -0.1, 0.35);
+    tabletGroup.position.set(0.16, -0.1, 0.28);
     stageGroup.add(tabletGroup);
 
     const texLoader = new THREE.TextureLoader();
@@ -351,8 +351,8 @@ export function SpatialDownloadStage3D({
 
     // 3. Android Phone
     const phoneGroup = new THREE.Group();
-    phoneGroup.position.set(1.38, -0.05, 0.55);
-    phoneGroup.rotation.y = -0.24;
+    phoneGroup.position.set(1.48, -0.05, 0.48);
+    phoneGroup.rotation.y = -0.22;
     stageGroup.add(phoneGroup);
 
     phoneGroup.add(new THREE.Mesh(track(new THREE.BoxGeometry(0.76, 1.56, 0.075)), obsidianBody));
@@ -368,7 +368,7 @@ export function SpatialDownloadStage3D({
 
     // 4. Android TV Panel
     const tvGroup = new THREE.Group();
-    tvGroup.position.set(0.0, 0.48, -1.65);
+    tvGroup.position.set(-0.05, 0.52, -2.15);
     stageGroup.add(tvGroup);
 
     const tvCanvas = document.createElement('canvas');
@@ -389,8 +389,8 @@ export function SpatialDownloadStage3D({
 
     // 5. Wear OS Watch
     const watchGroup = new THREE.Group();
-    watchGroup.position.set(2.38, -0.18, 0.65);
-    watchGroup.rotation.y = -0.34;
+    watchGroup.position.set(2.58, -0.14, 0.58);
+    watchGroup.rotation.y = -0.32;
     stageGroup.add(watchGroup);
 
     const wCanvas = document.createElement('canvas');
@@ -474,7 +474,7 @@ export function SpatialDownloadStage3D({
     };
     document.addEventListener('visibilitychange', onVis);
 
-    const currentLook = new THREE.Vector3(-0.95, 0.12, 0);
+    const currentLook = new THREE.Vector3(-0.85, 0.18, -0.25);
     const desiredLook = new THREE.Vector3();
     const desiredPos = new THREE.Vector3();
     let lastNow = performance.now();
@@ -506,10 +506,10 @@ export function SpatialDownloadStage3D({
 
         if (!budget.reducedMotion) {
           prismMesh.rotation.y = t * 0.42;
-          prismMesh.position.y = 1.85 + Math.sin(t * 1.1) * 0.09;
+          prismMesh.position.y = 1.48 + Math.sin(t * 1.1) * 0.06;
           orbitRing.rotation.z = t * 0.08;
           phoneGroup.position.y = -0.05 + Math.sin(t * 0.9 + 1.2) * 0.03;
-          watchGroup.position.y = -0.18 + Math.sin(t * 1.05 + 2.1) * 0.035;
+          watchGroup.position.y = -0.14 + Math.sin(t * 1.05 + 2.1) * 0.03;
           tabletGroup.position.y = -0.1 + Math.sin(t * 0.85) * 0.025;
         }
 

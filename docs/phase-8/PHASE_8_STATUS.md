@@ -8,4 +8,4 @@
 - **Android TV / Wear OS:** BETA DIRECT (uploaded; Firebase registered; FCM client receiver pending)
 - **Linux (`.deb`):** BLOCKED (requires Linux build host/runner)
 - **macOS / iOS / iPadOS / watchOS / tvOS:** SOURCE READY (requires macOS/Xcode, Apple Developer Program, APNs certs)
-- **Unified `/download` + 3D Stage + Install Popup:** Implemented; awaiting final CI deploy & live verification in current run.
+- **Unified `/download` + 3D Stage + Install Popup:** LIVE on `https://starx-flow.runs-on.dev/download` (GH Actions run `52781342849` passed; 6/6 live endpoint checks passed; 9/9 GitHub Release URLs HTTP 200; visual QA verified and 3D camera framing polished).
