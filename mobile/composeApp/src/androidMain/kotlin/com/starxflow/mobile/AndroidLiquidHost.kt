@@ -52,6 +52,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -63,6 +64,12 @@ private val RETRY_SECONDS_REGEX = Regex("""(\d+)\s*s\b""")
 private fun parseCooldownSeconds(statusCode: Int?, message: String): Int {
     if (statusCode != 429) return 0
     return RETRY_SECONDS_REGEX.find(message)?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 900) ?: 60
+}
+
+private fun formatLoadError(label: String, err: StarXResult.Error): String {
+    val suffix = err.statusCode?.let { " (HTTP $it)" }.orEmpty()
+    val detail = err.message.trim().takeIf { it.isNotEmpty() }
+    return if (detail != null) "$label: $detail$suffix" else "$label$suffix"
 }
 
 private fun openSystemBrowser(context: Context, url: String): Boolean {
@@ -207,21 +214,39 @@ fun StarXAndroidLiquidApp(
                     agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.INBOX -> {
-                    val r = withContext(Dispatchers.IO) { inboxRepo.getConversations().first() }
-                    snapshot = snapshot.copy(
-                        conversations = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load conversations.")
-                    )
+                    inboxRepo.getConversations().flowOn(Dispatchers.IO).collect { r ->
+                        when (r) {
+                            is StarXResult.Success -> snapshot = snapshot.copy(conversations = StarXViewState.Populated(r.data))
+                            is StarXResult.Error -> {
+                                // Preserve cached list if already populated; otherwise surface real error.
+                                if (snapshot.conversations !is StarXViewState.Populated) {
+                                    snapshot = snapshot.copy(conversations = StarXViewState.Error(formatLoadError("Could not load conversations", r)))
+                                } else {
+                                    snapshot = snapshot.copy(lastActionFeedback = formatLoadError("Inbox refresh failed", r))
+                                }
+                            }
+                            StarXResult.Loading -> Unit
+                        }
+                    }
                 }
                 StarXDestination.CRM -> {
                     val r = withContext(Dispatchers.IO) { crmRepo.refreshLeads() }
                     snapshot = snapshot.copy(
-                        leads = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load leads.")
+                        leads = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load leads", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load leads.")
+                        }
                     )
                 }
                 StarXDestination.CALENDAR -> {
                     val r = withContext(Dispatchers.IO) { calendarRepo.refreshAppointments() }
                     snapshot = snapshot.copy(
-                        appointments = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load calendar.")
+                        appointments = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load calendar", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load calendar.")
+                        }
                     )
                     agenticBridge.refreshStage25(dest)
                 }
@@ -231,49 +256,77 @@ fun StarXAndroidLiquidApp(
                     val r = ordersDef.await()
                     val inv = invDef.await()
                     snapshot = snapshot.copy(
-                        orders = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load orders."),
-                        invoices = if (inv is StarXResult.Success) inv.data else emptyList()
+                        orders = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load orders", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load orders.")
+                        },
+                        invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices
                     )
                 }
                 StarXDestination.TASKS -> {
                     val r = withContext(Dispatchers.IO) { tasksRepo.refreshTasks() }
                     snapshot = snapshot.copy(
-                        tasks = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load tasks.")
+                        tasks = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load tasks", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load tasks.")
+                        }
                     )
                 }
                 StarXDestination.WORKFORCE -> {
                     val r = withContext(Dispatchers.IO) { agentRepo.refreshAgents() }
                     snapshot = snapshot.copy(
-                        agents = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load AI workforce.")
+                        agents = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load AI workforce", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load AI workforce.")
+                        }
                     )
                     agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.AUTOMATION -> {
                     val r = withContext(Dispatchers.IO) { workflowRepo.refreshWorkflows() }
                     snapshot = snapshot.copy(
-                        workflows = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load workflows.")
+                        workflows = when (r) {
+                            is StarXResult.Success -> StarXViewState.Populated(r.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load workflows", r))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load workflows.")
+                        }
                     )
                 }
                 StarXDestination.AUTOPILOT -> {
                     val obj = withContext(Dispatchers.IO) { verticalsClient.getAutopilotObjectives() }
                     val ap = withContext(Dispatchers.IO) { verticalsClient.getAutopilotApprovals() }
                     snapshot = snapshot.copy(
-                        autopilotObjectives = if (obj is StarXResult.Success) StarXViewState.Populated(obj.data) else StarXViewState.Error("Could not load objectives."),
-                        autopilotApprovals = if (ap is StarXResult.Success) ap.data else emptyList()
+                        autopilotObjectives = when (obj) {
+                            is StarXResult.Success -> StarXViewState.Populated(obj.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load objectives", obj))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load objectives.")
+                        },
+                        autopilotApprovals = if (ap is StarXResult.Success) ap.data else snapshot.autopilotApprovals
                     )
                     agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.SXIE -> {
                     val sx = withContext(Dispatchers.IO) { verticalsClient.getSxieOverview() }
                     snapshot = snapshot.copy(
-                        sxieOverview = if (sx is StarXResult.Success) StarXViewState.Populated(sx.data) else StarXViewState.Error("Could not load SXIE overview.")
+                        sxieOverview = when (sx) {
+                            is StarXResult.Success -> StarXViewState.Populated(sx.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load SXIE overview", sx))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load SXIE overview.")
+                        }
                     )
                     agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.KNOWLEDGE -> {
                     val kb = withContext(Dispatchers.IO) { verticalsClient.getKnowledgeDocuments() }
                     snapshot = snapshot.copy(
-                        knowledge = if (kb is StarXResult.Success) StarXViewState.Populated(kb.data) else StarXViewState.Error("Could not load knowledge base.")
+                        knowledge = when (kb) {
+                            is StarXResult.Success -> StarXViewState.Populated(kb.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load knowledge base", kb))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load knowledge base.")
+                        }
                     )
                     agenticBridge.refreshStage25(dest)
                 }
@@ -283,19 +336,145 @@ fun StarXAndroidLiquidApp(
                 StarXDestination.CONNECT -> {
                     val cg = withContext(Dispatchers.IO) { verticalsClient.getConnectGrants() }
                     snapshot = snapshot.copy(
-                        connectGrants = if (cg is StarXResult.Success) StarXViewState.Populated(cg.data) else StarXViewState.Error("Could not load StarX Connect grants.")
+                        connectGrants = when (cg) {
+                            is StarXResult.Success -> StarXViewState.Populated(cg.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load StarX Connect grants", cg))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load StarX Connect grants.")
+                        }
                     )
                 }
-                StarXDestination.SETTINGS -> {
-                    val tm = withContext(Dispatchers.IO) { verticalsClient.getTeamMembers() }
-                    val dv = withContext(Dispatchers.IO) { apiClient.listDeviceSessions() }
+                StarXDestination.NOTIFICATIONS -> {
+                    val nf = withContext(Dispatchers.IO) { apiClient.getNotificationFeed() }
+                    if (nf is StarXResult.Success) {
+                        snapshot = snapshot.copy(
+                            notificationFeed = nf.data.items,
+                            unreadNotifications = nf.data.unreadCount
+                        )
+                    } else if (nf is StarXResult.Error) {
+                        snapshot = snapshot.copy(lastActionFeedback = formatLoadError("Could not load notifications", nf))
+                    }
+                }
+                StarXDestination.SETTINGS -> coroutineScope {
+                    val tmDef = async(Dispatchers.IO) { verticalsClient.getTeamMembers() }
+                    val dvDef = async(Dispatchers.IO) { apiClient.listDeviceSessions() }
+                    val tm = tmDef.await()
+                    val dv = dvDef.await()
                     snapshot = snapshot.copy(
-                        teamMembers = if (tm is StarXResult.Success) StarXViewState.Populated(tm.data) else StarXViewState.Error("Could not load team."),
-                        devices = if (dv is StarXResult.Success) StarXViewState.Populated(dv.data) else StarXViewState.Error("Could not load devices.")
+                        teamMembers = when (tm) {
+                            is StarXResult.Success -> StarXViewState.Populated(tm.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load team", tm))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load team.")
+                        },
+                        devices = when (dv) {
+                            is StarXResult.Success -> StarXViewState.Populated(dv.data)
+                            is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load devices", dv))
+                            StarXResult.Loading -> StarXViewState.Error("Could not load devices.")
+                        }
                     )
                 }
                 else -> Unit
             }
+        }
+    }
+
+    fun refreshAllCore() {
+        if (!sessions.isLoggedIn.value) return
+        scope.launch {
+            coroutineScope {
+                val dashDef = async(Dispatchers.IO) { dashboardRepo.refreshDashboard() }
+                val convDef = async(Dispatchers.IO) { apiClient.getConversations() }
+                val leadsDef = async(Dispatchers.IO) { crmRepo.refreshLeads() }
+                val apptsDef = async(Dispatchers.IO) { calendarRepo.refreshAppointments() }
+                val ordersDef = async(Dispatchers.IO) { ordersRepo.refreshOrders() }
+                val tasksDef = async(Dispatchers.IO) { tasksRepo.refreshTasks() }
+                val agentsDef = async(Dispatchers.IO) { agentRepo.refreshAgents() }
+                val wfDef = async(Dispatchers.IO) { workflowRepo.refreshWorkflows() }
+                val notifDef = async(Dispatchers.IO) { apiClient.getNotificationFeed() }
+                val wsDef = async(Dispatchers.IO) { apiClient.listWorkspaces() }
+
+                val dash = dashDef.await()
+                val convs = convDef.await()
+                val leads = leadsDef.await()
+                val appts = apptsDef.await()
+                val orders = ordersDef.await()
+                val tasks = tasksDef.await()
+                val agents = agentsDef.await()
+                val wf = wfDef.await()
+                val nf = notifDef.await()
+                val ws = wsDef.await()
+                val u = sessions.currentUser.value
+
+                snapshot = snapshot.copy(
+                    userEmail = u?.email.orEmpty(),
+                    activeOrgId = u?.organizationId.orEmpty(),
+                    activeWorkspaceName = u?.businessName?.ifBlank { "Personal Workspace" } ?: snapshot.activeWorkspaceName,
+                    userRole = u?.role.orEmpty().ifBlank { snapshot.userRole },
+                    workspaces = if (ws is StarXResult.Success) ws.data else snapshot.workspaces,
+                    dashboard = when (dash) {
+                        is StarXResult.Success -> StarXViewState.Populated(dash.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not refresh dashboard", dash))
+                        StarXResult.Loading -> StarXViewState.Error("Could not refresh dashboard.")
+                    },
+                    conversations = when (convs) {
+                        is StarXResult.Success -> StarXViewState.Populated(
+                            convs.data.map { dto ->
+                                com.starxflow.shared.domain.model.Conversation(
+                                    id = dto.id,
+                                    userId = dto.userId,
+                                    organizationId = dto.organizationId,
+                                    leadId = dto.leadId,
+                                    customerName = dto.customerName,
+                                    customerPhone = dto.customerPhone,
+                                    customerEmail = dto.customerEmail,
+                                    channel = dto.channel,
+                                    status = dto.status,
+                                    controlMode = dto.controlMode,
+                                    handoffReason = dto.handoffReason,
+                                    unreadCount = dto.unreadCount,
+                                    assignedTo = dto.assignedTo,
+                                    lastMessage = dto.lastMessage,
+                                    lastMessageAt = dto.lastMessageAt
+                                )
+                            }
+                        )
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load conversations", convs))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load conversations.")
+                    },
+                    leads = when (leads) {
+                        is StarXResult.Success -> StarXViewState.Populated(leads.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load leads", leads))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load leads.")
+                    },
+                    appointments = when (appts) {
+                        is StarXResult.Success -> StarXViewState.Populated(appts.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load calendar", appts))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load calendar.")
+                    },
+                    orders = when (orders) {
+                        is StarXResult.Success -> StarXViewState.Populated(orders.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load orders", orders))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load orders.")
+                    },
+                    tasks = when (tasks) {
+                        is StarXResult.Success -> StarXViewState.Populated(tasks.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load tasks", tasks))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load tasks.")
+                    },
+                    agents = when (agents) {
+                        is StarXResult.Success -> StarXViewState.Populated(agents.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load AI workforce", agents))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load AI workforce.")
+                    },
+                    workflows = when (wf) {
+                        is StarXResult.Success -> StarXViewState.Populated(wf.data)
+                        is StarXResult.Error -> StarXViewState.Error(formatLoadError("Could not load workflows", wf))
+                        StarXResult.Loading -> StarXViewState.Error("Could not load workflows.")
+                    },
+                    notificationFeed = if (nf is StarXResult.Success) nf.data.items else snapshot.notificationFeed,
+                    unreadNotifications = if (nf is StarXResult.Success) nf.data.unreadCount else snapshot.unreadNotifications
+                )
+            }
+            agenticBridge.refreshStage25(StarXDestination.DASHBOARD)
         }
     }
 
@@ -355,10 +534,12 @@ fun StarXAndroidLiquidApp(
             }
             override fun onSelectConversation(conversationId: String) {
                 scope.launch {
-                    when (val r = withContext(Dispatchers.IO) { inboxRepo.getMessages(conversationId).first() }) {
-                        is StarXResult.Success -> snapshot = snapshot.copy(selectedConversationMessages = r.data)
-                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
-                        StarXResult.Loading -> Unit
+                    inboxRepo.getMessages(conversationId).flowOn(Dispatchers.IO).collect { r ->
+                        when (r) {
+                            is StarXResult.Success -> snapshot = snapshot.copy(selectedConversationMessages = r.data)
+                            is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = formatLoadError("Could not load messages", r))
+                            StarXResult.Loading -> Unit
+                        }
                     }
                 }
             }
@@ -627,6 +808,26 @@ fun StarXAndroidLiquidApp(
             override fun onDismissFeedback() {
                 snapshot = snapshot.copy(lastActionFeedback = null)
             }
+            override fun onMarkNotificationsRead(notificationId: String?, markAll: Boolean) {
+                scope.launch {
+                    val res = withContext(Dispatchers.IO) {
+                        apiClient.markNotificationsRead(notificationId = notificationId, markAll = markAll)
+                    }
+                    if (res is StarXResult.Success) {
+                        val updated = snapshot.notificationFeed.map { item ->
+                            if (markAll || item.id == notificationId) item.copy(readAt = item.readAt ?: "read")
+                            else item
+                        }
+                        snapshot = snapshot.copy(
+                            notificationFeed = updated,
+                            unreadNotifications = updated.count { it.readAt == null },
+                            lastActionFeedback = if (markAll) "All notifications marked read." else null
+                        )
+                    } else if (res is StarXResult.Error) {
+                        snapshot = snapshot.copy(lastActionFeedback = formatLoadError("Could not update notifications", res))
+                    }
+                }
+            }
             override fun onUpdateAgentConfig(agentId: String, model: String, autonomyLevel: Int, maxSteps: Int, requireApproval: Boolean, systemPrompt: String) =
                 agenticBridge.onUpdateAgentConfig(agentId, model, autonomyLevel, maxSteps, requireApproval, systemPrompt)
             override fun onTransitionAgentLifecycle(agentId: String, action: String, versionId: String?, reason: String?) =
@@ -708,7 +909,11 @@ fun StarXAndroidLiquidApp(
                     userRole = u?.role.orEmpty().ifBlank { "owner" },
                     lastActionFeedback = note
                 )
-                refreshVertical(mapInitialDestination(initialRouteTab, EnvironmentConfig.current.allowDesignLab))
+                refreshAllCore()
+                val initialDest = mapInitialDestination(initialRouteTab, EnvironmentConfig.current.allowDesignLab)
+                if (initialDest != StarXDestination.DASHBOARD) {
+                    refreshVertical(initialDest)
+                }
             }
         }
     }
@@ -760,7 +965,7 @@ fun StarXAndroidLiquidApp(
                                         userRole = done.data.role,
                                         lastActionFeedback = note
                                     )
-                                    refreshVertical(StarXDestination.DASHBOARD)
+                                    refreshAllCore()
                                 }
                             }
                             is StarXResult.Error -> {
@@ -924,7 +1129,7 @@ fun StarXAndroidLiquidApp(
                                                     userRole = done.data.role,
                                                     lastActionFeedback = note
                                                 )
-                                                refreshVertical(StarXDestination.DASHBOARD)
+                                                refreshAllCore()
                                             }
                                         }
                                         is StarXResult.Error -> authError = done.message

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  PHASE8_ANDROID_TAG,
   PHASE8_RELEASE_TAG,
   PLATFORM_RELEASES,
   buildUnifiedReleaseCatalogPayload,
@@ -8,7 +9,10 @@ import {
 } from '../src/lib/releases/platformCatalog';
 
 const SHA_RE = /^[0-9a-f]{64}$/;
-const EXPECTED_GH_PREFIX = `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/`;
+const ALLOWED_GH_PREFIXES = [
+  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/`,
+  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/`,
+];
 
 assert.ok(PLATFORM_RELEASES.length >= 10, 'Catalog must cover all StarX Flow platforms');
 
@@ -33,7 +37,7 @@ for (const entry of PLATFORM_RELEASES) {
   for (const art of entry.artifacts) {
     assert.ok(!seenArtifacts.has(art.id), `Duplicate artifact id: ${art.id}`);
     seenArtifacts.add(art.id);
-    assert.ok(art.downloadUrl.startsWith(EXPECTED_GH_PREFIX), `Unexpected download host: ${art.downloadUrl}`);
+    assert.ok(ALLOWED_GH_PREFIXES.some((p) => art.downloadUrl.startsWith(p)), `Unexpected download host: ${art.downloadUrl}`);
     assert.ok(art.bytes > 100_000, `Invalid byte size for ${art.id}: ${art.bytes}`);
     assert.match(art.sha256, SHA_RE, `Invalid SHA-256 for ${art.id}: ${art.sha256}`);
     assert.ok(art.signingSummary.length > 5, `Missing signing summary for ${art.id}`);

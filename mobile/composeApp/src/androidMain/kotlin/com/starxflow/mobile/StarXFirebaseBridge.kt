@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 private class AndroidPerfTraceHandle(
@@ -239,15 +240,17 @@ class AndroidAppCheckTokenProvider(
 
     override suspend fun getToken(forceRefresh: Boolean): String? {
         if (!ensureInstalled()) return null
-        return suspendCancellableCoroutine { cont ->
-            runCatching {
-                FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh)
-                    .addOnCompleteListener { task ->
-                        val tok = if (task.isSuccessful) task.result?.token else null
-                        if (cont.isActive) cont.resume(tok)
-                    }
-            }.onFailure {
-                if (cont.isActive) cont.resume(null)
+        return withTimeoutOrNull(2500L) {
+            suspendCancellableCoroutine { cont ->
+                runCatching {
+                    FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh)
+                        .addOnCompleteListener { task ->
+                            val tok = if (task.isSuccessful) task.result?.token else null
+                            if (cont.isActive) cont.resume(tok)
+                        }
+                }.onFailure {
+                    if (cont.isActive) cont.resume(null)
+                }
             }
         }
     }

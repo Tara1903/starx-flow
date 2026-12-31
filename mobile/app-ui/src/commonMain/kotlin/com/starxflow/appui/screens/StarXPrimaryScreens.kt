@@ -1775,6 +1775,12 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                         (searchQuery.isBlank() || it.customerName.contains(searchQuery, true) || (it.lastMessage ?: "").contains(searchQuery, true))
                 }
                 val filtered = if (sortUnreadFirst) filteredBase.sortedByDescending { it.unreadCount } else filteredBase
+                if (filtered.isEmpty()) {
+                    StarXEmptyBanner(
+                        title = if (searchQuery.isNotBlank() || channelFilter != "All") "No matching conversations" else "No conversations yet",
+                        message = if (searchQuery.isNotBlank() || channelFilter != "All") "Try clearing your search or channel filter." else "New messages from Web Chat, Email, and connected channels appear here."
+                    )
+                } else {
                 val active = filtered.firstOrNull { it.id == selectedId } ?: filtered.firstOrNull()
                 val matchedAppt = active?.let { c -> (snapshot.appointments as? StarXViewState.Populated)?.data?.firstOrNull { it.customerName.equals(c.customerName, true) } }
                 val matchedOrders = active?.let { c -> (snapshot.orders as? StarXViewState.Populated)?.data?.filter { it.customerName.equals(c.customerName, true) } }.orEmpty()
@@ -2040,6 +2046,7 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                             } else Text("No orders matched.", color = colors.textMuted, fontSize = 11.5.sp)
                         }
                     }
+                }
                 }
             }
         }

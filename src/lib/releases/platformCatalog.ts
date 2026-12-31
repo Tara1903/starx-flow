@@ -61,16 +61,17 @@ export interface PlatformReleaseEntry {
   readonly webLaunchUrl?: string;
 }
 
+export const PHASE8_ANDROID_TAG = 'v1.1.1-phase8';
 export const PHASE8_RELEASE_TAG = 'v1.1.0-phase8';
-export const PHASE8_RELEASE_PAGE_URL = `https://github.com/Tara1903/starx-flow/releases/tag/${PHASE8_RELEASE_TAG}`;
-export const PHASE8_CHECKSUMS_URL = `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`;
-export const PHASE8_CHECKSUMS_SHA256 = '4a4f85738085eec0ed35046b9cebce6d578971b1ce60a41a3a156553e5aa064a';
+export const PHASE8_RELEASE_PAGE_URL = `https://github.com/Tara1903/starx-flow/releases/tag/${PHASE8_ANDROID_TAG}`;
+export const PHASE8_CHECKSUMS_URL = `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/SHA256SUMS.txt`;
+export const PHASE8_CHECKSUMS_SHA256 = 'b3373aa79d83ab63dab2260ddba522ad498a62b32495622849ce264e990c2a84';
 export const ANDROID_SIGNER_CERT_SHA256 =
   'E9:BA:16:60:16:E2:FF:F0:70:D3:5D:68:2C:09:60:72:82:1F:CB:90:71:F6:D8:5B:B0:5F:15:7E:23:50:4B:90';
-export const PHASE8_RELEASE_DATE = '2026-12-30T15:30:00Z';
+export const PHASE8_RELEASE_DATE = '2026-12-31T09:35:00Z';
 
-function ghAsset(filename: string): string {
-  return `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/${filename}`;
+function ghAsset(filename: string, tag = PHASE8_RELEASE_TAG): string {
+  return `https://github.com/Tara1903/starx-flow/releases/download/${tag}/${filename}`;
 }
 
 export function formatBytes(bytes: number): string {
@@ -164,29 +165,29 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     family: 'mobile',
     deviceKey: 'phone',
     applicationId: 'com.starxflow.mobile',
-    version: '1.1.0',
-    buildNumber: 10,
+    version: '1.1.1',
+    buildNumber: 11,
     channel: 'production',
     status: 'verified_direct',
     statusLabel: 'Sideload APK',
     minOs: 'Android 10.0+ (API 29)',
     architectureLabel: 'arm64-v8a / armeabi-v7a / x86_64',
     publishedAt: PHASE8_RELEASE_DATE,
-    firebaseStatus: 'FCM Push, Crashlytics, Performance & App Check active',
+    firebaseStatus: 'FCM Push, Crashlytics, Performance & bounded App Check active',
     storeStatus: 'Direct APK sideload (no Play Store required)',
     summary:
       'Adaptive native Kotlin Multiplatform app for phones, tablets, and foldables with offline outbox, FCM push notifications, Crashlytics, and unified browser PKCE auth.',
     installSteps: [
       'Download arm64-v8a (recommended for almost all modern Android phones and tablets).',
       'Allow Install unknown apps for your browser when Android prompts.',
-      'Open the downloaded APK and complete installation.',
+      'Open the downloaded APK to install or upgrade cleanly in place over 1.1.0.',
       'Launch StarX Flow and tap Continue with StarX Flow to authenticate securely in your browser.',
     ],
     releaseNotes: [
-      'Bundled real google-services.json with active Firebase Cloud Messaging, Crashlytics mapping upload, and Performance monitoring.',
-      'APK Signature Scheme v3 signed with the StarX Flow internal release key (matches App Link SHA-256 fingerprint).',
-      'Resolved browser PKCE callback return handoff (starxflow://auth/callback fallback) and personal-account workspace bootstrap.',
-      'Adaptive layouts across phones, foldables, and tablets.',
+      'Fixed infinite "Loading conversations…" / stuck-loading tabs (added auto-load on tab visit, parallel core preload on login, and fixed Flow .first() cancellation in InboxRepository).',
+      'Added 2.5s timeout guard around Play Integrity App Check token requests so sideloaded builds never stall.',
+      'Added proper empty-state messaging for brand-new workspaces and wired live notification feed + Mark all read on Android.',
+      'Retains bundled google-services.json (FCM, Crashlytics, Performance) and APK v3 internal release signing.',
     ],
     artifacts: [
       {
@@ -194,40 +195,40 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
         label: 'Android APK (arm64-v8a)',
         format: 'APK',
         architecture: 'arm64-v8a',
-        filename: 'StarXFlow-Android-arm64-v8a-1.1.0-phase8-signed.apk',
-        downloadUrl: ghAsset('StarXFlow-Android-arm64-v8a-1.1.0-phase8-signed.apk'),
-        bytes: 11_277_529,
-        sha256: '98a90963c206441fb3ed7e19d68a5c4cc089579c1bba6db6641b515b4a7d5082',
+        filename: 'StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk',
+        downloadUrl: ghAsset('StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk', PHASE8_ANDROID_TAG),
+        bytes: 11_310_297,
+        sha256: '63c37a4c7e1c7a77b400fa0ffbb1dd2bb06c3dc2b005ba1dd304893b819ec826',
         signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
         recommended: true,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Android-arm64-v8a-1.1.0-phase8-signed.apk -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Android-arm64-v8a-1.1.0-phase8-signed.apk',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk',
       },
       {
         id: 'android-armv7',
         label: 'Android APK (armeabi-v7a · legacy 32-bit)',
         format: 'APK',
         architecture: 'armeabi-v7a',
-        filename: 'StarXFlow-Android-armeabi-v7a-1.1.0-phase8-signed.apk',
-        downloadUrl: ghAsset('StarXFlow-Android-armeabi-v7a-1.1.0-phase8-signed.apk'),
-        bytes: 10_859_743,
-        sha256: '039676aee876ee61d06a1557ec1cca7b2b90a501920757332051d7179d8d69d7',
+        filename: 'StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk',
+        downloadUrl: ghAsset('StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk', PHASE8_ANDROID_TAG),
+        bytes: 10_892_511,
+        sha256: '470e2ca548e3a1f4559afc56d095d07b3a1908f62f2d4171410f53bbbcbc18e0',
         signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Android-armeabi-v7a-1.1.0-phase8-signed.apk -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Android-armeabi-v7a-1.1.0-phase8-signed.apk',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk',
       },
       {
         id: 'android-x86_64',
         label: 'Android APK (x86_64 · emulators & Chromebooks)',
         format: 'APK',
         architecture: 'x86_64',
-        filename: 'StarXFlow-Android-x86_64-1.1.0-phase8-signed.apk',
-        downloadUrl: ghAsset('StarXFlow-Android-x86_64-1.1.0-phase8-signed.apk'),
-        bytes: 11_375_824,
-        sha256: 'b077fb509c2c18b085743b3cd45c2bf642929c9a8f236e3ff4b107ec962ddd3c',
+        filename: 'StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk',
+        downloadUrl: ghAsset('StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk', PHASE8_ANDROID_TAG),
+        bytes: 11_408_592,
+        sha256: '9aabd5faae8da67a020a52175fb8a098f99b1fff6b8f09d7f3b58474e7692a20',
         signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Android-x86_64-1.1.0-phase8-signed.apk -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Android-x86_64-1.1.0-phase8-signed.apk',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk',
       },
     ],
   },

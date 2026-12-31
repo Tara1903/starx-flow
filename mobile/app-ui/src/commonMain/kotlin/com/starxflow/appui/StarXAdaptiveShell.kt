@@ -111,6 +111,7 @@ import com.starxflow.designsystem.components.StarXSculptedIconId
 import com.starxflow.designsystem.components.StarXSculptedModuleIcon
 import com.starxflow.designsystem.components.StarXStatusBadge
 import com.starxflow.designsystem.components.StarXStatusTone
+import com.starxflow.designsystem.components.StarXViewState
 import com.starxflow.designsystem.glass.LocalStarXLiveContentLayer
 import com.starxflow.designsystem.glass.LocalStarXPointerLightState
 import com.starxflow.designsystem.glass.LocalStarXQualityController
@@ -234,6 +235,31 @@ fun StarXAdaptiveBusinessOsShell(
 
     LaunchedEffect(externalNavigationRequest) {
         externalNavigationRequest?.second?.let { navigateTo(it) }
+    }
+
+    // Automatically load any vertical whose state is still Loading when the user navigates to it.
+    LaunchedEffect(destination, snapshot.isFixturePreview, snapshot.activeOrgId) {
+        if (snapshot.isFixturePreview) return@LaunchedEffect
+        val needsLoad = when (destination) {
+            StarXDestination.DASHBOARD -> snapshot.dashboard is StarXViewState.Loading
+            StarXDestination.INBOX -> snapshot.conversations is StarXViewState.Loading
+            StarXDestination.CRM -> snapshot.leads is StarXViewState.Loading
+            StarXDestination.CALENDAR -> snapshot.appointments is StarXViewState.Loading
+            StarXDestination.ORDERS -> snapshot.orders is StarXViewState.Loading
+            StarXDestination.TASKS -> snapshot.tasks is StarXViewState.Loading
+            StarXDestination.WORKFORCE -> snapshot.agents is StarXViewState.Loading
+            StarXDestination.AUTOMATION -> snapshot.workflows is StarXViewState.Loading
+            StarXDestination.AUTOPILOT -> snapshot.autopilotObjectives is StarXViewState.Loading
+            StarXDestination.SXIE -> snapshot.sxieOverview is StarXViewState.Loading
+            StarXDestination.KNOWLEDGE -> snapshot.knowledge is StarXViewState.Loading
+            StarXDestination.CONNECT -> snapshot.connectGrants is StarXViewState.Loading
+            StarXDestination.SETTINGS -> snapshot.teamMembers is StarXViewState.Loading || snapshot.devices is StarXViewState.Loading
+            StarXDestination.NOTIFICATIONS -> snapshot.notificationFeed.isEmpty()
+            else -> false
+        }
+        if (needsLoad) {
+            actions.onRefresh(destination)
+        }
     }
 
     var showCommandPalette by remember { mutableStateOf(initialShowCommandPalette) }
