@@ -21,12 +21,16 @@ self.addEventListener('push', (event) => {
     payload = {};
   }
 
-  const notif = payload && typeof payload.notification === 'object' ? payload.notification : {};
-  const data = payload && typeof payload.data === 'object' ? payload.data : {};
+  const notif =
+    payload && payload.notification !== null && typeof payload.notification === 'object'
+      ? payload.notification
+      : {};
+  const data =
+    payload && payload.data !== null && typeof payload.data === 'object' ? payload.data : {};
   const fcmOpts =
-    payload && payload.fcmOptions && typeof payload.fcmOptions === 'object'
+    payload && payload.fcmOptions !== null && typeof payload.fcmOptions === 'object'
       ? payload.fcmOptions
-      : payload && payload.fcm_options && typeof payload.fcm_options === 'object'
+      : payload && payload.fcm_options !== null && typeof payload.fcm_options === 'object'
         ? payload.fcm_options
         : {};
 
@@ -54,7 +58,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        let sameOrigin = false;
+        try {
+          sameOrigin = new URL(client.url).origin === self.location.origin;
+        } catch {
+          sameOrigin = false;
+        }
+        if (sameOrigin && 'focus' in client) {
           client.focus();
           if ('navigate' in client) {
             return client.navigate(absoluteTarget);

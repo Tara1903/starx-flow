@@ -37,11 +37,19 @@ export async function getWebPushConfig(): Promise<PublicFirebaseWebConfig | null
   if (!cachedConfigPromise) {
     cachedConfigPromise = fetch('/api/notifications/web-push', { cache: 'no-store' })
       .then(async (res) => {
-        if (!res.ok) return null;
+        if (!res.ok) {
+          cachedConfigPromise = null;
+          return null;
+        }
         const json = (await res.json()) as { enabled?: boolean; config?: PublicFirebaseWebConfig | null };
-        return json.enabled && json.config ? json.config : null;
+        if (json.enabled && json.config) return json.config;
+        cachedConfigPromise = null;
+        return null;
       })
-      .catch(() => null);
+      .catch(() => {
+        cachedConfigPromise = null;
+        return null;
+      });
   }
   return cachedConfigPromise;
 }
@@ -146,8 +154,8 @@ export async function enableWebPushNotifications(): Promise<{
 
     if (!foregroundSubscribed) {
       foregroundSubscribed = true;
-      onMessage(messaging, (payload) => {
-        window.dispatchEvent(new CustomEvent('starx:web-push', { detail: payload }));
+      onMessage(messaging, () => {
+        window.dispatchEvent(new CustomEvent('starx:web-push'));
       });
     }
 
@@ -158,13 +166,24 @@ export async function enableWebPushNotifications(): Promise<{
   }
 }
 
-export async function disableWebPushNotifications(): Promise<{ ok: boolean; status: WebPushStatus }> {
+export async function disableWebPushNotifications(): Promise<{
+  ok: boolean;
+  status: WebPushStatus;
+  error?: string;
+}> {
   const token = getSavedWebPushToken();
   if (token) {
-    await crmFetch('/api/notifications/web-push', {
+    const delRes = await crmFetch<{ success?: boolean; error?: string }>('/api/notifications/web-push', {
       method: 'DELETE',
       body: JSON.stringify({ token }),
     }).catch(() => null);
+    if (!delRes || !delRes.ok) {
+      return {
+        ok: false,
+        status: 'enabled',
+        error: delRes?.error || 'Could not revoke browser notification token. Please try again.',
+      };
+    }
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {

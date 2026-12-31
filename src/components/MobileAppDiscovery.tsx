@@ -38,6 +38,33 @@ const SUPPRESSED_PREFIXES = [
   "/chat",
 ];
 
+const TRUSTED_DOWNLOAD_PREFIX = "https://github.com/Tara1903/starx-flow/releases/download/";
+
+function sanitizeCatalogPlatforms(items: PlatformReleaseEntry[]): PlatformReleaseEntry[] {
+  return items.map((entry) => ({
+    ...entry,
+    webLaunchUrl:
+      typeof entry.webLaunchUrl === "string" && /^\/(?!\/)/.test(entry.webLaunchUrl)
+        ? entry.webLaunchUrl
+        : undefined,
+    artifacts: Array.isArray(entry.artifacts)
+      ? entry.artifacts.filter((art) => {
+          if (!art || typeof art.downloadUrl !== "string") return false;
+          try {
+            const parsed = new URL(art.downloadUrl);
+            return (
+              parsed.protocol === "https:" &&
+              parsed.hostname === "github.com" &&
+              parsed.href.startsWith(TRUSTED_DOWNLOAD_PREFIX)
+            );
+          } catch {
+            return false;
+          }
+        })
+      : [],
+  }));
+}
+
 function isSuppressedPath(pathname: string): boolean {
   return SUPPRESSED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
 }
@@ -104,7 +131,7 @@ export function MobileAppDiscovery({
       .then((res) => (res.ok ? res.json() : null))
       .then((payload: { platforms?: PlatformReleaseEntry[] } | null) => {
         if (!cancelled && Array.isArray(payload?.platforms) && payload.platforms.length > 0) {
-          setCatalog(payload.platforms);
+          setCatalog(sanitizeCatalogPlatforms(payload.platforms));
         }
       })
       .catch(() => {});

@@ -45,7 +45,34 @@ const SettingsProfileUpdateSchema = z
           .string()
           .trim()
           .max(200)
-          .refine((v) => !/\s/.test(v), { message: 'Widget origins cannot contain spaces' })
+          .transform((val, ctx) => {
+            if (!val || /\s/.test(val) || val.includes('*')) {
+              ctx.addIssue({ code: 'custom', message: 'Widget origins must be exact origins without wildcards or spaces.' });
+              return z.NEVER;
+            }
+            try {
+              const u = new URL(val);
+              const isLocalHttp =
+                process.env.NODE_ENV !== 'production' &&
+                u.protocol === 'http:' &&
+                (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+              if (
+                (u.protocol !== 'https:' && !isLocalHttp) ||
+                u.username ||
+                u.password ||
+                (u.pathname && u.pathname !== '/') ||
+                u.search ||
+                u.hash
+              ) {
+                ctx.addIssue({ code: 'custom', message: 'Widget origins must be bare https:// origins (e.g. https://example.com).' });
+                return z.NEVER;
+              }
+              return u.origin;
+            } catch {
+              ctx.addIssue({ code: 'custom', message: 'Widget origins must be valid https:// origins.' });
+              return z.NEVER;
+            }
+          })
       )
       .max(25)
       .optional(),
@@ -80,6 +107,12 @@ export async function GET(req: NextRequest) {
         requireWriteAccess: false,
       });
       if (!entCheck.allowed) return entCheck.response;
+    } else if (isSupabaseAdminConfigured) {
+      const { checkNativeRateLimit, sha256Hex } = await import('@/lib/auth/nativeAuth');
+      const rl = await checkNativeRateLimit('profile_personal_read', sha256Hex(`profile-get:${userId}`), 60, 60);
+      if (!rl.allowed) {
+        return apiErrorResponse(429, 'RATE_LIMITED', 'Too many profile requests. Please wait briefly.');
+      }
     }
 
     const defaults = {
@@ -230,10 +263,11 @@ export async function PUT(req: NextRequest) {
     const rawOrg = auth.session.organizationId || userId;
 
     if (isSupabaseAdminConfigured && isValidUuid(userId)) {
+      const canEditBusinessIdentity = auth.session.role !== 'agent';
       const profileUpdate: Record<string, any> = {};
       if (data.name !== undefined) profileUpdate.owner_name = data.name;
-      if (data.businessName !== undefined) profileUpdate.business_name = data.businessName;
-      if (data.businessType !== undefined) profileUpdate.business_type = data.businessType;
+      if (canEditBusinessIdentity && data.businessName !== undefined) profileUpdate.business_name = data.businessName;
+      if (canEditBusinessIdentity && data.businessType !== undefined) profileUpdate.business_type = data.businessType;
 
       if (Object.keys(profileUpdate).length > 0) {
         const { error: profErr } = await supabaseAdmin
@@ -270,7 +304,7 @@ export async function PUT(req: NextRequest) {
             ...(data.staleLeadDays !== undefined ? { staleLeadDays: data.staleLeadDays } : {}),
           };
 
-          await supabaseAdmin
+          const { error: orgUpdateErr } = await supabaseAdmin
             .from('organizations')
             .update({
               ...(data.businessName !== undefined ? { name: data.businessName } : {}),
@@ -278,15 +312,21 @@ export async function PUT(req: NextRequest) {
               updated_at: new Date().toISOString(),
             })
             .eq('id', orgId);
+          if (orgUpdateErr) {
+            return apiErrorResponse(500, 'ORG_UPDATE_FAILED', 'Unable to persist workspace settings');
+          }
 
           if (data.staleLeadDays !== undefined) {
-            await supabaseAdmin
+            const { error: recErr } = await supabaseAdmin
               .from('business_receptionist_profiles')
               .update({
                 stale_lead_days: data.staleLeadDays,
                 updated_at: new Date().toISOString(),
               })
               .eq('organization_id', orgId);
+            if (recErr) {
+              return apiErrorResponse(500, 'RECEPTIONIST_UPDATE_FAILED', 'Unable to persist lead staleness setting');
+            }
           }
 
           const { data: existingSub } = await supabaseAdmin

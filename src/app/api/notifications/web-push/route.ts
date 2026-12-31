@@ -72,6 +72,22 @@ export async function GET() {
   );
 }
 
+function isSameOriginIfCookieAuth(req: NextRequest, authSource?: string): boolean {
+  if (authSource !== 'cookie' || req.headers.get('authorization')) return true;
+  const secFetchSite = (req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+  if (secFetchSite === 'same-origin') return true;
+  const origin = req.headers.get('origin')?.trim();
+  const host = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '').trim();
+  if (origin && host) {
+    try {
+      return new URL(origin).host.toLowerCase() === host.toLowerCase();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 /** Registers an authenticated browser's FCM Web Push token (`platform = 'web'`). */
 export async function POST(req: NextRequest) {
   try {
@@ -87,6 +103,25 @@ export async function POST(req: NextRequest) {
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE_HEADERS });
+    }
+    if (!isSameOriginIfCookieAuth(req, auth.session.authSource)) {
+      return NextResponse.json(
+        { error: 'Cross-origin browser notification requests are not allowed.' },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const userRl = await checkNativeRateLimit(
+      'web_push_reg_user',
+      sha256Hex(`web-push-reg-user:${auth.session.user.id}`),
+      20,
+      300
+    );
+    if (!userRl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many browser notification requests. Please wait briefly.' },
+        { status: 429, headers: { ...NO_STORE_HEADERS, 'Retry-After': String(userRl.retryAfterSeconds) } }
+      );
     }
 
     if (!isSupabaseAdminConfigured) {
@@ -129,6 +164,12 @@ export async function POST(req: NextRequest) {
     }
 
     const existingScope = existing?.user_id === auth.session.user.id && existing.organization_id === orgId;
+    if (existing && !existing.revoked_at && !existingScope) {
+      return NextResponse.json(
+        { error: 'This browser push subscription is active under another account. Reset browser notifications and retry.' },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
     const nowIso = new Date().toISOString();
 
     const { error } = await supabaseAdmin.from('mobile_push_devices').upsert(
@@ -182,9 +223,37 @@ export async function POST(req: NextRequest) {
 /** Revokes the caller's browser FCM Web Push token (`platform = 'web'`). */
 export async function DELETE(req: NextRequest) {
   try {
+    const ipHash = sha256Hex(`web-push-del:${resolveTrustedClientIp(req)}`);
+    const rl = await checkNativeRateLimit('web_push_del', ipHash, 30, 300);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please wait briefly.' },
+        { status: 429, headers: { ...NO_STORE_HEADERS, 'Retry-After': String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status, headers: NO_STORE_HEADERS });
+    }
+    if (!isSameOriginIfCookieAuth(req, auth.session.authSource)) {
+      return NextResponse.json(
+        { error: 'Cross-origin browser notification requests are not allowed.' },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const userRl = await checkNativeRateLimit(
+      'web_push_del_user',
+      sha256Hex(`web-push-del-user:${auth.session.user.id}`),
+      20,
+      300
+    );
+    if (!userRl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please wait briefly.' },
+        { status: 429, headers: { ...NO_STORE_HEADERS, 'Retry-After': String(userRl.retryAfterSeconds) } }
+      );
     }
 
     const raw = await req.json().catch(() => null);

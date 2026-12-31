@@ -134,43 +134,45 @@ export async function resolveValidOrganizationId(
       return null;
     }
 
-    const orgSlug = `ws-${userId.slice(0, 8)}`;
-    const { data: bySlug } = await supabaseAdmin
+    // Provision a brand-new organization using the full user UUID slug (never a truncated prefix
+    // that could collide, and never grant owner membership to an existing unowned org row).
+    const orgSlug = `ws-${userId.toLowerCase()}`;
+    const createdId = newUuid();
+    const { data: createdOrg, error: orgErr } = await supabaseAdmin
       .from('organizations')
+      .insert({
+        id: createdId,
+        name: profile.business_name || 'StarX Flow Workspace',
+        slug: orgSlug,
+        plan: 'free',
+        monthly_ai_messages_used: 0,
+        monthly_voice_minutes_used: 0,
+      })
       .select('id')
-      .eq('slug', orgSlug)
-      .maybeSingle();
+      .single();
 
-    let orgId = bySlug?.id;
-    if (!orgId) {
-      const createdId = newUuid();
-      const { data: createdOrg, error: orgErr } = await supabaseAdmin
-        .from('organizations')
-        .insert({
-          id: createdId,
-          name: profile.business_name || 'StarX Flow Workspace',
-          slug: orgSlug,
-          plan: 'free',
-          monthly_ai_messages_used: 0,
-          monthly_voice_minutes_used: 0,
-        })
-        .select('id')
-        .single();
-
-      if (orgErr) {
-        console.warn('[organizationHelper] Failed to provision organization:', orgErr.message);
-        return null;
+    if (orgErr) {
+      // On concurrent provisioning conflict, only return an organization the user is already a member of.
+      const { data: memberRow } = await supabaseAdmin
+        .from('organization_members')
+        .select('organization_id')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (memberRow?.organization_id) {
+        setCachedOrg(cacheKey, memberRow.organization_id);
+        return memberRow.organization_id;
       }
-      orgId = createdOrg?.id;
+      console.warn('[organizationHelper] Failed to provision organization:', orgErr.message);
+      return null;
     }
 
+    const orgId = createdOrg?.id;
     if (orgId) {
       await supabaseAdmin
         .from('organization_members')
-        .upsert(
-          { organization_id: orgId, user_id: userId, role: 'owner' },
-          { onConflict: 'organization_id,user_id' }
-        );
+        .insert({ organization_id: orgId, user_id: userId, role: 'owner' });
       setCachedOrg(cacheKey, orgId);
       return orgId;
     }
