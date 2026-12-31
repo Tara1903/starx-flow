@@ -55,6 +55,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.koin.compose.koinInject
 
 private const val KEY_PENDING_PKCE_TX = "pending_oauth_pkce_tx"
@@ -783,6 +786,31 @@ fun StarXAndroidLiquidApp(
                         is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
                         StarXResult.Loading -> Unit
                     }
+                }
+            }
+            override val canScanPairingQr: Boolean = true
+            override val pairingQrActionLabel: String = "Scan QR Code"
+            override fun onScanPairingQr(onCodeScanned: (String) -> Unit, onError: (String) -> Unit) {
+                runCatching {
+                    val options = GmsBarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .enableAutoZoom()
+                        .build()
+                    GmsBarcodeScanning.getClient(context, options)
+                        .startScan()
+                        .addOnSuccessListener { barcode ->
+                            val raw = barcode.rawValue?.trim().orEmpty()
+                            if (raw.isNotEmpty()) {
+                                onCodeScanned(raw)
+                            } else {
+                                onError("No pairing code found in that QR code.")
+                            }
+                        }
+                        .addOnFailureListener { err ->
+                            onError(err.localizedMessage ?: "QR scanner unavailable. Enter the 8-character code instead.")
+                        }
+                }.onFailure { err ->
+                    onError(err.localizedMessage ?: "QR scanner unavailable. Enter the 8-character code instead.")
                 }
             }
             override fun onRequestGdprExport() {

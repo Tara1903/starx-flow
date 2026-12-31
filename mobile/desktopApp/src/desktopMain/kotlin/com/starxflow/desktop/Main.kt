@@ -58,6 +58,13 @@ import com.starxflow.shared.data.network.CreateTaskRequest
 import com.starxflow.shared.data.network.KnowledgeDocumentsResponse
 import com.starxflow.shared.data.network.KnowledgeRetrieveResponse
 import com.starxflow.shared.data.network.RegisterDeviceRequest
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import java.awt.FileDialog
+import java.awt.Frame
+import javax.imageio.ImageIO
 import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
@@ -2432,6 +2439,35 @@ fun main(args: Array<String>) {
                                 is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Pairing approved.")
                                 is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
                                 StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override val canScanPairingQr: Boolean = true
+                    override val pairingQrActionLabel: String = "Scan QR Image"
+                    override fun onScanPairingQr(onCodeScanned: (String) -> Unit, onError: (String) -> Unit) {
+                        scope.launch {
+                            val decoded = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val dialog = FileDialog(null as Frame?, "Select TV QR Code Image", FileDialog.LOAD)
+                                    dialog.isVisible = true
+                                    val dir = dialog.directory
+                                    val fileName = dialog.file
+                                    if (dir.isNullOrBlank() || fileName.isNullOrBlank()) {
+                                        return@runCatching null
+                                    }
+                                    val image = ImageIO.read(File(dir, fileName))
+                                        ?: error("Unsupported image format. Choose a PNG or JPG screenshot of the QR code.")
+                                    val source = BufferedImageLuminanceSource(image)
+                                    val bitmap = BinaryBitmap(HybridBinarizer(source))
+                                    MultiFormatReader().decode(bitmap).text
+                                }
+                            }
+                            decoded.onSuccess { text ->
+                                if (!text.isNullOrBlank()) {
+                                    onCodeScanned(text)
+                                }
+                            }.onFailure { err ->
+                                onError(err.message ?: "No QR code detected in the selected image. Try pasting the code or link instead.")
                             }
                         }
                     }

@@ -70,6 +70,7 @@ kotlin {
             implementation(libs.firebase.perf)
             implementation(libs.firebase.config)
             implementation(libs.firebase.appcheck.playintegrity)
+            implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
         }
 
         iosMain.dependencies {
@@ -104,8 +105,8 @@ android {
         applicationId = "com.starxflow.mobile"
         minSdk = 29
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.1.1"
+        versionCode = 12
+        versionName = "1.1.2"
 
         // Environment injection (zero hardcoded prod Supabase URL/anon JWT in source)
         val envName = starxProp("starx.env", "dev")

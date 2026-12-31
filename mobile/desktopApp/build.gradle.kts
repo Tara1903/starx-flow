@@ -65,6 +65,8 @@ kotlin {
                 // Locally cached Apache-2.0 / LGPL-2.1 JNA for isolated Win32 Snap/style/tray interop (D-L10)
                 implementation("net.java.dev.jna:jna:5.6.0")
                 implementation("net.java.dev.jna:jna-platform:5.6.0")
+                implementation("com.google.zxing:core:3.5.3")
+                implementation("com.google.zxing:javase:3.5.3")
             }
         }
     }

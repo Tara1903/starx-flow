@@ -224,6 +224,11 @@ interface StarXShellActions {
     fun onPreviewPairing(userCode: String) {}
     fun onClearPairingPreview() {}
     fun onApprovePairingCode(userCode: String) {}
+    val canScanPairingQr: Boolean get() = false
+    val pairingQrActionLabel: String get() = "Scan QR Code"
+    fun onScanPairingQr(onCodeScanned: (String) -> Unit, onError: (String) -> Unit) {
+        onError("QR scanning is not available on this device.")
+    }
     fun onRequestGdprExport() {}
     fun onSignOut() {}
     fun onDismissFeedback() {}

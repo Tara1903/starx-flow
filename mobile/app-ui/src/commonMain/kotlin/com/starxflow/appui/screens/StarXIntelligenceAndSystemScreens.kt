@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SmartToy
@@ -1465,30 +1466,183 @@ fun SettingsDevicesScreen(
                         SettingToggle("Reduced Motion (replace springs with crossfades)", env.reducedMotion, onToggleReducedMotion)
                     }
                     "Devices & Pairing" -> {
-                        Text("Pair Display TV or Watch", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-                        Text("TV displays receive read-only workspace totals. Zero PII pre-pair.", color = colors.textSecondary, fontSize = 12.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = pairingCode,
-                                onValueChange = { pairingCode = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(8) },
-                                label = { Text("8-character pairing code") },
-                                singleLine = true,
-                                modifier = Modifier.widthIn(max = 320.dp)
-                            )
-                            Button(
-                                onClick = { if (pairingCode.length == 8) { actions.onPreviewPairing(pairingCode); showPairingConsent = true } },
-                                enabled = pairingCode.length == 8,
-                                colors = starXPrimaryButtonColors(),
-                                border = if (pairingCode.length != 8) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null
-                            ) { Text("Preview & approve") }
+                        var pairingError by remember { mutableStateOf<String?>(null) }
+                        fun extractPairingCode(raw: String): String {
+                            val trimmed = raw.trim()
+                            val queryMatch = Regex("""(?:pairCode|pair_code|code)=([A-Za-z0-9-]{4,12})""", RegexOption.IGNORE_CASE)
+                                .find(trimmed)?.groupValues?.getOrNull(1)
+                            val source = queryMatch ?: trimmed
+                            return source.uppercase().filter { c -> c.isLetterOrDigit() }.take(8)
                         }
+                        fun formatPairingCode(raw: String): String =
+                            if (raw.length > 4) "${raw.take(4)}-${raw.drop(4)}" else raw
+                        val pairingReady = pairingCode.length == 8
+                        val triggerPreview: (String) -> Unit = { raw ->
+                            val clean = extractPairingCode(raw)
+                            if (clean.length == 8) {
+                                pairingCode = clean
+                                pairingError = null
+                                showPairingConsent = true
+                                actions.onPreviewPairing(clean)
+                            } else {
+                                pairingError = "Enter an 8-character pairing code or paste a pairing link."
+                            }
+                        }
+
+                        Text("Pair Display TV or Watch", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        Text("Enter the 8-character code shown on your TV/watch, paste the QR link, or scan the QR code.", color = colors.textSecondary, fontSize = 12.sp)
+
+                        if (isCompactSettings) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = pairingCode,
+                                    onValueChange = {
+                                        pairingCode = extractPairingCode(it)
+                                        pairingError = null
+                                        if (showPairingConsent) {
+                                            actions.onClearPairingPreview()
+                                            showPairingConsent = false
+                                        }
+                                    },
+                                    label = { Text("8-character code or QR link") },
+                                    placeholder = { Text("ABCD2345") },
+                                    supportingText = { Text("${pairingCode.length}/8 characters") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Button(
+                                    onClick = { triggerPreview(pairingCode) },
+                                    enabled = pairingReady,
+                                    colors = starXPrimaryButtonColors(),
+                                    border = if (!pairingReady) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                ) { Text("Continue", fontWeight = FontWeight.SemiBold) }
+                                if (actions.canScanPairingQr) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            pairingError = null
+                                            actions.onScanPairingQr(
+                                                onCodeScanned = { scanned -> triggerPreview(scanned) },
+                                                onError = { msg -> pairingError = msg }
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp), tint = colors.accentOnSurface)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(actions.pairingQrActionLabel, color = colors.textPrimary)
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = pairingCode,
+                                    onValueChange = {
+                                        pairingCode = extractPairingCode(it)
+                                        pairingError = null
+                                        if (showPairingConsent) {
+                                            actions.onClearPairingPreview()
+                                            showPairingConsent = false
+                                        }
+                                    },
+                                    label = { Text("8-character code or QR link") },
+                                    placeholder = { Text("ABCD2345") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f).widthIn(max = 340.dp)
+                                )
+                                Button(
+                                    onClick = { triggerPreview(pairingCode) },
+                                    enabled = pairingReady,
+                                    colors = starXPrimaryButtonColors(),
+                                    border = if (!pairingReady) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) { Text("Continue", fontWeight = FontWeight.SemiBold) }
+                                if (actions.canScanPairingQr) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            pairingError = null
+                                            actions.onScanPairingQr(
+                                                onCodeScanned = { scanned -> triggerPreview(scanned) },
+                                                onError = { msg -> pairingError = msg }
+                                            )
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp), tint = colors.accentOnSurface)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(actions.pairingQrActionLabel, color = colors.textPrimary)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!pairingError.isNullOrBlank()) {
+                            Text(
+                                pairingError!!,
+                                color = colors.statusWarning,
+                                fontSize = 12.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(StarXRadii.md))
+                                    .background(colors.statusWarning.copy(alpha = 0.10f))
+                                    .border(0.5.dp, colors.statusWarning.copy(alpha = 0.45f), RoundedCornerShape(StarXRadii.md))
+                                    .padding(10.dp)
+                            )
+                        }
+
                         if (showPairingConsent) {
                             val preview = snapshot.pairingPreview
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.statusWarning, RoundedCornerShape(StarXRadii.md)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (preview?.success == true) "Device: ${preview.deviceLabel ?: "Companion"} (${preview.platform.orEmpty()})" else "Checking device details for $pairingCode…", color = colors.textPrimary, fontSize = 12.sp)
+                            val failedMsg = if (preview == null) snapshot.lastActionFeedback?.takeIf {
+                                it.contains("pair", ignoreCase = true) ||
+                                    it.contains("code", ignoreCase = true) ||
+                                    it.contains("expired", ignoreCase = true) ||
+                                    it.contains("not found", ignoreCase = true) ||
+                                    it.contains("admin", ignoreCase = true) ||
+                                    it.contains("owner", ignoreCase = true)
+                            } else null
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(StarXRadii.md))
+                                    .background(colors.contentSurface)
+                                    .border(0.5.dp, if (preview?.success == true) colors.accent else colors.statusWarning, RoundedCornerShape(StarXRadii.md))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    when {
+                                        preview?.success == true -> "Device: ${preview.deviceLabel ?: "Companion"} (${formatEnumLabel(preview.platform.orEmpty())}) • Code ${formatPairingCode(pairingCode)}"
+                                        failedMsg != null -> failedMsg
+                                        else -> "Checking device details for ${formatPairingCode(pairingCode)}…"
+                                    },
+                                    color = colors.textPrimary,
+                                    fontSize = 12.5.sp
+                                )
+                                if (preview?.success == true) {
+                                    Text(
+                                        if (preview.pairingScope == "watch_companion") "Scope: Watch companion (alerts & approvals)"
+                                        else "Scope: Read-only TV display (zero customer PII)",
+                                        color = colors.textSecondary,
+                                        fontSize = 11.5.sp
+                                    )
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { actions.onApprovePairingCode(pairingCode); actions.onClearPairingPreview(); showPairingConsent = false; pairingCode = "" }, enabled = preview?.success == true, colors = starXPrimaryButtonColors()) { Text("Confirm pair") }
-                                    OutlinedButton(onClick = { actions.onClearPairingPreview(); showPairingConsent = false }) { Text("Cancel") }
+                                    Button(
+                                        onClick = {
+                                            actions.onApprovePairingCode(pairingCode)
+                                            actions.onClearPairingPreview()
+                                            showPairingConsent = false
+                                            pairingCode = ""
+                                            pairingError = null
+                                        },
+                                        enabled = preview?.success == true,
+                                        colors = starXPrimaryButtonColors()
+                                    ) { Text("Confirm pair") }
+                                    OutlinedButton(onClick = {
+                                        actions.onClearPairingPreview()
+                                        showPairingConsent = false
+                                        pairingError = null
+                                    }) { Text("Cancel") }
                                 }
                             }
                         }
