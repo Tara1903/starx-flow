@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.firebase.FirebaseApp
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.messaging.FirebaseMessaging
 import com.starxflow.designsystem.components.StarXBrandMark
 import com.starxflow.designsystem.components.StarXIntelligenceCore
 import com.starxflow.designsystem.theme.StarXLiquidTheme
@@ -63,6 +66,26 @@ class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val secureStorage = SecureStorage(applicationContext)
+        runCatching {
+            if (FirebaseApp.getApps(applicationContext).isEmpty()) {
+                FirebaseApp.initializeApp(applicationContext)
+            }
+            if (FirebaseApp.getApps(applicationContext).isNotEmpty()) {
+                runCatching {
+                    FirebaseCrashlytics.getInstance().setCustomKey("kmp_target", "wear_os")
+                    FirebaseCrashlytics.getInstance().setCustomKey("app_version", BuildConfig.VERSION_NAME)
+                }
+                FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val tok = task.result
+                        if (!tok.isNullOrBlank()) {
+                            runCatching { secureStorage.putString(WearFirebaseMessagingService.KEY_WEAR_FCM_TOKEN, tok) }
+                        }
+                    }
+                }
+            }
+        }
+        WearFirebaseMessagingService.ensureChannel(applicationContext)
         val sessions = MobileSessionStore.createWithSecureStorage(secureStorage) {}
         val apiClient = StarXApiClient(sessions = sessions)
         val verticalsClient = StarXVerticalsApiClient(sessions = sessions)

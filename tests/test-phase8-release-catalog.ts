@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   PHASE8_ANDROID_TAG,
+  PHASE8_COMPANION_TAG,
   PHASE8_RELEASE_TAG,
   PLATFORM_RELEASES,
   buildUnifiedReleaseCatalogPayload,
@@ -12,6 +13,7 @@ const SHA_RE = /^[0-9a-f]{64}$/;
 const ALLOWED_GH_PREFIXES = [
   `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/`,
   `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/`,
+  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_COMPANION_TAG}/`,
 ];
 
 assert.ok(PLATFORM_RELEASES.length >= 10, 'Catalog must cover all StarX Flow platforms');
