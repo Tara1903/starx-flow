@@ -84,7 +84,7 @@ compose.desktop {
             // - java.net.http: java.net.http.HttpClient used by desktop host helpers
             modules("jdk.unsupported", "jdk.httpserver", "java.net.http")
             packageName = "StarXFlow"
-            packageVersion = "1.1.0"
+            packageVersion = "1.1.2"
             description = "StarX Flow — AI Business Operating System"
             vendor = "StarX Flow"
             windows {
