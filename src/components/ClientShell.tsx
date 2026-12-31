@@ -51,6 +51,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/book/') ||
     pathname.startsWith('/intake/') ||
     pathname.startsWith('/pay/') ||
+    pathname === '/pair' ||
+    pathname.startsWith('/pair/') ||
     pathname === '/chat' ||
     pathname === '/cursor-playground' ||
     pathname === '/motion-prototype';

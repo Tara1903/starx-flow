@@ -26,6 +26,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/api/developer') ||
     pathname.startsWith('/api/connect') ||
     pathname.startsWith('/oauth') ||
+    pathname.startsWith('/pair') ||
     pathname.startsWith('/auth/native') ||
     pathname.startsWith('/api/auth/native')
   ) {
@@ -34,12 +35,17 @@ export function proxy(request: NextRequest) {
       pathname.startsWith('/command') ||
       pathname.startsWith('/api/command') ||
       pathname.startsWith('/oauth') ||
+      pathname.startsWith('/pair') ||
       pathname.startsWith('/auth/native') ||
       pathname.startsWith('/api/auth/native')
     ) {
       response.headers.set('X-Frame-Options', 'DENY');
     }
-    if (pathname.startsWith('/auth/native') || pathname.startsWith('/api/auth/native')) {
+    if (
+      pathname.startsWith('/pair') ||
+      pathname.startsWith('/auth/native') ||
+      pathname.startsWith('/api/auth/native')
+    ) {
       response.headers.set('Referrer-Policy', 'no-referrer');
     }
   }
@@ -58,6 +64,8 @@ export const config = {
     '/api/developer/:path*',
     '/api/connect/:path*',
     '/oauth/:path*',
+    '/pair',
+    '/pair/:path*',
     '/auth/native',
     '/auth/native/:path*',
     '/api/auth/native/:path*',

@@ -64,6 +64,14 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     (!scope.organizationId || scope.role === 'owner');
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      const pairCode = search.get('pairCode') || search.get('pair_code');
+      if (pairCode) {
+        router.replace(`/pair?code=${encodeURIComponent(pairCode)}`);
+        return;
+      }
+    }
     if (authLoading || isSettingsRedirect) return;
     if (!isLoggedIn) {
       if (typeof window !== 'undefined') {
