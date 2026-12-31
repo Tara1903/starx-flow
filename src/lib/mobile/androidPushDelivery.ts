@@ -431,25 +431,34 @@ export async function sendAndroidAppUpdateAnnouncement(params: {
     };
   }
 
-  const { data: devices, error } = await supabaseAdmin
-    .from('mobile_push_devices')
-    .select('token,user_id,organization_id,updated_at')
-    .eq('platform', 'android')
-    .eq('enabled', true)
-    .is('revoked_at', null)
-    .limit(500);
+  const PAGE_SIZE = 500;
+  const devices: Array<{ token: string; user_id: string; organization_id: string; updated_at: string }> = [];
+  for (let page = 0; page < 20; page++) {
+    const { data: batch, error } = await supabaseAdmin
+      .from('mobile_push_devices')
+      .select('token,user_id,organization_id,updated_at')
+      .eq('platform', 'android')
+      .eq('enabled', true)
+      .is('revoked_at', null)
+      .order('updated_at', { ascending: true })
+      .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 
-  if (error) {
-    return {
-      success: false,
-      attempted: 0,
-      delivered: 0,
-      revoked: 0,
-      failed: 0,
-      error: 'Could not query registered Android devices.',
-    };
+    if (error) {
+      return {
+        success: false,
+        attempted: devices.length,
+        delivered: 0,
+        revoked: 0,
+        failed: 0,
+        error: 'Could not query registered Android devices.',
+      };
+    }
+    if (!batch?.length) break;
+    devices.push(...(batch as typeof devices));
+    if (batch.length < PAGE_SIZE) break;
   }
-  if (!devices?.length) {
+
+  if (!devices.length) {
     return { success: true, attempted: 0, delivered: 0, revoked: 0, failed: 0 };
   }
 
@@ -513,6 +522,7 @@ export async function sendAndroidAppUpdateAnnouncement(params: {
             .eq('token', device.token)
             .eq('user_id', device.user_id)
             .eq('organization_id', device.organization_id)
+            .eq('updated_at', device.updated_at)
             .is('revoked_at', null);
           if (!revokeError) revoked++;
           return;

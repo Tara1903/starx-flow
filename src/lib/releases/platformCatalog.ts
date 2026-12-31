@@ -59,6 +59,8 @@ export interface PlatformReleaseEntry {
   readonly releaseNotes: readonly string[];
   readonly artifacts: readonly PlatformArtifact[];
   readonly webLaunchUrl?: string;
+  readonly releaseTag?: string;
+  readonly checksumsUrl?: string;
 }
 
 export const PHASE8_ANDROID_TAG = 'v1.1.1-phase8';
@@ -167,6 +169,8 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     applicationId: 'com.starxflow.mobile',
     version: '1.1.1',
     buildNumber: 11,
+    releaseTag: PHASE8_ANDROID_TAG,
+    checksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/SHA256SUMS.txt`,
     channel: 'production',
     status: 'verified_direct',
     statusLabel: 'Sideload APK',
@@ -571,13 +575,23 @@ export function getPrimaryDownloadArtifact(entry: PlatformReleaseEntry): Platfor
 
 export function buildUnifiedReleaseCatalogPayload() {
   return {
-    schemaVersion: 1,
-    releaseTag: PHASE8_RELEASE_TAG,
+    schemaVersion: 2,
+    releaseTag: PHASE8_ANDROID_TAG,
+    baseReleaseTag: PHASE8_RELEASE_TAG,
     publishedAt: PHASE8_RELEASE_DATE,
     releasePageUrl: PHASE8_RELEASE_PAGE_URL,
     checksumsUrl: PHASE8_CHECKSUMS_URL,
+    baseChecksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`,
     checksumsSha256: PHASE8_CHECKSUMS_SHA256,
     androidSignerCertSha256: ANDROID_SIGNER_CERT_SHA256,
-    platforms: PLATFORM_RELEASES,
+    platforms: PLATFORM_RELEASES.map((entry) => ({
+      ...entry,
+      releaseTag: entry.releaseTag ?? (entry.artifacts.length > 0 ? PHASE8_RELEASE_TAG : undefined),
+      checksumsUrl:
+        entry.checksumsUrl ??
+        (entry.artifacts.length > 0
+          ? `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`
+          : undefined),
+    })),
   };
 }

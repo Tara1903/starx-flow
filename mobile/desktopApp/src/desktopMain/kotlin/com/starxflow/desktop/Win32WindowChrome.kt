@@ -99,7 +99,8 @@ object Win32WindowChrome {
         }
     }
 
-    @Volatile private var pendingNotificationClick: Pair<Long, () -> Unit>? = null
+    private val pendingNotificationClicks = ArrayDeque<Pair<Long, () -> Unit>>()
+    private val clickLock = Any()
 
     /**
      * Lightweight AWT SystemTray registration (`Show`, `Ask StarX`, `Desktop alerts`, `Quit`) with graceful headless guard.
@@ -137,13 +138,14 @@ object Win32WindowChrome {
             val icon = TrayIcon(img, "StarX Flow — AI Business OS", menu).apply {
                 isImageAutoSize = true
                 addActionListener {
-                    val pending = pendingNotificationClick
-                    if (pending != null && System.currentTimeMillis() - pending.first < 120_000L) {
-                        pendingNotificationClick = null
-                        pending.second()
-                    } else {
-                        onShow()
+                    val action = synchronized(clickLock) {
+                        val cutoff = System.currentTimeMillis() - 120_000L
+                        while (pendingNotificationClicks.isNotEmpty() && pendingNotificationClicks.first().first < cutoff) {
+                            pendingNotificationClicks.removeFirst()
+                        }
+                        if (pendingNotificationClicks.isNotEmpty()) pendingNotificationClicks.removeLast().second else null
                     }
+                    if (action != null) action() else onShow()
                 }
             }
             SystemTray.getSystemTray().add(icon)
@@ -162,7 +164,10 @@ object Win32WindowChrome {
         if (icon == null || GraphicsEnvironment.isHeadless()) return false
         return runCatching {
             if (onClick != null) {
-                pendingNotificationClick = System.currentTimeMillis() to onClick
+                synchronized(clickLock) {
+                    if (pendingNotificationClicks.size >= 10) pendingNotificationClicks.removeFirst()
+                    pendingNotificationClicks.addLast(System.currentTimeMillis() to onClick)
+                }
             }
             val safeTitle = title.replace(Regex("[\\r\\n]+"), " ").trim().take(100).ifBlank { "StarX Flow" }
             val safeBody = body.replace(Regex("[\\r\\n]+"), " ").trim().take(240).ifBlank { "New workspace alert." }

@@ -54,7 +54,8 @@ assert.equal(detectClientPlatform('Mozilla/5.0 (X11; Linux x86_64)').recommended
 assert.equal(detectClientPlatform('').recommendedEntryId, 'web-pwa');
 
 const payload = buildUnifiedReleaseCatalogPayload();
-assert.equal(payload.releaseTag, PHASE8_RELEASE_TAG);
+assert.equal(payload.releaseTag, PHASE8_ANDROID_TAG);
+assert.equal(payload.baseReleaseTag, PHASE8_RELEASE_TAG);
 assert.match(payload.checksumsSha256, SHA_RE);
 
 console.log(`Phase 8 release catalog checks passed (${PLATFORM_RELEASES.length} platforms, ${seenArtifacts.size} verified artifacts)`);

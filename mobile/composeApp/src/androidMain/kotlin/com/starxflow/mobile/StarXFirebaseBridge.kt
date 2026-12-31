@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
@@ -212,6 +214,9 @@ class AndroidAppCheckTokenProvider(
 
     @Volatile
     private var installed = false
+    private val tokenMutex = Mutex()
+    @Volatile
+    private var failureBackoffUntilMs: Long = 0L
 
     private fun ensureInstalled(): Boolean {
         val configured = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
@@ -240,18 +245,30 @@ class AndroidAppCheckTokenProvider(
 
     override suspend fun getToken(forceRefresh: Boolean): String? {
         if (!ensureInstalled()) return null
-        return withTimeoutOrNull(2500L) {
-            suspendCancellableCoroutine { cont ->
-                runCatching {
-                    FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh)
-                        .addOnCompleteListener { task ->
-                            val tok = if (task.isSuccessful) task.result?.token else null
-                            if (cont.isActive) cont.resume(tok)
-                        }
-                }.onFailure {
-                    if (cont.isActive) cont.resume(null)
+        val now = System.currentTimeMillis()
+        if (!forceRefresh && now < failureBackoffUntilMs) return null
+        return tokenMutex.withLock {
+            val checkNow = System.currentTimeMillis()
+            if (!forceRefresh && checkNow < failureBackoffUntilMs) return@withLock null
+            val token = withTimeoutOrNull(2500L) {
+                suspendCancellableCoroutine { cont ->
+                    runCatching {
+                        FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh)
+                            .addOnCompleteListener { task ->
+                                val tok = if (task.isSuccessful) task.result?.token else null
+                                if (cont.isActive) cont.resume(tok)
+                            }
+                    }.onFailure {
+                        if (cont.isActive) cont.resume(null)
+                    }
                 }
             }
+            if (token == null) {
+                failureBackoffUntilMs = System.currentTimeMillis() + 45_000L
+            } else {
+                failureBackoffUntilMs = 0L
+            }
+            token
         }
     }
 }

@@ -1614,13 +1614,19 @@ private fun captureStage2LiveGpuWindow(outDir: File) {
 }
 
 fun main(args: Array<String>) {
-    // Load build-time generated config first (/starx-env.properties), with explicit JVM/env overrides.
+    // Load build-time generated config (/starx-env.properties); if bundled as prod, lock out runtime
+    // env/JVM downgrade into dev tools or plaintext HTTP loopback URLs.
     val bundledEnv = loadDesktopBuildTimeEnv()
+    val bundledIsProd = bundledEnv.getProperty("starx.env")?.trim()?.equals("prod", ignoreCase = true) == true
     fun envSetting(propKey: String, envKey: String, fallback: String = ""): String =
-        System.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
-            ?: System.getenv(envKey)?.trim()?.takeIf { it.isNotEmpty() }
-            ?: bundledEnv.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
-            ?: fallback
+        if (bundledIsProd) {
+            bundledEnv.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+        } else {
+            System.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: System.getenv(envKey)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: bundledEnv.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: fallback
+        }
 
     val rawEnv = envSetting("starx.env", "STARX_ENV", "prod")
     val env = StarXEnvironment.fromKey(rawEnv)
@@ -2114,7 +2120,15 @@ fun main(args: Array<String>) {
             // seeds existing IDs on initial poll to avoid startup toast spam, stops cleanly on sign-out/org switch).
             LaunchedEffect(isSignedIn, snapshot.activeOrgId) {
                 if (!isSignedIn || showShowcase) return@LaunchedEffect
-                val seenAlertIds = mutableSetOf<String>()
+                val seenAlertIds = LinkedHashSet<String>()
+                fun rememberAlertId(id: String): Boolean {
+                    val added = seenAlertIds.add(id)
+                    if (seenAlertIds.size > 500) {
+                        val oldest = seenAlertIds.iterator().next()
+                        seenAlertIds.remove(oldest)
+                    }
+                    return added
+                }
                 var seeded = false
                 while (sessions.isLoggedIn.value) {
                     val res = withContext(Dispatchers.IO) { apiClient.getNotificationFeed() }
@@ -2125,11 +2139,11 @@ fun main(args: Array<String>) {
                             unreadNotifications = res.data.unreadCount
                         )
                         if (!seeded) {
-                            seenAlertIds.addAll(items.map { it.id })
+                            items.forEach { rememberAlertId(it.id) }
                             seeded = true
                         } else {
-                            val freshUnread = items.filter { it.readAt == null && seenAlertIds.add(it.id) }
-                            seenAlertIds.addAll(items.map { it.id })
+                            val freshUnread = items.filter { it.readAt == null && rememberAlertId(it.id) }
+                            items.forEach { rememberAlertId(it.id) }
                             if (desktopAlertsEnabled && freshUnread.isNotEmpty()) {
                                 freshUnread.take(3).forEach { alert ->
                                     val isUrgent = alert.category.equals("security", true) ||
