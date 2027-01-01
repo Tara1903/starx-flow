@@ -10,15 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = getCanonicalUrl("/demo");
 
   return {
-    title: {
-      absolute: pageMeta.title,
-    },
+    title: pageMeta.title,
     description: pageMeta.description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: pageMeta.title,
+      title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: canonicalUrl,
       siteName: SEO_CONFIG.siteName,

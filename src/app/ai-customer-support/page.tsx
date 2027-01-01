@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/ai-customer-support");
 
 export const metadata: Metadata = {
-  title: "AI Customer Support Software & Unified Inbox | StarX Flow",
-  description:
-    "Deliver grounded customer support across Website Chat, verified Email, WhatsApp, Instagram, and Messenger (Meta App Review approved), featuring AI thread summaries and 1-click human handoff.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/ai-customer-support"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
-    description:
-      "Unify Website Chat and Business Email support with grounded workspace knowledge, AI summaries, smart reply drafts, and 1-click human takeover.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/ai-customer-support"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "AI Customer Support Software" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
-    description: "Unified customer support across Web Chat, Email, WhatsApp, Instagram, and Messenger with human takeover.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

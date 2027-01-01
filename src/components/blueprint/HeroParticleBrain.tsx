@@ -1764,7 +1764,7 @@ export function HeroParticleBrain({
             <span className="bp-brain-h1-line">Powered by AI.</span>
           </h1>
           <p className="bp-brain-body">
-            Give your business an AI workforce that understands your services, helps handle customer conversations, coordinates bookings and connects daily operations — all from one workspace.
+            Give your service business an AI receptionist and workforce that understands your services, answers customer conversations, coordinates bookings and connects daily operations — all from one workspace.
           </p>
           <p className="bp-brain-trial-note">
             7-day free trial · No card required

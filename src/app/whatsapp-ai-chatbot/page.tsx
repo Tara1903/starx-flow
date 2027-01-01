@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/whatsapp-ai-chatbot");
 
 export const metadata: Metadata = {
-  title: "WhatsApp AI Chatbot & Booking Architecture | StarX Flow",
-  description:
-    "Official WhatsApp Business Cloud API integration for AI triage, voice-note transcription, approved templates, and Google Calendar availability checks (Meta App Review approved).",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/whatsapp-ai-chatbot"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
-    description:
-      "Official WhatsApp Business Cloud API integration synced with Google Calendar availability and human takeover (Meta App Review approved).",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/whatsapp-ai-chatbot"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "WhatsApp AI Chatbot" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
-    description: "Official WhatsApp Cloud API integration synced with Google Calendar (Meta App Review approved).",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

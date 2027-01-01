@@ -2,11 +2,35 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CONNECT_SCOPES } from '@/lib/connect/contracts';
 import { CONNECT_TOOLS } from '@/lib/connect/toolCatalog';
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+
+const pageMeta = getPageMeta('/docs/connect');
+const canonicalUrl = getCanonicalUrl('/docs/connect');
 
 export const metadata: Metadata = {
-  title: 'StarX Connect Developer Documentation — MCP, OAuth 2.1, REST API & SDK',
-  description:
-    'Connect ChatGPT, Codex, Google Antigravity, Claude Code, VS Code, Cursor, Windsurf, and custom apps to StarX Flow via Streamable HTTP MCP, OAuth 2.1 PKCE, Developer REST API v1, and @starx-flow/sdk.',
+  title: pageMeta.title,
+  description: pageMeta.description,
+  alternates: { canonical: canonicalUrl },
+  openGraph: {
+    siteName: SEO_CONFIG.siteName,
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
+    url: canonicalUrl,
+    images: [
+      {
+        url: SEO_CONFIG.defaultOgImage,
+        width: 1200,
+        height: 630,
+        alt: pageMeta.title,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
+    images: [SEO_CONFIG.defaultOgImage],
+  },
 };
 
 const QUICKSTART_CONFIGS = [

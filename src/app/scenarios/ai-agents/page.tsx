@@ -4,35 +4,34 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
 import { JsonLd, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/scenarios/ai-agents");
 
 export const metadata: Metadata = {
-  title: "AI Agents Scenarios & Use Cases | StarX Flow",
-  description:
-    "Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/scenarios/ai-agents"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `AI Agents Scenarios | ${SEO_CONFIG.siteName}`,
-    description:
-      "Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/scenarios/ai-agents"),
     images: [
       {
         url: SEO_CONFIG.defaultOgImage,
         width: 1200,
         height: 630,
-        alt: `AI Agents Scenarios | ${SEO_CONFIG.siteName}`,
+        alt: pageMeta.title,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `AI Agents Scenarios | ${SEO_CONFIG.siteName}`,
-    description:
-      "Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/ai-automation");
 
 export const metadata: Metadata = {
-  title: "AI Automation for Business | Business Operating System | StarX Flow",
-  description:
-    "Unify customer conversations, industry-grounded AI workers (153 business types), Google & Outlook Calendar sync, CRM pipelines, and workflow automation.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/ai-automation"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `AI Automation for Business | ${SEO_CONFIG.siteName}`,
-    description:
-      "Unify conversational AI, live Web Chat & Email support, Google Calendar sync, and workflow automation.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/ai-automation"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "AI Automation for Business" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `AI Automation for Business | ${SEO_CONFIG.siteName}`,
-    description: "Unify conversational AI, calendar conflict checks, CRM, and operational workflows.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

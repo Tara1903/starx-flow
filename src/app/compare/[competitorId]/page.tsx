@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from 'next';
-import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { SEO_CONFIG, getCanonicalUrl, stripBrandSuffix } from '@/lib/seoConfig';
 import { ComparisonPageClient } from './ComparisonPageClient';
 import { comparisonData } from './comparisonData';
 import { JsonLd, faqPageSchema, productSchema, softwareEntity, webPageSchema } from '@/components/seo/SchemaMarkup';
@@ -55,11 +55,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  // Strip redundant trailing brand suffix and replace any internal pipes with an en-dash
-  const cleanTitle = data.title
-    .replace(/\s*\|\s*StarX[- ]?Flow.*$/i, '')
-    .replace(/\s*\|\s*/g, ' — ')
-    .trim();
+  // Keep rendered <title> concise (~50–61 chars incl. " | StarX Flow") while preserving full visible H1
+  const pairLabel = stripBrandSuffix(data.title.split('|')[0] || data.title);
+  const cleanTitle = pairLabel.length <= 36 ? `${pairLabel} — AI Alternative` : pairLabel;
 
   return {
     title: cleanTitle,

@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/business-workflow-automation");
 
 export const metadata: Metadata = {
-  title: "Business Workflow Automation Platform | StarX Flow",
-  description:
-    "Streamline your operations with event-driven business workflow automation. Connect customer communications, calendar schedules, CRM records, and automated tasks in one dashboard.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/business-workflow-automation"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `Business Workflow Automation Platform | ${SEO_CONFIG.siteName}`,
-    description:
-      "Streamline operations with event-driven business workflow automation. Connect communications, calendars, and CRM records in one platform.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/business-workflow-automation"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "Business Workflow Automation Platform" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Business Workflow Automation Platform | ${SEO_CONFIG.siteName}`,
-    description: "Event-driven business workflow automation connecting messaging, calendars, and CRMs.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

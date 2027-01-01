@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/ai-agents");
 
 export const metadata: Metadata = {
-  title: "AI Agents for Business Automation | Autonomous Workforce | StarX Flow",
-  description:
-    "Deploy autonomous AI agents that perform real business actions: scheduling appointments, updating CRM records, processing orders, and orchestrating operational workflows.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/ai-agents"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `AI Agents for Business Automation | ${SEO_CONFIG.siteName}`,
-    description:
-      "Deploy autonomous AI agents that perform real business actions: scheduling appointments, updating CRM records, and orchestrating workflows.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/ai-agents"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "AI Agents for Business" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `AI Agents for Business Automation | ${SEO_CONFIG.siteName}`,
-    description: "Deploy autonomous AI agents for customer communication, scheduling, and workflow execution.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

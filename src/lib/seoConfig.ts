@@ -32,143 +32,191 @@ export interface PageMeta {
  * Every public route must have a unique title and description.
  */
 export const PAGE_META: Record<string, PageMeta> = {
-  "/app": {
-    title: "Mobile App",
-    description: "Explore StarX Flow on Android, including your inbox, customer records, appointments, notifications and offline outbox.",
-  },
   "/": {
-    title: SEO_CONFIG.defaultTitle,
-    description: `${positioning} Unify Web Chat, verified Email, industry-grounded AI workers (19 categories / 153 business types), two-way calendar sync, CRM, and human control.`,
+    title: "StarX Flow | AI Business Operating System & Receptionist",
+    description:
+      "AI-powered Business Operating System & AI receptionist for service businesses. Web Chat, Email, Meta-approved WhatsApp/Instagram, calendar sync & CRM from $19/mo.",
+  },
+  "/app": {
+    title: "Android Companion App (Direct APK Sideload)",
+    description:
+      "Install the signed StarX Flow Android APK directly. Manage your unified inbox, AI receptionist, CRM leads, bookings, push alerts, and offline outbox.",
+  },
+  "/download": {
+    title: "Download Windows, Android, TV & Web Apps",
+    description:
+      "Download verified StarX Flow builds for Windows (.exe/.msi), Android APK, Android TV & Wear OS Beta, or launch the live Web App/PWA with push alerts.",
   },
   "/product": {
-    title: "Product",
+    title: "AI Business Operating System & Receptionist",
     description:
-      "See how the StarX Flow Business Operating System connects the AI receptionist, appointment booking, calendar sync, CRM, and workflows for service teams worldwide.",
+      "See how StarX Flow connects an AI receptionist, unified inbox, booking engine, Google & Outlook Calendar sync, CRM, and workflows for service teams.",
   },
   "/features": {
-    title: "Features",
+    title: "AI Receptionist, Inbox & Booking Features",
     description:
-      "Explore the StarX Flow AI receptionist, shared inbox, appointment booking, Google and Outlook calendar sync, CRM, and workflow automation.",
+      "Explore StarX Flow's AI receptionist, shared inbox, appointment booking, real-time Google and Outlook sync, CRM deduplication, and workflow automation.",
   },
   "/security": {
-    title: "Security & Privacy Architecture",
+    title: "Security, RLS Tenant Isolation & Privacy",
     description:
-      "Learn how StarX Flow secures merchant and customer data with Supabase Row Level Security, TLS 1.3 encryption, database concurrency locks, and GDPR controls.",
+      "How StarX Flow protects business data with PostgreSQL Row Level Security, TLS 1.3, AES-256-GCM OAuth token custody, concurrency locks, and GDPR export.",
   },
   "/integrations": {
-    title: "Verified Integrations Directory",
+    title: "Google Calendar, Outlook & Meta Integrations",
     description:
-      "Explore StarX Flow integrations with Google Calendar, Microsoft Outlook, Meta WhatsApp Cloud API, Instagram Graph API, and Creem (Merchant of Record).",
+      "Connect Google Calendar, Microsoft Outlook, Meta-approved WhatsApp Cloud API, Instagram DM, Messenger, Resend Email, and Creem billing in one workspace.",
   },
   "/how-it-works": {
-    title: "How It Works | Technical Architecture & Workflow",
+    title: "How It Works — Real-Time Calendar & AI Engine",
     description:
-      "Understand StarX Flow's end-to-end booking architecture: multi-channel webhook ingestion, RAG knowledge retrieval, and real-time calendar locking.",
+      "Inside StarX Flow's booking engine: multi-channel webhooks, grounded RAG retrieval, and PostgreSQL exclusion constraints that stop double-bookings.",
   },
   "/resources/articles/calendar-integration": {
-    title: "Why Polling APIs Cause Double-Bookings | Calendar Architecture",
+    title: "Why Polling APIs Cause Double-Bookings",
     description:
-      "Technical deep dive on why polling interval APIs fail and how real-time webhook synchronization and database exclusion constraints prevent scheduling conflicts.",
+      "Why polling interval APIs fail and how real-time webhook synchronization and PostgreSQL exclusion constraints eliminate double-bookings at the database.",
     ogType: "article",
   },
   "/resources/articles/clinic-receptionist": {
-    title: "Deploying AI Receptionists in Medical Practices | Clinical Guide",
+    title: "AI Receptionists for Dental & Wellness Clinics",
     description:
-      "How dental and wellness clinics safely deploy AI receptionists with administrative guardrails, symptom escalation protocols, and patient privacy boundaries.",
+      "How dental and wellness clinics deploy AI receptionists with administrative guardrails, escalation protocols, and privacy-first patient intake workflows.",
     ogType: "article",
   },
   "/resources/articles/google-reviews-seo": {
-    title: "The Local SEO Review Engine | Automated WhatsApp Follow-Ups",
+    title: "Local SEO Review Engine via WhatsApp",
     description:
-      "How local service businesses scale Google Map Pack prominence using automated post-appointment review requests during the golden two-hour window.",
+      "How local service businesses grow Google Map Pack visibility using automated post-appointment review requests sent during the golden two-hour window.",
     ogType: "article",
   },
   "/resources/articles/gym-onboarding": {
-    title: "How Gyms Can Automate Member Onboarding & Retention",
+    title: "Gym Member Onboarding & Retention Automation",
     description:
-      "How boutique gyms and wellness studios coordinate trial class bookings, pre-visit onboarding checklists, and trainer calendar follow-ups inside one workspace.",
+      "How gyms and fitness studios automate trial class bookings, pre-visit onboarding checklists, and trainer calendar follow-ups inside one AI workspace.",
     ogType: "article",
   },
   "/resources/articles/spa-no-shows": {
-    title: "Reducing Spa & Salon No-Shows with Timely Confirmations",
+    title: "Reduce Spa & Salon No-Shows Automatically",
     description:
-      "Explore appointment confirmation workflows, calendar buffer rules, and automated rescheduling prompts for spas and salons.",
+      "Cut spa and salon no-shows with timely appointment confirmations, smart calendar buffer rules, and automated rescheduling flows across WhatsApp & email.",
     ogType: "article",
   },
   "/resources/articles/scaling-failures": {
-    title: "Why Local Service Businesses Fail to Scale (And How to Fix It)",
+    title: "Why Local Service Businesses Fail to Scale",
     description:
-      "Boutique service businesses hit operational ceilings when founders spend hours manually answering repetitive inquiries. Learn how AI front-desk triage unblocks scalable multi-location growth.",
+      "Service businesses hit ceilings when owners manually answer repetitive inquiries. Learn how AI front-desk triage unblocks scalable multi-location growth.",
     ogType: "article",
   },
   "/demo": {
-    title: "Book an Interactive Product Demonstration | StarX Flow",
+    title: "Book a Live AI Receptionist Demo",
     description:
-      "See how StarX Flow automates customer inquiries, appointment bookings, and calendar synchronization 24/7. Request a live tailored walkthrough for your salon or clinic.",
+      "See StarX Flow automate customer inquiries, WhatsApp & web chat bookings, and real-time calendar sync 24/7. Request a tailored walkthrough for your team.",
     ogType: "website",
   },
   "/pricing": {
-    title: "Pricing",
+    title: "Pricing — Flat-Rate From $19/mo, 0% Commission",
     description:
-      "Simple flat-rate plans with zero booking commissions. Start with a 7-day free trial. Plans from $19/mo for Single Platform or $29/mo Starter to $99/mo Pro for multi-location businesses.",
+      "Flat-rate USD plans with zero booking commissions and a 7-day free trial. Start at $19/mo Single Platform, $29 Starter, $59 Growth, or $99/mo Pro.",
     ogType: "product",
   },
   "/resources": {
-    title: "Resources",
+    title: "Guides & Playbooks for AI Receptionist Setup",
     description:
-      "Guides, playbooks, templates, and architecture articles for unifying customer inquiries, grounded AI workers, calendar scheduling, and CRM.",
+      "Practical guides, templates, and architecture articles for setting up an AI receptionist, WhatsApp booking, calendar sync, CRM, and local SEO reviews.",
   },
   "/about": {
-    title: "About",
+    title: "About — AI Business OS Founded by Tara Singh",
     description:
-      "Learn how StarX Flow helps service businesses worldwide bring customer communication, appointment scheduling, CRM, and everyday workflows into one workspace.",
+      "StarX Flow is an AI-powered Business Operating System founded by Tara Singh to help service businesses worldwide unify chat, bookings, CRM, and AI.",
   },
   "/company": {
-    title: "Company",
+    title: "Company, Mission & Security Commitments",
     description:
-      "Explore StarX Flow's mission, tenant security architecture, implementation resources, product demonstrations, and legal commitments.",
+      "Explore StarX Flow's mission, tenant security architecture, implementation resources, product demonstrations, and transparent legal commitments.",
+  },
+  "/contact": {
+    title: "Contact Support & Workspace Onboarding",
+    description:
+      "Reach the StarX Flow team at business.starxflow@gmail.com for workspace onboarding, product walkthroughs, MCP integrations, and technical support.",
+  },
+  "/industries": {
+    title: "AI Receptionist Playbooks by Industry",
+    description:
+      "Explore 13 public AI receptionist playbooks and 153 built-in business types across salons, dental clinics, gyms, med spas, hotels, real estate, and more.",
   },
   "/privacy": {
-    title: "Privacy Policy",
+    title: "Privacy Policy & Google Data Limited Use",
     description:
-      "StarX Flow privacy policy. Learn how we collect, use, protect, and handle your personal data and business information.",
+      "Read StarX Flow's privacy policy, GDPR data rights, Meta deletion callback, and Google Calendar API Limited Use compliance commitments.",
   },
   "/terms": {
-    title: "Terms of Service",
+    title: "Terms of Service & AI Acceptable Use",
     description:
-      "StarX Flow terms of service. Read the legal agreement governing your use of the StarX Flow platform and services.",
+      "Read the legal terms governing StarX Flow subscriptions, 7-day free trial allowances, Creem billing, and responsible AI automation use policies.",
+  },
+  "/docs/connect": {
+    title: "StarX Connect — MCP Server, OAuth 2.1 & API",
+    description:
+      "Connect ChatGPT, Claude, Codex, Antigravity, VS Code, and Cursor to StarX Flow via remote Streamable HTTP MCP, OAuth 2.1 PKCE, REST API v1, and SDK.",
+  },
+  "/support": {
+    title: "Support & Integration Troubleshooting",
+    description:
+      "Get technical support, StarX Connect OAuth/MCP help, security reporting, and workspace troubleshooting from the StarX Flow team.",
   },
   "/ai-automation": {
-    title: "AI Automation for Business | Business Operating System",
+    title: "AI Automation for Service Businesses",
     description:
-      "Configure grounded AI workflows across 19 categories and 153 business types, uniting Web Chat, verified Email, Google & Outlook Calendar sync, and CRM.",
+      "Run grounded AI workflows across 19 categories and 153 business types, uniting Web Chat, Email, Meta-approved messaging, Google/Outlook sync, and CRM.",
   },
   "/whatsapp-ai-chatbot": {
-    title: "WhatsApp AI Chatbot & Booking Architecture",
+    title: "WhatsApp AI Chatbot & Booking Assistant",
     description:
-      "Official Meta WhatsApp Business Cloud API integration synced with Google Calendar availability, approved templates, and human takeover (Meta App Review approved).",
+      "Official Meta WhatsApp Business Cloud API AI chatbot with voice-note transcription, approved templates, real-time calendar booking, and human takeover.",
   },
   "/instagram-ai-automation": {
-    title: "Instagram DM AI Automation & Chatbot Architecture",
+    title: "Instagram DM AI Automation & Booking Bot",
     description:
-      "Official Instagram Messaging workflow integrated with workspace knowledge, calendar availability, and human takeover (Meta App Review approved).",
+      "Official Instagram Messaging AI automation to qualify leads, answer FAQs from your knowledge base, check calendar slots, and hand off to staff.",
   },
   "/ai-customer-support": {
-    title: "AI Customer Support Software & Unified Inbox",
+    title: "AI Customer Support & Unified Inbox",
     description:
-      "Unify Website Chat, verified Email, WhatsApp, Instagram, and Messenger (Meta App Review approved) with RAG knowledge retrieval, conversation summaries, smart replies, and human takeover.",
+      "Unify Website Chat, Email, WhatsApp, Instagram, and Messenger with RAG knowledge retrieval, conversation summaries, smart replies, and human takeover.",
   },
   "/ai-agents": {
-    title: "AI Agents for Business Automation | Autonomous Workforce",
+    title: "AI Agents & Autonomous Business Workforce",
     description:
-      "Deploy autonomous AI agents that perform real business actions: scheduling appointments, updating CRM records, and orchestrating operational workflows.",
+      "Deploy autonomous AI agents that qualify leads, schedule appointments, update CRM records, and run supervised workflows across your service business.",
   },
   "/business-workflow-automation": {
     title: "Business Workflow Automation Platform",
     description:
-      "Streamline operations with event-driven business workflow automation. Connect customer communications, calendar schedules, CRM records, and tasks in one dashboard.",
+      "Automate service operations with event-driven workflows linking customer messages, calendar availability, CRM pipelines, tasks, and order tracking.",
+  },
+  "/scenarios/ai-agents": {
+    title: "AI Agent Scenarios for Service Teams",
+    description:
+      "See real AI agent scenarios for lead triage, appointment booking, follow-up sequences, and human-in-the-loop escalations inside StarX Flow.",
+  },
+  "/use-cases/whatsapp-automation": {
+    title: "WhatsApp Booking & Lead Automation",
+    description:
+      "Discover how service businesses automate WhatsApp inquiries, lead qualification, appointment confirmations, and review requests with StarX Flow.",
   },
 };
+
+/**
+ * Remove redundant trailing "| StarX Flow..." brand suffixes so the root
+ * layout title template ("%s | StarX Flow") never renders duplicates.
+ */
+export function stripBrandSuffix(rawTitle: string): string {
+  return rawTitle
+    .replace(/\s*\|\s*StarX[- ]?Flow(?:\s+QA)?\s*$/i, "")
+    .replace(/\s*\|\s*/g, " — ")
+    .trim();
+}
 
 /**
  * Generate a canonical URL from a pathname.

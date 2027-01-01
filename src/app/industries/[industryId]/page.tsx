@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from 'next';
-import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { SEO_CONFIG, getCanonicalUrl, stripBrandSuffix } from '@/lib/seoConfig';
 import { IndustryPageClient } from './IndustryPageClient';
 import { industryData } from './industryData';
 import { JsonLd, faqPageSchema, organizationEntity, webPageSchema } from '@/components/seo/SchemaMarkup';
@@ -54,7 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const cleanTitle = data.heroTitle.replace(/\s*\|\s*StarX[- ]?Flow.*$/i, '').trim();
+  // Keep rendered <title> concise and keyword-first while preserving full heroTitle as H1
+  const cleanTitle = stripBrandSuffix(`AI Receptionist for ${data.name}`);
 
   return {
     title: cleanTitle,

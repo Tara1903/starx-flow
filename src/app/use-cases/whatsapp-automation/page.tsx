@@ -4,33 +4,34 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
 import { JsonLd, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/use-cases/whatsapp-automation");
 
 export const metadata: Metadata = {
-  title: "WhatsApp Automation Use Cases & Lead Workflows | StarX Flow",
-  description:
-    "Automate WhatsApp conversations, lead generation, and appointment booking with AI agents using StarX Flow.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/use-cases/whatsapp-automation"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `WhatsApp Automation | ${SEO_CONFIG.siteName}`,
-    description: "Automate WhatsApp conversations with AI agents using StarX Flow.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/use-cases/whatsapp-automation"),
     images: [
       {
         url: SEO_CONFIG.defaultOgImage,
         width: 1200,
         height: 630,
-        alt: `WhatsApp Automation | ${SEO_CONFIG.siteName}`,
+        alt: pageMeta.title,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `WhatsApp Automation | ${SEO_CONFIG.siteName}`,
-    description: "Automate WhatsApp conversations with AI agents using StarX Flow.",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

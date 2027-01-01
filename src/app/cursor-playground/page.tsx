@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react';
 import { CursorPlaygroundClient } from './CursorPlaygroundClient';
 
 export const metadata: Metadata = {
-  title: 'Custom Cursor 2.0 Playground | StarX Flow QA',
+  title: 'Custom Cursor 2.0 Playground (Internal QA)',
   description:
     'Internal QA and interaction verification lab for StarX Flow Custom Cursor 2.0.',
   robots: {

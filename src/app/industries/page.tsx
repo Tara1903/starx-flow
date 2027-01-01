@@ -4,14 +4,35 @@ import { ArrowRight } from "lucide-react";
 import { industryData } from "./[industryId]/industryData";
 import { IndustryScenarioTheatre } from "@/components/flagship/IndustryScenarioTheatre";
 import { IndustriesDirectory } from "@/components/public/IndustriesDirectory";
-import { getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/industries");
 
 export const metadata: Metadata = {
-  title: "Industry Solutions",
-  description:
-    "Explore AI workflows, intake automations, and calendar coordination tailored to service industries.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/industries"),
+  },
+  openGraph: {
+    siteName: SEO_CONFIG.siteName,
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
+    url: getCanonicalUrl("/industries"),
+    images: [
+      {
+        url: SEO_CONFIG.defaultOgImage,
+        width: 1200,
+        height: 630,
+        alt: pageMeta.title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
+    images: [SEO_CONFIG.defaultOgImage],
   },
 };
 

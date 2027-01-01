@@ -4,27 +4,27 @@ import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
-import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+
+const pageMeta = getPageMeta("/instagram-ai-automation");
 
 export const metadata: Metadata = {
-  title: "Instagram DM AI Automation & Chatbot Architecture | StarX Flow",
-  description:
-    "Connect official Meta Instagram Graph API DM workflows (Meta App Review approved) to unify inquiries with Web Chat, verified Email, calendar booking, and human takeover.",
+  title: pageMeta.title,
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl("/instagram-ai-automation"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
-    description:
-      "Official Instagram DM workflow for lead qualification and calendar booking (Meta App Review approved; connect your Instagram professional account).",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     url: getCanonicalUrl("/instagram-ai-automation"),
-    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "Instagram DM AI Automation" }],
+    images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: pageMeta.title }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
-    description: "Official Instagram DM workflow integrated with calendar sync and human takeover (Meta App Review approved).",
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
