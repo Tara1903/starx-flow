@@ -177,16 +177,29 @@ export function Brand({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function isLightRootRoute(path: string): boolean {
+  return (
+    path === "/about" ||
+    path === "/company" ||
+    path === "/industries" ||
+    path.startsWith("/industries/") ||
+    path === "/integrations" ||
+    path === "/security"
+  );
+}
+
 function SiteMenu({
   mobileMoreOpen,
   setMobileMoreOpen,
   navMotion,
   navSurface,
+  topNavSurface,
 }: {
   mobileMoreOpen: boolean;
   setMobileMoreOpen: (next: boolean) => void;
   navMotion?: OpticalMotionChannels;
   navSurface: "dark" | "light";
+  topNavSurface: "dark" | "light";
 }) {
   const AccountAction = navMotion ? MagneticAction : Link;
   const path = usePathname() || "/";
@@ -251,7 +264,7 @@ function SiteMenu({
   return (
     <>
       {/* Mobile-only compact top brand & account capsule */}
-      <div className="sx-nav-mobile-top" data-nav-surface={navSurface}>
+      <div className="sx-nav-mobile-top" data-nav-surface={topNavSurface}>
         <div className="sx-nav-mobile-top-inner">
           <Brand compact />
           <div className="sx-nav-mobile-top-actions">
@@ -424,8 +437,15 @@ function SiteMenu({
 
 export function Navbar({ enhanced = false }: { enhanced?: boolean }) {
   const path = usePathname() || "/";
+  const routeDefaultSurface: "dark" | "light" = isLightRootRoute(path) ? "light" : "dark";
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
-  const [navSurface, setNavSurface] = useState<"dark" | "light">("dark");
+  const [surfaceState, setSurfaceState] = useState<{
+    path: string;
+    top: "dark" | "light";
+    bottom: "dark" | "light";
+  }>({ path, top: routeDefaultSurface, bottom: routeDefaultSurface });
+  const navSurface = surfaceState.path === path ? surfaceState.bottom : routeDefaultSurface;
+  const topNavSurface = surfaceState.path === path ? surfaceState.top : routeDefaultSurface;
   const [isCompactScroll, setIsCompactScroll] = useState(false);
   const [isYielded, setIsYielded] = useState(false);
   const { scrollYProgress } = useScroll();
@@ -459,32 +479,33 @@ export function Navbar({ enhanced = false }: { enhanced?: boolean }) {
   }, []);
 
   useEffect(() => {
-    const lightRootRoutes =
-      path === "/about" ||
-      path === "/company" ||
-      path === "/industries" ||
-      path.startsWith("/industries/") ||
-      path === "/integrations" ||
-      path === "/security";
-
-    if (!lightRootRoutes) {
-      setNavSurface("dark");
+    if (!isLightRootRoute(path)) {
+      setSurfaceState({ path, top: "dark", bottom: "dark" });
       return;
     }
 
     const evaluateSurface = () => {
-      const probeY = window.innerWidth < 768 ? window.innerHeight - 44 : 42;
       const darkBands = document.querySelectorAll<HTMLElement>(
         '[data-surface="dark"], .bp-sec-drata, .bp-int-raycast, .bp-footer, .bp-lgc-section'
       );
-      let overDark = false;
-      darkBands.forEach((band) => {
-        const rect = band.getBoundingClientRect();
-        if (rect.top <= probeY && rect.bottom >= probeY) {
-          overDark = true;
-        }
-      });
-      setNavSurface(overDark ? "dark" : "light");
+      const isOverDark = (probeY: number) => {
+        let overDark = false;
+        darkBands.forEach((band) => {
+          const rect = band.getBoundingClientRect();
+          if (rect.top <= probeY && rect.bottom >= probeY) {
+            overDark = true;
+          }
+        });
+        return overDark;
+      };
+      const isMobile = window.innerWidth < 768;
+      const top: "dark" | "light" = isOverDark(isMobile ? 34 : 42) ? "dark" : "light";
+      const bottom: "dark" | "light" = isOverDark(isMobile ? window.innerHeight - 44 : 42) ? "dark" : "light";
+      setSurfaceState((prev) =>
+        prev.path === path && prev.top === top && prev.bottom === bottom
+          ? prev
+          : { path, top, bottom }
+      );
     };
 
     evaluateSurface();
@@ -527,6 +548,7 @@ export function Navbar({ enhanced = false }: { enhanced?: boolean }) {
         setMobileMoreOpen={setMobileMoreOpen}
         navMotion={spatial ? navMotion : undefined}
         navSurface={navSurface}
+        topNavSurface={topNavSurface}
       />
     </OpticalScene>
   );
