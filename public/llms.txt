@@ -1,27 +1,40 @@
 # StarX Flow
 
-> StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.
+> StarX Flow is an AI-powered Business Operating System and AI receptionist designed for service businesses worldwide.
 
 ## Authoritative Entity Overview
 
 - **Brand:** StarX Flow
-- **Product Category:** AI-powered Business Operating System
+- **Product Category:** AI-powered Business Operating System & AI Receptionist
 - **Founder:** Tara Singh
 - **Market:** Global
 - **Official Website:** https://starx-flow.runs-on.dev
 - **Business Email:** business.starxflow@gmail.com
+- **Source Repository:** https://github.com/Tara1903/starx-flow
 - **Full AI Documentation:** https://starx-flow.runs-on.dev/llms-full.txt
 
 ## What is StarX Flow?
 
-StarX Flow brings customer conversations, grounded AI workers, appointment scheduling, CRM, orders/tasks, and workflow automation into one multi-tenant workspace.
+StarX Flow brings customer conversations, grounded AI workers, an AI receptionist, real-time appointment scheduling, CRM, orders/tasks, and workflow automation into one multi-tenant workspace.
 
 **Channel Readiness Status:**
-- **Available today:** Embeddable Website Chat Widget (`/widget.js`), verified DNS Business Email (Resend + Svix), Meta-approved WhatsApp Business Cloud API (v25.0 + voice-note transcription & templates), Instagram Direct Messaging, and Facebook Messenger (each workspace connects its own authorized accounts; standard 24-hour messaging window rules apply), two-way Google Calendar sync (`calendar.events`, `calendar.calendarlist.readonly`), configurable Microsoft Outlook OAuth sync, and Android companion APK download (`/app`).
+- **Available today:** Embeddable Website Chat Widget (`/widget.js`), verified DNS Business Email (Resend + Svix), Meta-approved WhatsApp Business Cloud API (v25.0 + voice-note transcription & templates), Instagram Direct Messaging, and Facebook Messenger (each workspace connects its own authorized accounts; standard 24-hour messaging window rules apply), two-way Google Calendar sync (`calendar.events`, `calendar.calendarlist.readonly`), configurable Microsoft Outlook OAuth sync, and direct sideload apps via `/download`.
 - **Separately gated / not included in Meta approval:** The 7-day `HUMAN_AGENT` extended messaging tag remains excluded pending separate Meta approval; WhatsApp Embedded Signup popup remains gated pending Configuration ID confirmation (standard OAuth and manual Cloud API setup are active).
-- **Deferred / excluded:** Direct SMS (Twilio), live PSTN voice calling, physical POS hardware, customer booking deposits, and native iOS App Store distribution are not included in active plans. Unofficial QR/linked-device WhatsApp workarounds (e.g., Baileys) are permanently removed.
+- **Deferred / excluded:** Direct SMS (Twilio), live PSTN phone/voice calling, physical POS hardware, customer booking deposits, HIPAA-compliant EHR, and native iOS App Store distribution are not included in active plans. Unofficial QR/linked-device WhatsApp workarounds (e.g., Baileys) are permanently removed.
 
-## Core Capabilities & 15 Intelligence Upgrades
+## Desktop, Mobile & Companion Apps (`/download`)
+
+Direct downloads and live release catalog: https://starx-flow.runs-on.dev/download (`/api/releases/catalog`)
+
+- **Windows Desktop:** v1.1.0 (x64 `.exe`, `.msi`, portable `.zip`) — Direct Install with Action Center alerts & system tray controls.
+- **Android Phone, Tablet & Foldable:** v1.1.1 (build 11, signed APK `arm64-v8a` / `armeabi-v7a` / `x86_64`) — Sideload APK with FCM push, Crashlytics, Performance, and offline outbox (also linked from `/app`).
+- **Web App & PWA:** Live Now with opt-in FCM Web Push (`/dashboard`).
+- **ChromeOS:** Live PWA (plus optional Android APK).
+- **Android TV:** v1.1.0 (build 2, Beta Sideload) — Read-only 10-foot mission control with QR code sign-in & FCM wiring.
+- **Wear OS:** v1.1.0 (build 2, Beta Sideload) — Glanceable wrist companion with FCM wiring.
+- **Linux / macOS / iOS / iPadOS / watchOS / tvOS:** Source prepared; native packaging pending Linux/macOS build hosts and Apple Developer signing.
+
+## Core Capabilities
 
 - **Universal Industry Intelligence:** Preloaded registry across **19 industry categories and 153 business types** (`13` public vertical playbooks online) shaping AI receptionist knowledge and starter automation templates.
 - **Grounded AI Workforce & Playground:** Custom AI personality controls, automatic multilingual replies, website knowledge extraction, AI knowledge gap detection, transparent AI activity logs, Gemini + NVIDIA NIM fallback inference, and an isolated AI Playground (`simulationOnly`).
@@ -31,7 +44,7 @@ StarX Flow brings customer conversations, grounded AI workers, appointment sched
 
 ## Commercial Pricing & Merchant of Record
 
-Four predictable flat-rate USD plans with monthly or annual billing (2 months free annually) and zero booking commissions, processed via **Creem** as Merchant of Record (live self-serve checkout requires merchant live billing activation):
+Four predictable flat-rate USD plans with monthly or annual billing (2 months free annually) and **0% booking commission**, processed via **Creem** as Merchant of Record:
 - **Single Platform** ($19/mo or $190/yr): 1 chosen platform (Web Chat, Email, WhatsApp, Instagram, or Messenger — Meta App Review approved; connect authorized workspace accounts), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members
 - **Starter** ($29/mo or $290/yr): Full multi-platform tier, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync
 - **Growth** ($59/mo or $590/yr): Full multi-platform tier, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery & CRM sequences
@@ -47,8 +60,20 @@ New workspaces receive a **7-day free trial** with fixed, non-renewable evaluati
 4. **Direct Client Ownership**: Merchants retain ownership of their CRM records, policies, and conversation histories.
 5. **Scheduling Protection**: Availability checks evaluate synced Google/Outlook busy windows and enforce PostgreSQL exclusion locks.
 
+## Core Pillar & Use-Case Pages
+
+- AI Automation for Service Businesses: https://starx-flow.runs-on.dev/ai-automation
+- WhatsApp AI Chatbot & Booking Assistant: https://starx-flow.runs-on.dev/whatsapp-ai-chatbot
+- Instagram DM AI Automation & Booking Bot: https://starx-flow.runs-on.dev/instagram-ai-automation
+- AI Customer Support & Unified Inbox: https://starx-flow.runs-on.dev/ai-customer-support
+- AI Agents & Autonomous Business Workforce: https://starx-flow.runs-on.dev/ai-agents
+- Business Workflow Automation Platform: https://starx-flow.runs-on.dev/business-workflow-automation
+- AI Agent Scenarios: https://starx-flow.runs-on.dev/scenarios/ai-agents
+- WhatsApp Automation Use Cases: https://starx-flow.runs-on.dev/use-cases/whatsapp-automation
+
 ## Industry Playbooks (13 Public Guides · 153 Types in App)
 
+- All Industries Directory: https://starx-flow.runs-on.dev/industries
 - Hair Salons & Beauty: https://starx-flow.runs-on.dev/industries/beauty-salons
 - Dental & Medical Clinics: https://starx-flow.runs-on.dev/industries/dental-clinics
 - Gyms & Fitness Studios: https://starx-flow.runs-on.dev/industries/gyms-fitness
@@ -83,7 +108,7 @@ New workspaces receive a **7-day free trial** with fixed, non-renewable evaluati
 
 - Developer Docs: https://starx-flow.runs-on.dev/docs/connect
 - Support: https://starx-flow.runs-on.dev/support
-- Remote MCP Endpoint (activates upon Phase 5 release authorization): https://starx-flow.runs-on.dev/api/mcp
+- Remote MCP Endpoint (live in controlled production behind OAuth 2.1 + PKCE S256; unauthenticated calls return HTTP 401 with RFC 9728 metadata): https://starx-flow.runs-on.dev/api/mcp
 - OAuth Protected Resource Metadata: https://starx-flow.runs-on.dev/.well-known/oauth-protected-resource
 - OAuth Authorization Server Metadata: https://starx-flow.runs-on.dev/.well-known/oauth-authorization-server
 - Supported Protocols: Streamable HTTP MCP (stateless), OAuth 2.1 + PKCE S256, CIMD, REST API v1 (`/api/developer/v1/`), `@starx-flow/sdk`
@@ -91,15 +116,17 @@ New workspaces receive a **7-day free trial** with fixed, non-renewable evaluati
 ## Product, Trust & Architecture
 
 - Homepage: https://starx-flow.runs-on.dev/
-- Tailored Walkthrough Request (`/demo` logs demo + CRM lead + confirmation dispatch): https://starx-flow.runs-on.dev/demo
+- Tailored Walkthrough Request: https://starx-flow.runs-on.dev/demo
 - Product Overview: https://starx-flow.runs-on.dev/product
 - Features Directory: https://starx-flow.runs-on.dev/features
 - How It Works & Architecture: https://starx-flow.runs-on.dev/how-it-works
 - Security & Privacy Architecture: https://starx-flow.runs-on.dev/security
 - Verified Integrations: https://starx-flow.runs-on.dev/integrations
 - Pricing & Plans: https://starx-flow.runs-on.dev/pricing
-- Android Companion App: https://starx-flow.runs-on.dev/app
-- Contact (Email Draft Preparation): https://starx-flow.runs-on.dev/contact
+- Download Centre (Windows, Android, TV, Wear OS, Web): https://starx-flow.runs-on.dev/download
+- Android Companion Showcase: https://starx-flow.runs-on.dev/app
+- Contact: https://starx-flow.runs-on.dev/contact
+- Company: https://starx-flow.runs-on.dev/company
 - Resources Hub: https://starx-flow.runs-on.dev/resources
 - About StarX Flow: https://starx-flow.runs-on.dev/about
 

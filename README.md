@@ -1,8 +1,10 @@
 # StarX Flow
 
-StarX Flow brings customer conversations, bookings, CRM, orders, tasks and AI-assisted work into one workspace for service businesses. Staff can take over conversations and see the work that follows from them. The Android companion shares the same workspace and API contracts as the web console.
+StarX Flow is an **AI-powered Business Operating System** and **AI receptionist** for service businesses worldwide. It unifies Website Chat, verified Business Email, Meta-approved WhatsApp/Instagram/Messenger, real-time Google & Outlook Calendar sync (with PostgreSQL double-booking locks), CRM, orders, tasks, and workflow automation — plus a remote **MCP server** (`OAuth 2.1 + PKCE S256`) at `/api/mcp`.
 
-[Product website](https://starx-flow.runs-on.dev) · [Android build guide](mobile/ANDROID_RELEASE.md) · [Release runbook](docs/development/CONSOLIDATED-RELEASE.md) · [Codex evidence](docs/codex-evidence/README.md)
+Plans start at **$19/mo** with a **7-day free trial** and **0% booking commission**.
+
+[Website](https://starx-flow.runs-on.dev) · [Downloads (Windows, Android, TV, Wear OS, Web)](https://starx-flow.runs-on.dev/download) · [MCP & Developer Docs](https://starx-flow.runs-on.dev/docs/connect) · [Android build guide](mobile/ANDROID_RELEASE.md) · [Release runbook](docs/development/CONSOLIDATED-RELEASE.md)
 
 ## Architecture
 
