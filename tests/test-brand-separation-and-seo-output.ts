@@ -143,8 +143,8 @@ async function run() {
     const aboutHtml = fs.readFileSync(path.join(nextServerAppDir, 'about.html'), 'utf8');
     assert.ok(indexHtml.includes('business.starxflow@gmail.com'), 'Built index.html includes business.starxflow@gmail.com');
     assert.ok(indexHtml.includes('Tara Singh'), 'Built index.html JSON-LD includes Tara Singh');
-    assert.ok(indexHtml.includes('"sameAs"'), 'Built index.html Organization JSON-LD includes sameAs');
-    assert.ok(indexHtml.includes('"lowPrice":19') && indexHtml.includes('"highPrice":99') && indexHtml.includes('"offerCount":4'), 'Built index.html SoftwareApplication offers cover $19-$99 across 4 tiers');
+    assert.ok(indexHtml.includes('"sameAs"') && indexHtml.includes('"disambiguatingDescription"'), 'Built index.html JSON-LD includes sameAs and disambiguatingDescription');
+    assert.ok(indexHtml.includes('"lowPrice":19') && indexHtml.includes('"highPrice":990') && indexHtml.includes('"offerCount":8'), 'Built index.html SoftwareApplication offers cover 8 monthly/annual offers ($19-$990)');
     assert.ok(aboutHtml.includes('Tara Singh') && aboutHtml.includes('business.starxflow@gmail.com'), 'Built about.html renders Founder and business email visibly');
 
     // Enforce zero duplicate "| StarX Flow | StarX Flow" titles across ALL compiled HTML

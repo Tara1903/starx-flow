@@ -196,14 +196,14 @@ export const PAGE_META: Record<string, PageMeta> = {
       "Automate service operations with event-driven workflows linking customer messages, calendar availability, CRM pipelines, tasks, and order tracking.",
   },
   "/scenarios/ai-agents": {
-    title: "AI Agent Scenarios for Service Teams",
+    title: "Walkthrough: AI Receptionist Enquiry Scenario",
     description:
-      "See real AI agent scenarios for lead triage, appointment booking, follow-up sequences, and human-in-the-loop escalations inside StarX Flow.",
+      "Step-by-step walkthrough of how an AI worker handles a service enquiry, checks calendar slots, runs in the Playground, and hands off to staff.",
   },
   "/use-cases/whatsapp-automation": {
-    title: "WhatsApp Booking & Lead Automation",
+    title: "Walkthrough: WhatsApp Booking Request Flow",
     description:
-      "Discover how service businesses automate WhatsApp inquiries, lead qualification, appointment confirmations, and review requests with StarX Flow.",
+      "Step-by-step example of an inbound WhatsApp booking request moving through StarX Flow's Unified Inbox, CRM, calendar lock, and follow-up flow.",
   },
 };
 

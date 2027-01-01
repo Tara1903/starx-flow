@@ -18,8 +18,9 @@ export function ConnectedEcosystemBand() {
           <div className="bp-flagship-panel" aria-live="polite">
             <p className="bp-sample-eyebrow">{active.category} · {active.status}</p>
             <h3>{active.name}</h3><p>{active.summary}</p>
-            <p>{active.live ? "Illustrative path to the workspace" : "This path remains inactive pending approval."}</p>
+            <p>Connect your authorized account in Workspace Settings.</p>
             <p><strong>Connection requirements</strong></p><p>{active.authModel}</p><p>{active.details}</p>
+            <p>Also supports Remote MCP (51 tools, OAuth 2.1 + PKCE S256), Developer REST API v1, and opt-in FCM Web Push.</p>
             <Link className="bp-flagship-link" href="/integrations">Explore integrations ↗</Link>
           </div>
         </div>

@@ -302,7 +302,7 @@ export function LiquidGlassCTA() {
       <div className="bp-lgc-content">
         <h2 className="bp-lgc-h2">Let your business flow.</h2>
         <p className="bp-lgc-p">
-          Start with a 7-day free trial (100 AI credits, no card required) or request a guided product walkthrough tailored to your industry.
+          Flat USD plans from $19–$99/mo with 0% booking commission and a 7-day free trial (100 AI credits, no card required) across Web, Windows, Android, Android TV, and Wear OS.
         </p>
 
         <div className="bp-lgc-actions">

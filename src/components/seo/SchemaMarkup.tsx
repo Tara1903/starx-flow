@@ -53,6 +53,8 @@ export function organizationSchema() {
       caption: `${SEO_CONFIG.siteName} Logo`,
     },
     description: SEO_CONFIG.defaultDescription,
+    disambiguatingDescription:
+      "Independent AI-powered Business Operating System and AI receptionist for appointment-based service businesses, offering Meta-approved messaging (WhatsApp, Instagram, Messenger), two-way calendar sync, 0% booking commission, Web/Windows/Android/TV/Wear OS apps, and a remote MCP server.",
     founder: {
       "@type": "Person",
       name: "Tara Singh",
@@ -127,6 +129,8 @@ export function softwareApplicationSchema(
     ...(extra?.downloadUrl ? { downloadUrl: extra.downloadUrl } : {}),
     url: SEO_CONFIG.siteUrl,
     description: SEO_CONFIG.defaultDescription,
+    disambiguatingDescription:
+      "Independent AI-powered Business Operating System and AI receptionist for appointment-based service businesses, offering Meta-approved messaging (WhatsApp, Instagram, Messenger), two-way calendar sync, 0% booking commission, Web/Windows/Android/TV/Wear OS apps, and a remote MCP server.",
     author: organizationRef,
     creator: organizationRef,
     publisher: organizationRef,
@@ -136,22 +140,32 @@ export function softwareApplicationSchema(
         "@type": "AggregateOffer",
         priceCurrency: CANONICAL_PLANS.single_platform.currency,
         lowPrice: CANONICAL_PLANS.single_platform.price,
-        highPrice: CANONICAL_PLANS.pro.price,
-        offerCount: 4,
+        highPrice: CANONICAL_PLANS.pro.annualPrice,
+        offerCount: 8,
         url: getCanonicalUrl("/pricing"),
         offers: [
           CANONICAL_PLANS.single_platform,
           CANONICAL_PLANS.starter,
           CANONICAL_PLANS.growth,
           CANONICAL_PLANS.pro,
-        ].map((plan) => ({
-          "@type": "Offer",
-          name: `${plan.name} (Monthly)`,
-          price: plan.price,
-          priceCurrency: plan.currency,
-          url: getCanonicalUrl("/pricing"),
-          seller: organizationRef,
-        })),
+        ].flatMap((plan) => [
+          {
+            "@type": "Offer",
+            name: `${plan.name} (Monthly)`,
+            price: plan.price,
+            priceCurrency: plan.currency,
+            url: getCanonicalUrl("/pricing"),
+            seller: organizationRef,
+          },
+          {
+            "@type": "Offer",
+            name: `${plan.name} (Annual)`,
+            price: plan.annualPrice,
+            priceCurrency: plan.currency,
+            url: getCanonicalUrl("/pricing"),
+            seller: organizationRef,
+          },
+        ]),
       },
     }),
     featureList: [

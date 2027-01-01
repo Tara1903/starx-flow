@@ -28,7 +28,7 @@ export function StartingPlanRecommenderBand({ compact = false }: { compact?: boo
         <div>
           <p className="bp-sample-eyebrow">Plan recommendation</p>
           <h2 id="bp-plan-title">Find your <em>starting point.</em></h2>
-          <p>Compare published allowances for the workspaces, channels and team members you need.</p>
+          <p>Flat USD subscriptions from $19–$99/mo (annual billing saves 2 months) with 0% booking commission and a 7-day free trial across Meta-approved WhatsApp, Instagram, Messenger, Web Chat, and Email.</p>
           <div className="bp-flagship-form">
             <label>Communication platforms
               <select value={channels} onChange={event => setChannels(event.target.value === "multi" ? "multi" : "single")}>
@@ -48,7 +48,7 @@ export function StartingPlanRecommenderBand({ compact = false }: { compact?: boo
               </select></label>
             </div>
             <fieldset><legend>Required capabilities</legend><div className="bp-plan-checkboxes">
-              <label><input type="checkbox" checked={intake} onChange={event => setIntake(event.target.checked)} /> Digital waivers or intake</label>
+              <label><input type="checkbox" checked={intake} onChange={event => setIntake(event.target.checked)} /> Non-clinical intake checklists</label>
               <label><input type="checkbox" checked={analytics} onChange={event => setAnalytics(event.target.checked)} /> Advanced analytics</label>
               <label><input type="checkbox" checked={reporting} onChange={event => setReporting(event.target.checked)} /> Custom reporting</label>
             </div></fieldset>

@@ -1,6 +1,7 @@
 import {
   ANDROID_RELEASE,
   ANDROID_RELEASE_HISTORY,
+  PUBLISHED_ANDROID_RELEASE,
   formatPublicReleaseManifest,
   getAndroidDownloadObject,
   mapDbReleaseRow,
@@ -65,16 +66,8 @@ export async function resolvePublicAndroidReleaseManifest(
   baseUrl = "https://starx-flow.runs-on.dev",
 ): Promise<PublicAndroidReleaseManifest> {
   const active = await getActiveAndroidRelease();
-  if (!active) {
-    return formatPublicReleaseManifest(
-      {
-        ...ANDROID_RELEASE,
-        approvalStatus: "withdrawn",
-        isActive: false,
-      },
-      env,
-      baseUrl,
-    );
+  if (!active || active.versionCode < PUBLISHED_ANDROID_RELEASE.versionCode) {
+    return formatPublicReleaseManifest(PUBLISHED_ANDROID_RELEASE, env, baseUrl);
   }
   return formatPublicReleaseManifest(active, env, baseUrl);
 }

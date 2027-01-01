@@ -21,9 +21,9 @@ const RegisterSchema = z.object({
   bytes: z.number().int().min(100_000).max(500_000_000),
   sha256: z.string().trim().regex(/^[0-9a-fA-F]{64}$/),
   filename: z.string().trim().min(5).max(120).regex(/^[a-zA-Z0-9._-]+\.apk$/),
-  minAndroid: z.string().trim().min(1).max(16).default("8.0"),
-  minAndroidSdk: z.number().int().min(21).max(40).default(26),
-  minSupportedVersionCode: z.number().int().min(1).max(999_999).default(6),
+  minAndroid: z.string().trim().min(1).max(16).default("10.0"),
+  minAndroidSdk: z.number().int().min(21).max(40).default(29),
+  minSupportedVersionCode: z.number().int().min(1).max(999_999).default(11),
   updatePolicy: z.enum(["optional", "mandatory"]).default("optional"),
   releaseNotes: ReleaseNotesSchema,
 });

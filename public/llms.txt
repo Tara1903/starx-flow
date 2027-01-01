@@ -30,8 +30,8 @@ Direct downloads and live release catalog: https://starx-flow.runs-on.dev/downlo
 - **Android Phone, Tablet & Foldable:** v1.1.1 (build 11, signed APK `arm64-v8a` / `armeabi-v7a` / `x86_64`) — Sideload APK with FCM push, Crashlytics, Performance, and offline outbox (also linked from `/app`).
 - **Web App & PWA:** Live Now with opt-in FCM Web Push (`/dashboard`).
 - **ChromeOS:** Live PWA (plus optional Android APK).
-- **Android TV:** v1.1.0 (build 2, Beta Sideload) — Read-only 10-foot mission control with QR code sign-in & FCM wiring.
-- **Wear OS:** v1.1.0 (build 2, Beta Sideload) — Glanceable wrist companion with FCM wiring.
+- **Android TV:** v1.1.0 (build 2, Beta Sideload, hosted under tag `v1.1.2-phase8`) — Read-only 10-foot mission control with QR code sign-in & FCM wiring.
+- **Wear OS:** v1.1.0 (build 2, Beta Sideload, hosted under tag `v1.1.2-phase8`) — Glanceable wrist companion with FCM wiring.
 - **Linux / macOS / iOS / iPadOS / watchOS / tvOS:** Source prepared; native packaging pending Linux/macOS build hosts and Apple Developer signing.
 
 ## Core Capabilities

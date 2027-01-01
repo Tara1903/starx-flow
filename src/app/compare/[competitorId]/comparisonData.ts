@@ -261,7 +261,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       { feature: 'Autonomous Conversational Reasoning', starx: true, competitor: 'Limited' },
       { feature: 'Native Google/Outlook Calendar Booking', starx: true, competitor: false },
       { feature: 'Instagram Comment-to-DM Automation', starx: 'Basic', competitor: 'Advanced' },
-      { feature: 'Digital Intake Waiver Delivery', starx: true, competitor: false },
+      { feature: 'Non-Clinical Intake Checklists', starx: true, competitor: false },
       { feature: 'Visual Decision-Tree Canvas', starx: false, competitor: true },
       { feature: 'E-commerce Shopify Integration', starx: false, competitor: true },
       { feature: 'Flat Rate (No Contact Cap Penalty)', starx: true, competitor: false }

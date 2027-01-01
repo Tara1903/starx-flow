@@ -555,7 +555,7 @@ export function NimbusSpectrumFooter() {
             </div>
 
             <div className="bp-nimbus-bottom">
-              <span>© {new Date().getFullYear()} StarX Flow. All rights reserved.</span>
+              <span suppressHydrationWarning>© {new Date().getFullYear()} StarX Flow. All rights reserved.</span>
               <nav className="bp-nimbus-legal" aria-label="Legal and compliance">
                 <Link prefetch={false} href="/privacy">
                   Privacy policy

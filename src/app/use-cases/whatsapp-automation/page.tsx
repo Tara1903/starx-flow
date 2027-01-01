@@ -80,7 +80,11 @@ export default function WhatsAppAutomation() {
               ],
             ]}
           />
-          <div>
+          <div className="flex flex-wrap gap-6">
+            <Link href="/whatsapp-ai-chatbot" className="sx-text-action">
+              <span>Explore WhatsApp AI Chatbot capabilities</span>
+              <ArrowRight size={15} />
+            </Link>
             <Link href="/integrations" className="sx-text-action">
               <span>Check channel requirements</span>
               <ArrowRight size={15} />

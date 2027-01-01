@@ -11,22 +11,22 @@ Plans start at **$19/mo** with a **7-day free trial** and **0% booking commissio
 ```mermaid
 flowchart LR
   Browser[Public website and workspace console] --> Web[Next.js routes]
-  Android[Compose Multiplatform app] --> Web
-  Android --> Cache[Scoped SQLDelight cache and outbox]
-  Web --> Auth[Supabase Auth and workspace roles]
+  Clients[Windows, Android, TV & Wear OS apps] --> Web
+  Clients --> Cache[Scoped SQLDelight / Room cache and outbox]
+  Web --> Auth[Supabase Auth, browser PKCE & QR pairing]
   Web --> DB[PostgreSQL and Supabase Storage]
-  Web --> AI[Gemini and NVIDIA adapters]
+  Web --> AI[Gemini and NVIDIA NIM adapters]
   Web --> Delivery[Authorized messaging and calendar providers]
+  Web --> MCP[Remote MCP Server /api/mcp]
   Web --> Jobs[Workspace job processor]
-  Jobs --> Push[Firebase Cloud Messaging]
-  Push --> Android
-  Web --> Download[Approved APK release route]
-  Download --> DB
+  Jobs --> Push[Firebase Cloud Messaging & Web Push]
+  Push --> Clients
+  Web --> Download[Unified release catalog /download]
 ```
 
 - **Web** uses Next.js, React, TypeScript, Tailwind and Motion. The public optical engine implements WebGL surfaces, layered materials and navigation refraction with reduced-motion and rendering fallbacks. The mobile showcase lives at `/app`.
 - **Server** checks the authenticated user and selected workspace before protected operations. Supabase stores tenant data and job state. AI, delivery and billing providers use server-side configuration. Feature access depends on provider approval and workspace entitlements.
-- **Mobile** uses Kotlin Multiplatform and Compose, with Android 10.0 (API 29) as the minimum. Android uses the shared API client, scoped offline storage and Firebase for notifications. iOS packaging needs Xcode and device verification.
+- **Mobile & Companion** use Kotlin Multiplatform and Compose: Android Phone/Tablet/Foldable **v1.1.1** (build 11, **Android 10.0 / API 29** minimum), Windows Desktop **v1.1.0**, Android TV **v1.1.0 Beta** (QR sign-in), and Wear OS **v1.1.0 Beta** (companion APKs hosted under tag `v1.1.2-phase8`). Includes FCM notifications, Web Push, Crashlytics, Performance, and scoped offline storage. iOS/macOS packaging requires Xcode and Apple Developer signing.
 
 ## Run locally
 

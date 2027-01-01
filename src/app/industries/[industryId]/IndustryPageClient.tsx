@@ -6,7 +6,7 @@ import { ArrowRight, Calendar, Check, ChevronDown, ShieldCheck, UserCheck } from
 import type { IndustryData } from "./industryData";
 
 const CATEGORY_FAMILY_THEME: Record<string, { label: string; accent: string; soft: string; focusLabel: string }> = {
-  "beauty-salons": { label: "Personal Care", accent: "#6D28D9", soft: "rgba(109, 40, 217, 0.08)", focusLabel: "Stylist & Deposit Locking" },
+  "beauty-salons": { label: "Personal Care", accent: "#6D28D9", soft: "rgba(109, 40, 217, 0.08)", focusLabel: "Stylist Scheduling & Reminders" },
   barber: { label: "Personal Care", accent: "#6D28D9", soft: "rgba(109, 40, 217, 0.08)", focusLabel: "Chair Rotation & Reminders" },
   "med-spa": { label: "Personal Care", accent: "#6D28D9", soft: "rgba(109, 40, 217, 0.08)", focusLabel: "Consultation & Intake Screening" },
   "dental-clinics": { label: "Clinical Admin", accent: "#0369A1", soft: "rgba(3, 105, 161, 0.08)", focusLabel: "Non-Clinical Scheduling Boundary" },
@@ -319,11 +319,13 @@ export function IndustryPageClient({ data }: { data: IndustryData }) {
                 <div className="divide-y rounded-2xl border overflow-hidden" style={{ borderColor: "#CDDAD1", background: "#FAFBF8" }}>
                   {data.faqs.map((faq, idx) => {
                     const isOpen = openFaq === idx;
+                    const panelId = `industry-faq-panel-${idx}`;
                     return (
                       <div key={faq.question} className="border-[#CDDAD1]">
                         <button
                           type="button"
                           aria-expanded={isOpen}
+                          aria-controls={panelId}
                           onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                           className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#176B50]/[0.04]"
                         >
@@ -341,11 +343,13 @@ export function IndustryPageClient({ data }: { data: IndustryData }) {
                             }}
                           />
                         </button>
-                        {isOpen && (
-                          <div className="px-5 pb-4 text-xs leading-relaxed" style={{ color: "#3B4D45" }}>
-                            {faq.answer}
-                          </div>
-                        )}
+                        <div
+                          id={panelId}
+                          className={isOpen ? "px-5 pb-4 text-xs leading-relaxed" : "hidden px-5 pb-4 text-xs leading-relaxed"}
+                          style={{ color: "#3B4D45" }}
+                        >
+                          {faq.answer}
+                        </div>
                       </div>
                     );
                   })}

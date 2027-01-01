@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function TermsClient() {
   return (
-    <div className="sx-surface-obsidian pt-8 sm:pt-28 lg:pt-32 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
+    <div className="sx-surface-obsidian pt-28 sm:pt-32 lg:pt-36 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
       <div className="sx-wrap-narrow relative z-10">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-8 text-xs font-mono text-[#A4C7B5] uppercase tracking-widest flex items-center gap-2">
@@ -23,7 +23,7 @@ export function TermsClient() {
           <h1 className="sx-display-lg" data-optical-capture="text">
             Terms of <span className="text-[#A4C7B5] font-normal">Service</span>
           </h1>
-          <p className="text-[#A4C7B5] font-mono text-xs" data-optical-capture="text">Last updated: December 2, 2026 • Effective upon account creation</p>
+          <p className="text-[#A4C7B5] font-mono text-xs" data-optical-capture="text">Last updated: January 1, 2027 • Effective upon account creation</p>
         </div>
 
         <div className="rounded-2xl border border-[#0D4729] bg-[#02110A] p-7 sm:p-12" data-optical-capture="box">
@@ -38,7 +38,7 @@ export function TermsClient() {
             <section>
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">2. Description of Platform &amp; Services</h2>
               <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal">
-                StarX Flow provides an autonomous conversational front desk operating system that integrates with Meta WhatsApp Cloud API, Instagram Direct, Google Calendar, and Microsoft Outlook to automate appointment bookings, customer intake, and operational communications.
+                StarX Flow provides an AI-powered Business Operating System and conversational front desk across Website Chat, verified Business Email, Meta-approved WhatsApp Business Cloud API, Instagram Direct, and Facebook Messenger, with Google Calendar and Microsoft Outlook sync, Web/PWA (with opt-in FCM Web Push), direct-install Windows, Android, Android TV (Beta), and Wear OS (Beta) clients, and the StarX Connect remote MCP server (OAuth 2.1 + PKCE S256).
               </p>
             </section>
 
@@ -60,6 +60,9 @@ export function TermsClient() {
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">5. Third-Party Messaging Platform, Opt-In &amp; 24-Hour Window Compliance</h2>
               <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal">
                 Merchants connecting WhatsApp Business Cloud API (including via Meta Embedded Signup) or Instagram channels agree to operate in strict compliance with the Meta Platform Terms, WhatsApp Business Messaging Policy, and applicable anti-spam regulations. You must obtain verifiable recipient opt-in before sending proactive messages, respect the 24-hour customer care window (using Meta-approved templates outside open customer sessions), and honor customer opt-out commands (<span className="font-mono text-emerald-300 text-sm">STOP</span> / <span className="font-mono text-emerald-300 text-sm">UNSUBSCRIBE</span>) immediately. Automated spamming, unsolicited mass marketing, or deceptive communications are strictly prohibited and may result in immediate channel revocation.
+              </p>
+              <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal mt-4">
+                When connecting external AI clients via StarX Connect (<span className="font-mono text-emerald-300 text-sm">/api/mcp</span> / OAuth 2.1), you are responsible for reviewing requested workspace scopes and revoking unused connections. Direct-install Windows (<span className="font-mono text-emerald-300 text-sm">.exe</span>/<span className="font-mono text-emerald-300 text-sm">.msi</span>/<span className="font-mono text-emerald-300 text-sm">.zip</span>) and Android/TV/Wear OS APK downloads should be verified against published SHA-256 checksums on <span className="font-mono text-emerald-300 text-sm">/download</span>. Companion apps bundle Firebase Crashlytics and Performance telemetry strictly for stability diagnostics, and FCM Web Push notifications require explicit browser opt-in.
               </p>
             </section>
 

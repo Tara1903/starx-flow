@@ -80,7 +80,11 @@ export default function AIAgentsScenario() {
               ],
             ]}
           />
-          <div>
+          <div className="flex flex-wrap gap-6">
+            <Link href="/ai-agents" className="sx-text-action">
+              <span>Explore AI Agents &amp; Workforce overview</span>
+              <ArrowRight size={15} />
+            </Link>
             <Link href="/integrations" className="sx-text-action">
               <span>Check channel requirements</span>
               <ArrowRight size={15} />

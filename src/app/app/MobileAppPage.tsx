@@ -39,7 +39,7 @@ export function MobileAppPage({
   const rotate = useTransform(progress, [0, 1], [-7, 5]);
   return (
     <div className="sx-surface-obsidian">
-      <section ref={section} className="relative overflow-hidden border-b border-[#0D4729] pt-12 pb-16 md:pt-40 sm:pb-28">
+      <section ref={section} className="relative overflow-hidden border-b border-[#0D4729] pt-28 pb-16 md:pt-40 sm:pb-28">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,rgba(12,90,51,0.25),transparent_52%)]" />
         <div className="sx-wrap relative grid items-center gap-14 lg:grid-cols-2">
           <EditorialReveal immediate className="space-y-7 max-w-xl">
@@ -110,11 +110,13 @@ export function MobileAppPage({
             )}
             <p className="text-sm text-[#A4C7B5]">Version {directAndroidEntry?.version ?? release.version} · Build {directAndroidEntry?.buildNumber ?? release.versionCode} · {((directAndroidApk?.bytes ?? release.bytes) / 1_000_000).toFixed(2)} MB</p>
             <p className="break-all text-xs text-[#A4C7B5]">SHA-256 {directAndroidApk?.sha256 ?? release.sha256}</p>
-            {release.releaseNotes.length > 0 && (
+            {(directAndroidEntry?.releaseNotes ?? release.releaseNotes).length > 0 && (
               <div className="rounded-xl border border-[#1E623D]/40 bg-[#010B06]/80 p-4 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#34D399]">Release notes · v{release.version}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#34D399]">
+                  Release notes · v{directAndroidEntry?.version ?? release.version}
+                </p>
                 <ul className="space-y-1 text-xs leading-5 text-[#A4C7B5]">
-                  {release.releaseNotes.map((note) => (
+                  {(directAndroidEntry?.releaseNotes ?? release.releaseNotes).map((note) => (
                     <li key={note}>• {note}</li>
                   ))}
                 </ul>
@@ -127,7 +129,7 @@ export function MobileAppPage({
           </div>
           <div className="rounded-2xl border border-[#1E623D]/50 bg-[#010B06] p-7 space-y-4">
             <h3 className="text-xl text-[#FAFAFA]">Android installation</h3>
-            <p className="text-sm leading-6 text-[#A4C7B5]">Requires Android {release.minAndroid} or later. When the download opens, get the APK on your device and follow the Android installation prompts.</p>
+            <p className="text-sm leading-6 text-[#A4C7B5]">Requires {directAndroidEntry?.minOs ?? `Android ${release.minAndroid} or later`}. Download the signed APK on your device and follow the Android installation prompts.</p>
             {downloadEnabled && (
               <figure className="hidden items-center gap-4 lg:flex">
                 <img src="/assets/starx-flow-android-download.svg" width={120} height={120} alt="" className="rounded-lg" />

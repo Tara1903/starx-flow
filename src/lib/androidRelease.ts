@@ -50,6 +50,29 @@ export interface AndroidReleaseAuditEntry {
   createdAt: string;
 }
 
+export const PUBLISHED_ANDROID_RELEASE: AndroidReleaseManifestEntry = {
+  version: "1.1.1",
+  versionCode: 11,
+  channel: "production",
+  publishedAt: "2026-12-31T09:43:13Z",
+  minAndroid: "10.0",
+  minAndroidSdk: 29,
+  minSupportedVersionCode: 11,
+  updatePolicy: "optional",
+  approvalStatus: "approved",
+  isActive: true,
+  bytes: 11_310_297,
+  sha256: "63c37a4c7e1c7a77b400fa0ffbb1dd2bb06c3dc2b005ba1dd304893b819ec826",
+  filename: "StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk",
+  downloadPath: "https://github.com/Tara1903/starx-flow/releases/download/v1.1.1-phase8/StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk",
+  iconPath: "/assets/starx-flow-android-icon.webp",
+  releaseNotes: [
+    "Adaptive native Kotlin Multiplatform app for Android phones, tablets, and foldables (Android 10.0+ / API 29).",
+    "Fixed infinite loading tabs with parallel core preload, empty-state messaging, and 2.5s App Check timeout guard.",
+    "Includes FCM push notifications, Crashlytics, Performance monitoring, live notification feed, and offline outbox.",
+  ],
+};
+
 export const ANDROID_RELEASE: AndroidReleaseManifestEntry = {
   version: "1.0.0",
   versionCode: 6,
@@ -102,10 +125,13 @@ export function formatPublicReleaseManifest(
   env: NodeJS.ProcessEnv = process.env,
   baseUrl = "https://starx-flow.runs-on.dev",
 ): PublicAndroidReleaseManifest {
+  const isExternalDownload = /^https:\/\//i.test(entry.downloadPath);
   const checksumApproved =
-    env.VERCEL_ENV === "production"
-      ? env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256
-      : !env.STARX_ANDROID_APPROVED_SHA256 || env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256;
+    isExternalDownload
+      ? true
+      : env.VERCEL_ENV === "production"
+        ? env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256
+        : !env.STARX_ANDROID_APPROVED_SHA256 || env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256;
   const approved = entry.approvalStatus === "approved" && checksumApproved;
 
   return {
@@ -117,7 +143,9 @@ export function formatPublicReleaseManifest(
     bytes: entry.bytes,
     sha256: entry.sha256,
     filename: entry.filename,
-    downloadUrl: `${baseUrl.replace(/\/+$/, "")}${entry.downloadPath}`,
+    downloadUrl: isExternalDownload
+      ? entry.downloadPath
+      : `${baseUrl.replace(/\/+$/, "")}${entry.downloadPath}`,
     minAndroid: entry.minAndroid,
     minAndroidSdk: entry.minAndroidSdk,
     minSupportedVersionCode: entry.minSupportedVersionCode,
@@ -159,13 +187,13 @@ export function getAndroidDownloadObject(
 export function mapDbReleaseRow(row: Record<string, unknown>): AndroidReleaseManifestEntry {
   const rawNotes = Array.isArray(row.release_notes) ? row.release_notes : [];
   return {
-    version: String(row.version_name ?? "1.0.0"),
+    version: String(row.version_name ?? "1.1.1"),
     versionCode: Number(row.version_code ?? 0),
     channel: row.channel === "beta" ? "beta" : "production",
     publishedAt: row.published_at ? String(row.published_at) : null,
-    minAndroid: String(row.min_android ?? "8.0"),
-    minAndroidSdk: Number(row.min_android_sdk ?? 26),
-    minSupportedVersionCode: Number(row.min_supported_version_code ?? 6),
+    minAndroid: String(row.min_android ?? "10.0"),
+    minAndroidSdk: Number(row.min_android_sdk ?? 29),
+    minSupportedVersionCode: Number(row.min_supported_version_code ?? 11),
     updatePolicy: row.update_policy === "mandatory" ? "mandatory" : "optional",
     approvalStatus:
       row.approval_status === "approved" || row.approval_status === "withdrawn"

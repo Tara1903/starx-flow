@@ -29,7 +29,7 @@ export function MobileShowcase3D() {
         <div>
           <p className="bp-sample-eyebrow">StarX Flow for Android</p>
           <h2 id="bp-mobile-title">Your business doesn’t stop <em>at your desk.</em></h2>
-          <p>Review the day ahead, inspect bookings and keep track of customer leads on your phone.</p>
+          <p>Run StarX Flow across Web/PWA, Windows Desktop, Android, Android TV (Beta), and Wear OS (Beta) with QR device pairing and FCM notifications.</p>
           <div className="bp-sample-choices" role="group" aria-label="Android screens">
             {ANDROID_SCREENS.map((item, i) => <button key={item.id} type="button" aria-pressed={i === active}
               onClick={() => { setActive(i); setInspect(true); }}>{item.name}</button>)}

@@ -14,7 +14,7 @@ export function SpatialIndustriesScene() {
       icon: <Stethoscope className="w-5 h-5 text-emerald-400" />,
       href: "/industries/dental-clinics",
       badge: "Healthcare",
-      desc: "Patient appointment booking, automated digital intake waivers, and physician calendar concurrency locks.",
+      desc: "Patient appointment booking, non-clinical intake checklists, and physician calendar concurrency locks.",
     },
     {
       title: "Gyms & Fitness Studios",
@@ -28,14 +28,14 @@ export function SpatialIndustriesScene() {
       icon: <Scissors className="w-5 h-5 text-emerald-400" />,
       href: "/industries/beauty-salons",
       badge: "Beauty",
-      desc: "Stylist availability coordination, service menu inquiries, deposit reminders, and Google review boosters.",
+      desc: "Stylist availability coordination, service menu inquiries, appointment reminders, and Google review boosters.",
     },
     {
       title: "Spas & Wellness Sanctuaries",
       icon: <Sparkles className="w-5 h-5 text-emerald-400" />,
       href: "/industries/wellness-therapy",
       badge: "Wellness",
-      desc: "Therapist room allocations, massage packages, 24h pre-arrival health waivers, and zero no-shows.",
+      desc: "Therapist room allocations, massage packages, 24h pre-arrival checklists, and zero no-shows.",
     },
     {
       title: "Education & Private Tutors",

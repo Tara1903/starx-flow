@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function PrivacyClient() {
   return (
-    <div className="sx-surface-obsidian pt-8 sm:pt-28 lg:pt-32 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
+    <div className="sx-surface-obsidian pt-28 sm:pt-32 lg:pt-36 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
       <div className="sx-wrap-narrow relative z-10">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-8 text-xs font-mono text-[#A4C7B5] uppercase tracking-widest flex items-center gap-2">
@@ -24,7 +24,7 @@ export function PrivacyClient() {
             Privacy <span className="text-[#A4C7B5] font-normal">Policy</span>
           </h1>
           <p className="text-[#A4C7B5] font-mono text-xs" data-optical-capture="text">
-            Last updated: December 7, 2026 • Compliant with GDPR Articles 17 &amp; 20, Google API Services User Data Policy (Limited Use), Google Workspace API User Data &amp; Developer Policy, and Meta Platform Terms
+            Last updated: January 1, 2027 • Compliant with GDPR Articles 17 &amp; 20, Google API Services User Data Policy (Limited Use), Google Workspace API User Data &amp; Developer Policy, and Meta Platform Terms
           </p>
         </div>
 
@@ -157,8 +157,20 @@ export function PrivacyClient() {
               </p>
             </section>
 
+            <section id="connect-apps-push">
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">7. StarX Connect (Remote MCP / OAuth 2.1), Companion Apps &amp; Push Notifications</h2>
+              <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal mb-4">
+                When you authorize an external AI host or integration through <span className="font-mono text-emerald-300 text-sm">StarX Connect</span> (<span className="font-mono text-emerald-300 text-sm">/api/mcp</span> or <span className="font-mono text-emerald-300 text-sm">/api/developer/v1/*</span>), StarX Flow enforces OAuth 2.1 with mandatory PKCE (<span className="font-mono text-emerald-300 text-sm">S256</span>), short-lived 15-minute access tokens, rotating 30-day refresh tokens, and explicit workspace/scope consent at <span className="font-mono text-emerald-300 text-sm">/oauth/consent</span>. Only data permitted by your granted scopes is accessible to that connected client, and you may revoke any connection at any time in <em>Dashboard → Connect</em>.
+              </p>
+              <ul className="list-disc pl-6 space-y-2 text-base md:text-lg text-ink-secondary leading-relaxed font-normal">
+                <li><strong className="text-white">Multi-Platform Clients:</strong> StarX Flow provides Web/PWA, Windows Desktop, Android phone/tablet/foldable, Android TV (Beta, read-only dashboard with QR pairing), and Wear OS (Beta, scoped <span className="font-mono text-emerald-300 text-sm">watch_companion</span> token). Native clients authenticate via unified browser PKCE without storing account passwords locally.</li>
+                <li><strong className="text-white">FCM Web Push &amp; Mobile Notifications:</strong> Browser push alerts via <span className="font-mono text-emerald-300 text-sm">/firebase-messaging-sw.js</span> and mobile Firebase Cloud Messaging (FCM) notifications are opt-in and transmit workspace alert routing tokens with sensitive customer details redacted from push payloads.</li>
+                <li><strong className="text-white">Reliability Diagnostics:</strong> Android, Android TV, and Wear OS builds bundle Firebase Crashlytics and Performance Monitoring solely to diagnose crashes and latency. Customer conversation bodies and Google Calendar event contents are excluded from diagnostic telemetry.</li>
+              </ul>
+            </section>
+
             <section>
-              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">7. Contact Security &amp; Privacy Engineering</h2>
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">8. Contact Security &amp; Privacy Engineering</h2>
               <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal">
                 For questions regarding this Privacy Policy or to submit compliance, Google user data revocation, or deletion requests, please email our team at{" "}
                 <a href={getSupportMailto("Privacy & Compliance Inquiry")} className="text-emerald-400 underline font-mono">

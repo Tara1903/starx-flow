@@ -1067,8 +1067,8 @@ export const industryData: Record<string, IndustryData> = {
 
   dentist: {
     id: 'dentist',
-    name: 'Dentists & Orthodontists',
-    heroTitle: 'AI Receptionist for Dental Clinics & Orthodontists',
+    name: 'Orthodontists & Solo Dental Practices',
+    heroTitle: 'AI Front Desk for Orthodontists & Solo Dental Practices',
     heroSubtitle: 'Automate patient intake, answer insurance FAQs, and book cleanings securely with AI.',
     keyTakeaway: 'StarX Flow serves dental clinics with an autonomous WhatsApp front desk that schedules patient cleanings, answers insurance questions, and shares approved visit instructions 24/7.',
     painPoints: [

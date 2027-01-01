@@ -45,7 +45,7 @@ const QUICKSTART_CONFIGS = [
 
 export default function ConnectDocsPage() {
   return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-12 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
+    <main className="min-h-screen bg-zinc-50 px-4 pt-28 pb-16 sm:pt-32 lg:pt-36 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
       <JsonLd data={webPageSchema(canonicalUrl, pageMeta.title, pageMeta.description)} />
       <JsonLd data={breadcrumbSchema(getBreadcrumbs('/docs/connect'))} />
       <JsonLd

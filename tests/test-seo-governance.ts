@@ -234,10 +234,12 @@ async function runSeoGovernanceTests() {
       product.offers.seller.name === org.name &&
       software.offers?.priceCurrency === CANONICAL_PLANS.single_platform.currency &&
       software.offers.lowPrice === CANONICAL_PLANS.single_platform.price &&
-      software.offers.highPrice === CANONICAL_PLANS.pro.price &&
-      software.offers.offerCount === 4 &&
+      software.offers.highPrice === CANONICAL_PLANS.pro.annualPrice &&
+      software.offers.offerCount === 8 &&
+      Boolean((org as any).disambiguatingDescription) &&
+      Boolean((software as any).disambiguatingDescription) &&
       product.offers.price === CANONICAL_PLANS.single_platform.price,
-    'Software and product markup identify StarX Flow, distinct #product/#software @ids, inline seller, and all 4 plans ($19-$99)'
+    'Software and product markup identify StarX Flow, distinct #product/#software @ids, disambiguatingDescription, inline seller, and all 8 monthly/annual offers ($19-$990)'
   );
   const escapedJsonLd = serializeJsonLd({ evil: '</script><img src=x onerror=alert(1)>' });
   assert(

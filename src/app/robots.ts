@@ -15,6 +15,7 @@ const privateRoutes = [
   '/intake',
   '/book',
   '/cursor-playground',
+  '/motion-prototype',
   '/optical-studio',
   '/pay',
   '/signup/invite',
@@ -24,7 +25,15 @@ const privatePaths = privateRoutes.flatMap(route => [route + '$', route + '/', r
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      // 1. Traditional Web Search Crawlers (Googlebot, Bingbot, Applebot, etc.)
+      // 1. Traditional Web Search Crawlers (explicit Googlebot/Bingbot + universal fallback)
+      {
+        userAgent: [
+          'Googlebot',
+          'Bingbot',
+        ],
+        allow: '/',
+        disallow: privatePaths,
+      },
       {
         userAgent: '*',
         allow: '/',

@@ -565,7 +565,7 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
       '5 team members & 1 workspace',
       '5,000 CRM contacts',
       '5 GB storage & 15 GB bandwidth/mo',
-      'Digital waivers & health intake forms',
+      'Non-clinical intake checklists & forms',
     ],
     featureFlags: {
       ...BASE_FLAGS,
