@@ -1,7 +1,8 @@
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
 import { SEO_CONFIG, PAGE_META } from '../src/lib/seoConfig';
-import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema } from '../src/components/seo/SchemaMarkup';
+import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema, articleSchema } from '../src/components/seo/SchemaMarkup';
+import { PLATFORM_RELEASES } from '../src/lib/releases/platformCatalog';
 import { CANONICAL_PLANS } from '../src/lib/plans';
 import { SUPPORT_EMAIL } from '../src/lib/support';
 import * as fs from 'fs';
@@ -263,6 +264,97 @@ async function runSeoGovernanceTests() {
       );
     }
   }
+
+  // Domain H: Live Drift Guards (llms.txt sync, IndexNow coverage, sitemap lastmod, schema depth)
+  console.log('\n--- Domain H: Live Drift, IndexNow & Schema Depth Guards ---');
+  assert(
+    !llmsContent.includes('activates upon Phase 5') &&
+      !llmsFullContent.includes('Play Store & Apple App Store coming soon'),
+    'llms.txt and llms-full.txt contain no stale Phase 5 or Play Store coming-soon text'
+  );
+  const requiredLlmsRoutes = [
+    '/download',
+    '/company',
+    '/docs/connect',
+    '/support',
+    '/ai-automation',
+    '/whatsapp-ai-chatbot',
+    '/instagram-ai-automation',
+    '/ai-customer-support',
+    '/ai-agents',
+    '/business-workflow-automation',
+  ];
+  const missingFromLlms = requiredLlmsRoutes.filter(
+    (rt) => !llmsContent.includes(rt) || !llmsFullContent.includes(rt)
+  );
+  assert(
+    missingFromLlms.length === 0,
+    `llms.txt and llms-full.txt list all pillar/platform routes (missing: ${missingFromLlms.join(', ') || 'none'})`
+  );
+  for (const id of ['windows', 'android', 'android-tv', 'wear-os']) {
+    const entry = PLATFORM_RELEASES.find((e) => e.id === id);
+    assert(
+      Boolean(entry && llmsContent.includes(`v${entry.version}`) && llmsFullContent.includes(`v${entry.version}`)),
+      `llms manifests match PLATFORM_RELEASES version for ${id} (v${entry?.version})`
+    );
+  }
+
+  // Every static non-dynamic sitemap route has PAGE_META with no double brand suffix
+  const staticSitemapPaths = sitemapEntries
+    .map((e) => e.url.replace(SEO_CONFIG.siteUrl, '') || '/')
+    .filter((p) => !p.startsWith('/industries/') && !p.startsWith('/compare/') && !p.startsWith('/resources/articles/'));
+  const missingPageMeta = staticSitemapPaths.filter((p) => !PAGE_META[p]);
+  assert(
+    missingPageMeta.length === 0,
+    `Every static sitemap route has a PAGE_META entry (missing: ${missingPageMeta.join(', ') || 'none'})`
+  );
+  const badSuffixMeta = Object.entries(PAGE_META)
+    .filter(([k, m]) => k !== '/' && /\|\s*StarX[- ]?Flow/i.test(m.title))
+    .map(([k]) => k);
+  assert(badSuffixMeta.length === 0, `Zero PAGE_META titles duplicate "| StarX Flow" (found: ${badSuffixMeta.join(', ') || 'none'})`);
+  const badDescMeta = Object.entries(PAGE_META)
+    .filter(([, m]) => m.description.length < 70 || m.description.length > 165)
+    .map(([k, m]) => `${k}(${m.description.length})`);
+  assert(badDescMeta.length === 0, `All PAGE_META descriptions stay within 70–165 chars (issues: ${badDescMeta.join(', ') || 'none'})`);
+
+  // Distinct sitemap lastModified values (not blanket new Date())
+  const distinctLastMods = new Set(sitemapEntries.map((e) => String(e.lastModified)));
+  assert(distinctLastMods.size >= 3, `Sitemap uses deterministic per-group lastModified dates (distinct: ${distinctLastMods.size})`);
+
+  // Organization sameAs, SoftwareApplication OS, Article ISO dates
+  assert(
+    Array.isArray((org as any).sameAs) && (org as any).sameAs.some((u: string) => u.startsWith('https://')),
+    'Organization schema includes HTTPS sameAs identity link'
+  );
+  assert(
+    /Windows/i.test(software.operatingSystem) && /Android/i.test(software.operatingSystem),
+    `SoftwareApplication operatingSystem includes Web, Windows & Android (got: ${software.operatingSystem})`
+  );
+  const sampleArticle = articleSchema({
+    title: 'Sample',
+    description: 'Sample desc',
+    url: `${SEO_CONFIG.siteUrl}/resources/articles/calendar-integration`,
+    authorName: 'StarX Flow',
+    datePublished: '2026-11-10',
+    dateModified: '2026-11-15',
+  });
+  assert(
+    /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.datePublished) && /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.dateModified),
+    'Article schema emits ISO datePublished and dateModified'
+  );
+
+  // IndexNow covers 100% of sitemap URLs
+  const indexNowSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'submit-indexnow.cjs'), 'utf8');
+  const missingInIndexNow = sitemapEntries
+    .map((e) => e.url.replace(SEO_CONFIG.siteUrl, ''))
+    .filter((relPath) => {
+      if (relPath === '') return !indexNowSrc.includes('`https://${HOST}`,');
+      return !indexNowSrc.includes(`\`https://\${HOST}${relPath}\``);
+    });
+  assert(
+    missingInIndexNow.length === 0,
+    `scripts/submit-indexnow.cjs covers 100% of sitemap URLs (missing: ${missingInIndexNow.join(', ') || 'none'})`
+  );
 
   console.log('\n----------------------------------------------------------------');
   console.log(`RESULTS: ${passed} PASSED, ${failed} FAILED`);

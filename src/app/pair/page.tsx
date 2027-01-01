@@ -3,7 +3,7 @@ import React, { Suspense } from 'react';
 import { PairClient } from './PairClient';
 
 export const metadata: Metadata = {
-  title: 'Pair Device | StarX Flow',
+  title: 'Pair Device',
   description: 'Securely approve an Android TV or companion Watch sign-in code.',
   robots: { index: false, follow: false, nocache: true },
 };

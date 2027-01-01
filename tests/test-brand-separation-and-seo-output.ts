@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import sitemap from '../src/app/sitemap';
+import { SEO_CONFIG } from '../src/lib/seoConfig';
 
 /**
  * Targeted regression suite enforcing permanent brand separation, privacy protection,
@@ -141,8 +143,52 @@ async function run() {
     const aboutHtml = fs.readFileSync(path.join(nextServerAppDir, 'about.html'), 'utf8');
     assert.ok(indexHtml.includes('business.starxflow@gmail.com'), 'Built index.html includes business.starxflow@gmail.com');
     assert.ok(indexHtml.includes('Tara Singh'), 'Built index.html JSON-LD includes Tara Singh');
+    assert.ok(indexHtml.includes('"sameAs"'), 'Built index.html Organization JSON-LD includes sameAs');
     assert.ok(indexHtml.includes('"lowPrice":19') && indexHtml.includes('"highPrice":99') && indexHtml.includes('"offerCount":4'), 'Built index.html SoftwareApplication offers cover $19-$99 across 4 tiers');
     assert.ok(aboutHtml.includes('Tara Singh') && aboutHtml.includes('business.starxflow@gmail.com'), 'Built about.html renders Founder and business email visibly');
+
+    // Enforce zero duplicate "| StarX Flow | StarX Flow" titles across ALL compiled HTML
+    for (const f of htmlFiles) {
+      const html = fs.readFileSync(f, 'utf8');
+      const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (titleMatch) {
+        assert.ok(
+          !/\|\s*StarX Flow(?:\s+QA)?\s*\|\s*StarX Flow/i.test(titleMatch[1]),
+          `[BUILD] ${path.relative(ROOT, f)} has duplicated StarX Flow title suffix: "${titleMatch[1]}"`
+        );
+      }
+    }
+
+    // Enforce canonical + og:image on every compiled sitemap page
+    for (const entry of sitemap()) {
+      const relPath = entry.url.replace(SEO_CONFIG.siteUrl, '');
+      const htmlCandidate = relPath === '' ? 'index.html' : `${relPath.replace(/^\//, '')}.html`;
+      const fullCandidate = path.join(nextServerAppDir, htmlCandidate);
+      if (fs.existsSync(fullCandidate)) {
+        const html = fs.readFileSync(fullCandidate, 'utf8');
+        assert.ok(/rel="canonical"/i.test(html), `[BUILD] ${htmlCandidate} includes rel="canonical"`);
+        assert.ok(/property="og:image"/i.test(html), `[BUILD] ${htmlCandidate} includes property="og:image"`);
+      }
+    }
+
+    // Enforce rich-result JSON-LD on key pages and noindex on auth routes
+    for (const [file, marker] of [
+      ['pricing.html', '"FAQPage"'],
+      ['pricing.html', '"Offer"'],
+      ['download.html', '"SoftwareApplication"'],
+      ['docs/connect.html', '"TechArticle"'],
+      ['resources/articles/calendar-integration.html', '"datePublished"'],
+    ] as const) {
+      const fp = path.join(nextServerAppDir, file);
+      assert.ok(fs.existsSync(fp), `[BUILD] ${file} exists`);
+      assert.ok(fs.readFileSync(fp, 'utf8').includes(marker), `[BUILD] ${file} contains ${marker}`);
+    }
+    for (const authFile of ['login.html', 'signup.html', 'chat.html', 'pair.html']) {
+      const fp = path.join(nextServerAppDir, authFile);
+      if (fs.existsSync(fp)) {
+        assert.ok(/noindex/i.test(fs.readFileSync(fp, 'utf8')), `[BUILD] ${authFile} emits noindex`);
+      }
+    }
     console.log(`✓ Audited ${builtFiles.length} built HTML/JS production artifacts in .next/ (0 violations).`);
   } else {
     console.log('ℹ .next/server/app not built yet; skipping compiled artifact scan (run npm run build first or pass --require-build).');
