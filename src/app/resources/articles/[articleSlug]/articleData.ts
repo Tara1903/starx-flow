@@ -3,6 +3,8 @@ interface ArticleData {
   category: string;
   readTime: string;
   date: string;
+  datePublished: string;
+  dateModified: string;
   author: string;
   intro: string;
   sections: {
@@ -27,6 +29,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Integrations & Concurrency",
     readTime: "6 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Engineering Team",
     intro: "Most scheduling widgets check external calendars on 10 to 15-minute polling cycles. In a busy clinic, gym, or salon, a 15-minute sync delay is a serious liability: multiple clients can book the same provider slot simultaneously. In this technical runbook, we explain how bi-directional webhook synchronization and database exclusion constraints eliminate double-bookings at the engine level.",
     sections: [
@@ -67,6 +71,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Clinical AI & Operations",
     readTime: "7 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Product & Clinical Architecture Team",
     intro: "Dental practices, physical therapy clinics, and medical offices face a delicate balancing act: they must eliminate missed patient inquiries while upholding patient data privacy and safety boundaries. This runbook details how to configure conversational AI receptionists for administrative logistics without crossing clinical lines.",
     sections: [
@@ -107,6 +113,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Local SEO & Reputation",
     readTime: "5 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Growth & SEO Team",
     intro: "For local service businesses (gyms, dental clinics, beauty salons, med spas, and plumbers), ranking in the Google Map Pack (the top 3 local search results) is the single highest-converting organic discovery channel. In this guide, we analyze how post-service WhatsApp workflows dramatically improve review velocity.",
     sections: [
@@ -147,6 +155,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Member Engagement",
     readTime: "6 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Growth Team",
     intro: "Boutique gyms and wellness clubs lose prospective members between the initial trial signup and their first physical visit. In this guide, we break down how automated WhatsApp onboarding sequences confirm trial bookings, share arrival instructions, and follow up with prospective members.",
     sections: [
@@ -175,6 +185,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Operations",
     readTime: "5 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Operations Team",
     intro: "For high-end spas and salons, empty treatment rooms represent lost revenue that can never be recovered. When a client forgets an appointment, the therapist sits idle while overhead remains fixed. Learn how interactive double-confirmation WhatsApp threads secure calendar rosters automatically.",
     sections: [
@@ -203,6 +215,8 @@ export const ARTICLES_DATABASE: Record<string, ArticleData> = {
     category: "Strategy",
     readTime: "7 min read",
     date: "November 2026",
+    datePublished: "2026-11-10",
+    dateModified: "2026-11-15",
     author: "StarX Flow Operations Team",
     intro: "Boutique wellness centers, clinics, and service providers often hit a growth ceiling. Despite high demand, revenue plateaus and administrative expenses rise. In this operational breakdown, we examine how front-office friction limits scalability and how automation unlocks growth.",
     sections: [

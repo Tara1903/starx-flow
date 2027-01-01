@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { getBreadcrumbs, getCanonicalUrl, getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { FeaturesClient } from './FeaturesClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,5 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function FeaturesPage() {
-  return <FeaturesClient />;
+  const pageMeta = getPageMeta('/features');
+  return (
+    <>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/features'), pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/features'))} />
+      <FeaturesClient />
+    </>
+  );
 }

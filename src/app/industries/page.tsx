@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { industryData } from "./[industryId]/industryData";
 import { IndustryScenarioTheatre } from "@/components/flagship/IndustryScenarioTheatre";
 import { IndustriesDirectory } from "@/components/public/IndustriesDirectory";
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+import { getBreadcrumbs, getPageMeta, SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
+import { JsonLd, breadcrumbSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 
 const pageMeta = getPageMeta("/industries");
 
@@ -45,6 +46,8 @@ export default function IndustriesIndexPage() {
 
   return (
     <div data-surface="light" className="bp-page">
+      <JsonLd data={webPageSchema(getCanonicalUrl("/industries"), pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs("/industries"))} />
       {/* 09A — Mint Editorial Interactive Scenario Hero (#F5F4ED / #14231E) */}
       <section className="bp-sol-intercom pt-28 pb-14 sm:pt-32 sm:pb-18 px-5 sm:px-8 border-b border-[#CDDAD1]">
         <div className="max-w-[1220px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CONNECT_SCOPES } from '@/lib/connect/contracts';
 import { CONNECT_TOOLS } from '@/lib/connect/toolCatalog';
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { SEO_CONFIG, getBreadcrumbs, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, techArticleSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 
 const pageMeta = getPageMeta('/docs/connect');
 const canonicalUrl = getCanonicalUrl('/docs/connect');
@@ -45,6 +46,17 @@ const QUICKSTART_CONFIGS = [
 export default function ConnectDocsPage() {
   return (
     <main className="min-h-screen bg-zinc-50 px-4 py-12 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
+      <JsonLd data={webPageSchema(canonicalUrl, pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/docs/connect'))} />
+      <JsonLd
+        data={techArticleSchema({
+          title: pageMeta.title,
+          description: pageMeta.description,
+          url: canonicalUrl,
+          datePublished: '2026-12-23',
+          dateModified: '2027-01-01',
+        })}
+      />
       <div className="mx-auto max-w-5xl space-y-12">
         <header className="space-y-3 border-b border-zinc-200 pb-8 dark:border-zinc-800">
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
@@ -71,6 +83,13 @@ export default function ConnectDocsPage() {
 
         <section className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
           <strong>Live availability:</strong> Remote <code className="font-mono">/api/mcp</code> and <code className="font-mono">/api/developer/v1/*</code> are live in controlled production behind OAuth 2.1 PKCE (<code className="font-mono">S256</code>) and workspace-scoped developer keys (unauthenticated calls return HTTP <code className="font-mono">401</code> with RFC 9728 metadata). Meta App Review is approved for WhatsApp, Instagram, and Messenger (each workspace connects its own authorized accounts); unconfigured Tier 2 OAuth integrations return honest <code className="font-mono">requires_provider_app_setup</code> status.
+        </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-2 dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="text-base font-semibold">Quick Answer: How do I connect ChatGPT, Claude, or Cursor to StarX Flow?</h2>
+          <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+            Point any Streamable HTTP MCP client (Codex CLI, Claude Code, Google Antigravity, VS Code, Cursor, or Windsurf) to <code className="font-mono">https://starx-flow.runs-on.dev/api/mcp</code>. The client discovers StarX Flow’s OAuth 2.1 + PKCE <code className="font-mono">S256</code> endpoints automatically via RFC 9728 / RFC 8414, prompts you to select a workspace at <code className="font-mono">/oauth/consent</code>, and grants scoped tool access across CRM, bookings, unified inbox, and workflows.
+          </p>
         </section>
 
         <section className="space-y-4">

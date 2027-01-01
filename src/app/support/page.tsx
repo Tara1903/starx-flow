@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { SEO_CONFIG, getBreadcrumbs, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 
 const pageMeta = getPageMeta('/support');
 const canonicalUrl = getCanonicalUrl('/support');
@@ -34,6 +35,8 @@ export const metadata: Metadata = {
 export default function SupportPage() {
   return (
     <main className="min-h-screen bg-zinc-50 px-4 py-16 text-zinc-900 sm:px-6 dark:bg-zinc-950 dark:text-zinc-100">
+      <JsonLd data={webPageSchema(canonicalUrl, pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/support'))} />
       <div className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
         <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
           StarX Flow Support

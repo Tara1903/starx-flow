@@ -1,7 +1,7 @@
 import { Metadata } from "next";
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
+import { SEO_CONFIG, getBreadcrumbs, getCanonicalUrl, getPageMeta } from "@/lib/seoConfig";
 import { ContactClient } from "./ContactClient";
-import { JsonLd, webPageSchema } from "@/components/seo/SchemaMarkup";
+import { JsonLd, breadcrumbSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 
 const pageMeta = getPageMeta("/contact");
 const canonicalUrl = getCanonicalUrl("/contact");
@@ -38,6 +38,7 @@ export default function ContactPage() {
   return (
     <>
       <JsonLd data={webPageSchema(canonicalUrl, pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs("/contact"))} />
       <ContactClient />
     </>
   );

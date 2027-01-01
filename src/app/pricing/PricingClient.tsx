@@ -83,28 +83,7 @@ const ADDON_CATEGORY_LABELS: Record<AddonProduct["category"], string> = {
   automation_comms: "Workflows & Saved Replies",
 };
 
-const pricingFaqs = [
-  {
-    question: "Do you charge a fee or commission per booking?",
-    answer:
-      "No. StarX Flow operates on flat monthly or annual workspace subscriptions in USD with zero booking commissions and no automatic overage billing.",
-  },
-  {
-    question: "How does the 7-day free trial work?",
-    answer:
-      "New workspaces receive a 7-day free trial with fixed, non-renewable allowances (100 AI credits, 100 CRM contacts, 100 automation runs, 100 MB storage) across all 5 platforms. No credit card is required, and workspaces become read-only with 30-day export access after expiry.",
-  },
-  {
-    question: "How does Single Platform work?",
-    answer:
-      "Single Platform ($19/mo or $190/yr) includes one communication channel and 2,000 monthly AI credits. Choose Web Chat, Email, WhatsApp, Instagram, or Messenger (Meta App Review approved; connect your authorized account in Settings). Upgrade to Starter or higher anytime for all 5 platforms.",
-  },
-  {
-    question: "How are subscriptions and add-ons billed?",
-    answer:
-      "Paid plans and eligible add-ons are processed through Creem as Merchant of Record. Consumption packs are valid for 12 months, and included monthly allowances are always consumed first.",
-  },
-] as const;
+import { PRICING_FAQS as pricingFaqs } from "./pricingFaqs";
 
 const formatQuota = (val?: number) => {
   if (val === undefined) return "—";

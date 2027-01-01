@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { getBreadcrumbs, SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { PrivacyClient } from './PrivacyClient';
 
 const pageMeta = getPageMeta('/privacy');
@@ -33,5 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <PrivacyClient />;
+  return (
+    <>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/privacy'), pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/privacy'))} />
+      <PrivacyClient />
+    </>
+  );
 }

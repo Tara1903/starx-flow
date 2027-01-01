@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { getBreadcrumbs, getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { ArticleViewerClient } from './ArticleViewerClient';
-import { articleSchema, JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
+import { articleSchema, breadcrumbSchema, JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { ARTICLES_DATABASE } from './articleData';
 
 type Props = {
@@ -58,7 +58,17 @@ export default async function ArticleViewerPage({ params }: Props) {
   return (
     <>
       <JsonLd data={webPageSchema(url, article.title, description)} />
-      <JsonLd data={articleSchema({ title: article.title, description, url, authorName: article.author })} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs(`/resources/articles/${articleSlug}`))} />
+      <JsonLd
+        data={articleSchema({
+          title: article.title,
+          description,
+          url,
+          authorName: article.author,
+          datePublished: article.datePublished,
+          dateModified: article.dateModified,
+        })}
+      />
       <ArticleViewerClient article={article} />
     </>
   );

@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { getBreadcrumbs, getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SecurityClient } from './SecurityClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,5 +37,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function SecurityPage() {
-  return <SecurityClient />;
+  const pageMeta = getPageMeta('/security');
+  return (
+    <>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/security'), pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/security'))} />
+      <SecurityClient />
+    </>
+  );
 }

@@ -1,5 +1,13 @@
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { getBreadcrumbs, getCanonicalUrl, getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import {
+  JsonLd,
+  breadcrumbSchema,
+  faqPageSchema,
+  softwareApplicationSchema,
+  webPageSchema,
+} from '@/components/seo/SchemaMarkup';
+import { PRICING_FAQS } from './pricingFaqs';
 import { PricingClient } from './PricingClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,5 +42,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PricingPage() {
-  return <PricingClient />;
+  const pageMeta = getPageMeta('/pricing');
+  const url = getCanonicalUrl('/pricing');
+  return (
+    <>
+      <JsonLd data={webPageSchema(url, pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/pricing'))} />
+      <JsonLd data={softwareApplicationSchema(true)} />
+      <JsonLd data={faqPageSchema(PRICING_FAQS)} />
+      <PricingClient />
+    </>
+  );
 }

@@ -34,21 +34,24 @@ export function organizationSchema() {
     },
     areaServed: "Global",
     email: SUPPORT_EMAIL,
+    sameAs: ["https://github.com/Tara1903/starx-flow"],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
       email: SUPPORT_EMAIL,
-      url: `${SEO_CONFIG.siteUrl}/about`,
+      url: `${SEO_CONFIG.siteUrl}/contact`,
       availableLanguage: ["English"],
     },
     knowsAbout: [
       "AI-powered Business Operating System",
-      "Unified Inbox (Web Chat & Business Email)",
-      "Industry-Specific AI Receptionist (19 Categories, 153 Business Types)",
-      "Conversational AI Booking & Conflict Protection",
+      "AI Receptionist for Service Businesses",
+      "Unified Inbox (Web Chat, Email, WhatsApp, Instagram & Messenger)",
+      "Industry-Specific AI Workforce (19 Categories, 153 Business Types)",
+      "Conversational AI Booking & PostgreSQL Conflict Protection",
       "Two-Way Google Calendar & Outlook Sync",
       "CRM Lead Management & Deduplication",
       "Official Meta Cloud API Workflows (WhatsApp, Instagram & Messenger Approved)",
+      "Remote MCP Server (OAuth 2.1 + PKCE S256)",
     ],
   };
 }
@@ -80,14 +83,23 @@ export function webPageSchema(url: string, name: string, description: string) {
   };
 }
 
-export function softwareApplicationSchema(includeOffers = false) {
+export function softwareApplicationSchema(
+  includeOffers = false,
+  extra?: {
+    operatingSystem?: string;
+    softwareVersion?: string;
+    downloadUrl?: string;
+  }
+) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     ...softwareEntity,
     name: SEO_CONFIG.siteName,
     applicationCategory: "BusinessApplication",
-    operatingSystem: "Web, Android",
+    operatingSystem: extra?.operatingSystem ?? "Web, Windows, Android, Android TV, Wear OS",
+    ...(extra?.softwareVersion ? { softwareVersion: extra.softwareVersion } : {}),
+    ...(extra?.downloadUrl ? { downloadUrl: extra.downloadUrl } : {}),
     url: SEO_CONFIG.siteUrl,
     description: SEO_CONFIG.defaultDescription,
     author: organizationEntity,
@@ -123,8 +135,22 @@ export function softwareApplicationSchema(includeOffers = false) {
       "Website Chat Widget, Verified Business Email & Meta-Approved Messaging (WhatsApp, Instagram, Messenger)",
       "Customer Relationship Management (CRM) with Duplicate Merge & Stale Lead Detection",
       "Business Workflow Automation Templates & AI Playground Sandbox",
+      "Remote Streamable HTTP MCP Server (OAuth 2.1 + PKCE S256) & Developer REST API v1",
       "Row Level Security (RLS) Tenant Data Isolation & Instant Human Takeover",
     ],
+  };
+}
+
+export function breadcrumbSchema(items: Array<{ name: string; url: string }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
   };
 }
 
@@ -169,6 +195,8 @@ export function articleSchema(article: {
   description: string;
   url: string;
   authorName: string;
+  datePublished: string;
+  dateModified: string;
 }) {
   return {
     "@context": "https://schema.org",
@@ -176,10 +204,35 @@ export function articleSchema(article: {
     headline: article.title,
     description: article.description,
     url: article.url,
+    datePublished: article.datePublished,
+    dateModified: article.dateModified,
     author: { "@type": "Organization", name: article.authorName },
     publisher: organizationEntity,
     image: SEO_CONFIG.defaultOgImage,
     mainEntityOfPage: { "@id": `${article.url}#webpage` },
+  };
+}
+
+export function techArticleSchema(doc: {
+  title: string;
+  description: string;
+  url: string;
+  datePublished: string;
+  dateModified: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: doc.title,
+    description: doc.description,
+    url: doc.url,
+    datePublished: doc.datePublished,
+    dateModified: doc.dateModified,
+    author: organizationEntity,
+    publisher: organizationEntity,
+    image: SEO_CONFIG.defaultOgImage,
+    mainEntityOfPage: { "@id": `${doc.url}#webpage` },
+    inLanguage: "en",
   };
 }
 

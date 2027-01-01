@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { getBreadcrumbs, SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { TermsClient } from './TermsClient';
 
 const pageMeta = getPageMeta('/terms');
@@ -33,5 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  return <TermsClient />;
+  return (
+    <>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/terms'), pageMeta.title, pageMeta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/terms'))} />
+      <TermsClient />
+    </>
+  );
 }

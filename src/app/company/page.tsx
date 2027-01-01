@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { getBreadcrumbs, getCanonicalUrl, getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { JsonLd, breadcrumbSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { CompanyClient } from './CompanyClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,5 +33,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function CompanyPage() {
-  return <CompanyClient />;
+  const meta = getPageMeta('/company');
+  return (
+    <>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/company'), meta.title, meta.description)} />
+      <JsonLd data={breadcrumbSchema(getBreadcrumbs('/company'))} />
+      <CompanyClient />
+    </>
+  );
 }
