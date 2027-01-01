@@ -1,19 +1,24 @@
 import { MetadataRoute } from 'next';
 import { SEO_CONFIG } from '@/lib/seoConfig';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const currentDate = new Date().toISOString().split('T')[0];
+const LAST_MODIFIED = {
+  seoUpgrade: '2027-01-01',
+  phase8Release: '2026-12-31',
+  articles: '2026-11-15',
+  legal: '2026-12-20',
+} as const;
 
+export default function sitemap(): MetadataRoute.Sitemap {
   const baseRoutes = ['', '/product', '/features', '/pricing', '/about', '/resources', '/demo', '/app', '/download'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: route === '/download' || route === '/app' ? LAST_MODIFIED.phase8Release : LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'daily' as const,
     priority: route === '' ? 1 : 0.8,
   }));
 
   const trustRoutes = ['/how-it-works', '/security', '/integrations', '/contact', '/industries', '/company'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }));
@@ -27,14 +32,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/business-workflow-automation',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'daily' as const,
     priority: 0.9,
   }));
 
   const legalRoutes = ['/privacy', '/terms'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.legal,
     changeFrequency: 'monthly' as const,
     priority: 0.4,
   }));
@@ -55,7 +60,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/industries/plumber',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }));
@@ -76,7 +81,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/compare/starx-flow-vs-langflow',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }));
@@ -86,7 +91,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/use-cases/whatsapp-automation',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.seoUpgrade,
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }));
@@ -100,8 +105,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/resources/articles/scaling-failures',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
-    changeFrequency: 'weekly' as const,
+    lastModified: LAST_MODIFIED.articles,
+    changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));
 
@@ -110,7 +115,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/support',
   ].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: currentDate,
+    lastModified: LAST_MODIFIED.phase8Release,
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }));
