@@ -5,7 +5,8 @@ const LAST_MODIFIED = {
   seoUpgrade: '2027-01-01',
   phase8Release: '2026-12-31',
   articles: '2026-11-15',
-  legal: '2026-12-20',
+  privacy: '2026-12-07',
+  terms: '2026-12-02',
 } as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -39,7 +40,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const legalRoutes = ['/privacy', '/terms'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
-    lastModified: LAST_MODIFIED.legal,
+    lastModified: route === '/privacy' ? LAST_MODIFIED.privacy : LAST_MODIFIED.terms,
     changeFrequency: 'monthly' as const,
     priority: 0.4,
   }));

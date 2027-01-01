@@ -6,14 +6,14 @@ import { PrivacyClient } from './PrivacyClient';
 const pageMeta = getPageMeta('/privacy');
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy',
+  title: pageMeta.title,
   description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl('/privacy'),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `Privacy Policy | ${SEO_CONFIG.siteName}`,
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
     description: pageMeta.description,
     url: getCanonicalUrl('/privacy'),
     images: [
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
         url: SEO_CONFIG.defaultOgImage,
         width: 1200,
         height: 630,
-        alt: 'StarX Flow Privacy Policy',
+        alt: pageMeta.title,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `Privacy Policy | ${SEO_CONFIG.siteName}`,
+    title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
     description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },

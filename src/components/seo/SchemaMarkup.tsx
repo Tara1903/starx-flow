@@ -5,12 +5,37 @@ import { SUPPORT_EMAIL } from "../../lib/support";
 export const organizationEntity = { "@id": `${SEO_CONFIG.siteUrl}/#organization` };
 export const websiteEntity = { "@id": `${SEO_CONFIG.siteUrl}/#website` };
 export const softwareEntity = { "@id": `${SEO_CONFIG.siteUrl}/#software` };
+export const productEntity = { "@id": `${SEO_CONFIG.siteUrl}/#product` };
+
+// Inline reference objects prevent dangling @id stubs on standalone Rich Results / Schema.org checks
+const organizationRef = {
+  "@type": "Organization",
+  ...organizationEntity,
+  name: SEO_CONFIG.siteName,
+  url: SEO_CONFIG.siteUrl,
+  logo: {
+    "@type": "ImageObject",
+    url: `${SEO_CONFIG.siteUrl}/logo.svg`,
+    caption: `${SEO_CONFIG.siteName} Logo`,
+  },
+};
+
+const websiteRef = {
+  "@type": "WebSite",
+  ...websiteEntity,
+  name: SEO_CONFIG.siteName,
+  url: SEO_CONFIG.siteUrl,
+};
+
+export function serializeJsonLd(data: Record<string, unknown>): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\u003c") }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   );
 }
@@ -64,7 +89,7 @@ export function websiteSchema() {
     name: SEO_CONFIG.siteName,
     url: SEO_CONFIG.siteUrl,
     description: SEO_CONFIG.defaultDescription,
-    publisher: organizationEntity,
+    publisher: organizationRef,
     inLanguage: "en",
   };
 }
@@ -77,8 +102,8 @@ export function webPageSchema(url: string, name: string, description: string) {
     url,
     name,
     description,
-    isPartOf: websiteEntity,
-    publisher: organizationEntity,
+    isPartOf: websiteRef,
+    publisher: organizationRef,
     inLanguage: "en",
   };
 }
@@ -102,10 +127,10 @@ export function softwareApplicationSchema(
     ...(extra?.downloadUrl ? { downloadUrl: extra.downloadUrl } : {}),
     url: SEO_CONFIG.siteUrl,
     description: SEO_CONFIG.defaultDescription,
-    author: organizationEntity,
-    creator: organizationEntity,
-    publisher: organizationEntity,
-    provider: organizationEntity,
+    author: organizationRef,
+    creator: organizationRef,
+    publisher: organizationRef,
+    provider: organizationRef,
     ...(includeOffers && {
       offers: {
         "@type": "AggregateOffer",
@@ -125,7 +150,7 @@ export function softwareApplicationSchema(
           price: plan.price,
           priceCurrency: plan.currency,
           url: getCanonicalUrl("/pricing"),
-          seller: organizationEntity,
+          seller: organizationRef,
         })),
       },
     }),
@@ -173,7 +198,7 @@ export function productSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    ...softwareEntity,
+    ...productEntity,
     name: SEO_CONFIG.siteName,
     description: SEO_CONFIG.defaultDescription,
     brand: {
@@ -185,7 +210,7 @@ export function productSchema() {
       price: CANONICAL_PLANS.single_platform.price,
       priceCurrency: CANONICAL_PLANS.single_platform.currency,
       url: getCanonicalUrl("/pricing"),
-      seller: organizationEntity,
+      seller: organizationRef,
     },
   };
 }
@@ -207,7 +232,7 @@ export function articleSchema(article: {
     datePublished: article.datePublished,
     dateModified: article.dateModified,
     author: { "@type": "Organization", name: article.authorName },
-    publisher: organizationEntity,
+    publisher: organizationRef,
     image: SEO_CONFIG.defaultOgImage,
     mainEntityOfPage: { "@id": `${article.url}#webpage` },
   };
@@ -228,8 +253,8 @@ export function techArticleSchema(doc: {
     url: doc.url,
     datePublished: doc.datePublished,
     dateModified: doc.dateModified,
-    author: organizationEntity,
-    publisher: organizationEntity,
+    author: organizationRef,
+    publisher: organizationRef,
     image: SEO_CONFIG.defaultOgImage,
     mainEntityOfPage: { "@id": `${doc.url}#webpage` },
     inLanguage: "en",

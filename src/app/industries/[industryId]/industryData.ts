@@ -376,7 +376,7 @@ export const industryData: Record<string, IndustryData> = {
         step: 3,
         title: 'Digital Intake Form & Confirmation',
         trigger: 'Slot locked on schedule.',
-        dialogue: 'AI: "You are confirmed for Thursday at 9:30 AM with Dr. Reynolds. Please tap here to complete your medical history form before your visit: [Secure Link]"',
+        dialogue: 'AI: "You are confirmed for Thursday at 9:30 AM with Dr. Reynolds. Please tap here to complete your non-clinical pre-visit intake checklist before your visit: [Secure Link]"',
         outcome: 'Digital intake submitted over HTTPS; automated WhatsApp reminder queued.'
       }
     ],

@@ -1,7 +1,7 @@
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
 import { SEO_CONFIG, PAGE_META } from '../src/lib/seoConfig';
-import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema, articleSchema } from '../src/components/seo/SchemaMarkup';
+import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema, articleSchema, serializeJsonLd } from '../src/components/seo/SchemaMarkup';
 import { PLATFORM_RELEASES } from '../src/lib/releases/platformCatalog';
 import { CANONICAL_PLANS } from '../src/lib/plans';
 import { SUPPORT_EMAIL } from '../src/lib/support';
@@ -227,15 +227,22 @@ async function runSeoGovernanceTests() {
   assert(
     software.name === 'StarX Flow' &&
       software.publisher['@id'] === org['@id'] &&
-      product['@id'] === software['@id'] &&
+      product['@id'] === `${SEO_CONFIG.siteUrl}/#product` &&
+      product['@id'] !== software['@id'] &&
       product.brand.name === org.name &&
       product.offers.seller['@id'] === org['@id'] &&
+      product.offers.seller.name === org.name &&
       software.offers?.priceCurrency === CANONICAL_PLANS.single_platform.currency &&
       software.offers.lowPrice === CANONICAL_PLANS.single_platform.price &&
       software.offers.highPrice === CANONICAL_PLANS.pro.price &&
       software.offers.offerCount === 4 &&
       product.offers.price === CANONICAL_PLANS.single_platform.price,
-    'Software and product markup identify StarX Flow, all 4 plans ($19-$99), and organization entity'
+    'Software and product markup identify StarX Flow, distinct #product/#software @ids, inline seller, and all 4 plans ($19-$99)'
+  );
+  const escapedJsonLd = serializeJsonLd({ evil: '</script><img src=x onerror=alert(1)>' });
+  assert(
+    !escapedJsonLd.includes('<') && escapedJsonLd.includes('\\u003c/script>'),
+    'serializeJsonLd escapes "<" to "\\u003c" to prevent </script> breakout'
   );
 
   // Domain G: Brand Favicons, PWA PNG Icons & OG Image Size Budget
@@ -339,8 +346,11 @@ async function runSeoGovernanceTests() {
     dateModified: '2026-11-15',
   });
   assert(
-    /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.datePublished) && /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.dateModified),
-    'Article schema emits ISO datePublished and dateModified'
+    /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.datePublished) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(sampleArticle.dateModified) &&
+      sampleArticle.publisher.name === 'StarX Flow' &&
+      Boolean(sampleArticle.publisher.logo?.url),
+    'Article schema emits ISO datePublished/dateModified and inline publisher name+logo'
   );
 
   // IndexNow covers 100% of sitemap URLs

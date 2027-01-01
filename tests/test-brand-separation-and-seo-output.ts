@@ -160,6 +160,8 @@ async function run() {
     }
 
     // Enforce canonical + og:image on every compiled sitemap page
+    let checkedStatic = 0;
+    const skippedDynamic: string[] = [];
     for (const entry of sitemap()) {
       const relPath = entry.url.replace(SEO_CONFIG.siteUrl, '');
       const htmlCandidate = relPath === '' ? 'index.html' : `${relPath.replace(/^\//, '')}.html`;
@@ -168,8 +170,12 @@ async function run() {
         const html = fs.readFileSync(fullCandidate, 'utf8');
         assert.ok(/rel="canonical"/i.test(html), `[BUILD] ${htmlCandidate} includes rel="canonical"`);
         assert.ok(/property="og:image"/i.test(html), `[BUILD] ${htmlCandidate} includes property="og:image"`);
+        checkedStatic++;
+      } else {
+        skippedDynamic.push(relPath || '/');
       }
     }
+    console.log(`✓ Verified canonical + og:image on ${checkedStatic}/${sitemap().length} static sitemap HTML pages (dynamic skipped: ${skippedDynamic.join(', ') || 'none'}).`);
 
     // Enforce rich-result JSON-LD on key pages and noindex on auth routes
     for (const [file, marker] of [

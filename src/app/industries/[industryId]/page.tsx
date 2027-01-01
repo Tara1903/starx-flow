@@ -122,6 +122,12 @@ export default async function IndustryPage({ params }: Props) {
         {
           "@type": "ListItem",
           position: 2,
+          name: "Industries",
+          item: `${SEO_CONFIG.siteUrl}/industries`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
           name: data.name,
           item: url,
         },

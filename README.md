@@ -26,7 +26,7 @@ flowchart LR
 
 - **Web** uses Next.js, React, TypeScript, Tailwind and Motion. The public optical engine implements WebGL surfaces, layered materials and navigation refraction with reduced-motion and rendering fallbacks. The mobile showcase lives at `/app`.
 - **Server** checks the authenticated user and selected workspace before protected operations. Supabase stores tenant data and job state. AI, delivery and billing providers use server-side configuration. Feature access depends on provider approval and workspace entitlements.
-- **Mobile** uses Kotlin Multiplatform and Compose, with Android 8.0 as the minimum. Android uses the shared API client, scoped offline storage and Firebase for notifications. iOS packaging needs Xcode and device verification.
+- **Mobile** uses Kotlin Multiplatform and Compose, with Android 10.0 (API 29) as the minimum. Android uses the shared API client, scoped offline storage and Firebase for notifications. iOS packaging needs Xcode and device verification.
 
 ## Run locally
 

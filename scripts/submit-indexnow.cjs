@@ -127,10 +127,26 @@ function submitToEndpoint(endpointIndex = 0) {
       } else if (res.statusCode === 403) {
         console.warn(`⚠️ [IndexNow] 403 Forbidden received from ${endpoint.hostname}: ${responseBody || 'User unauthorized'}`);
         console.warn('ℹ️ [IndexNow] Note: Bing Webmaster requires its verification crawler to finish validating the key file on starx-flow.runs-on.dev, or requires the key to match the one generated under Bing Webmaster Tools > IndexNow.');
+        if (endpointIndex + 1 < ENDPOINTS.length) {
+          console.log('[IndexNow] Trying fallback endpoint...');
+          submitToEndpoint(endpointIndex + 1);
+        } else {
+          process.exitCode = 1;
+        }
       } else {
         console.warn(`⚠️ [IndexNow] Non-success response (${res.statusCode}): ${responseBody || 'No body returned'}`);
+        if (res.statusCode >= 500 && endpointIndex + 1 < ENDPOINTS.length) {
+          console.log('[IndexNow] Trying fallback endpoint...');
+          submitToEndpoint(endpointIndex + 1);
+        } else {
+          process.exitCode = 1;
+        }
       }
     });
+  });
+
+  req.setTimeout(15000, () => {
+    req.destroy(new Error('Request timed out after 15s'));
   });
 
   req.on('error', (error) => {

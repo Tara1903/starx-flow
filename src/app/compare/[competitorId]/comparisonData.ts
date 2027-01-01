@@ -77,7 +77,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     },
     featureTable: [
       { feature: 'Conversational WhatsApp Booking', starx: true, competitor: false },
-      { feature: 'Generative AI Front Desk (Gemini/DeepSeek)', starx: true, competitor: false },
+      { feature: 'Generative AI Front Desk (Google Gemini / NVIDIA NIM)', starx: true, competitor: false },
       { feature: 'No Client App Download Required', starx: true, competitor: false },
       { feature: 'Zero Booking Commissions', starx: true, competitor: false },
       { feature: 'Two-Way Google & Outlook Sync', starx: true, competitor: false },

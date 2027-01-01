@@ -73,25 +73,31 @@ async function main() {
   }
   fs.writeFileSync(path.join(APP_DIR, 'favicon.ico'), buildPngIco(icoImages));
 
-  // 5. Compress OG / Twitter social preview images (keep exact 1200x630, <= 350 KB)
+  // 5. Compress OG / Twitter social preview images (idempotent: skip if already <= 350 KB at 1200x630)
+  const ogBudgetBytes = 350 * 1024;
   const ogSrc = path.join(ROOT, 'public', 'og-image.png');
   const rawOg = fs.readFileSync(ogSrc);
-  const attempts = [
-    { palette: true, quality: 82, colours: 256, effort: 10 },
-    { palette: true, quality: 72, colours: 192, effort: 10 },
-    { palette: true, quality: 65, colours: 128, effort: 10 },
-    { palette: true, quality: 55, colours: 96, effort: 10 },
-  ];
-  let best = null;
-  for (const opts of attempts) {
-    const buf = await sharp(rawOg)
-      .resize(1200, 630)
-      .png({ compressionLevel: 9, ...opts })
-      .toBuffer();
-    best = buf;
-    if (buf.length <= 340 * 1024) break;
+  const srcMeta = await sharp(rawOg).metadata();
+  let best = rawOg;
+  if (!(srcMeta.width === 1200 && srcMeta.height === 630 && rawOg.length <= ogBudgetBytes)) {
+    const attempts = [
+      { palette: true, quality: 82, colours: 256, effort: 10 },
+      { palette: true, quality: 72, colours: 192, effort: 10 },
+      { palette: true, quality: 65, colours: 128, effort: 10 },
+      { palette: true, quality: 55, colours: 96, effort: 10 },
+    ];
+    for (const opts of attempts) {
+      const buf = await sharp(rawOg)
+        .resize(1200, 630)
+        .png({ compressionLevel: 9, ...opts })
+        .toBuffer();
+      best = buf;
+      if (buf.length <= ogBudgetBytes) break;
+    }
   }
-  if (!best) throw new Error('Failed to compress og-image.png');
+  if (best.length > ogBudgetBytes) {
+    throw new Error(`Compressed og-image.png exceeds 350 KB budget (${Math.round(best.length / 1024)} KB)`);
+  }
 
   for (const dest of [
     path.join(ROOT, 'public', 'og-image.png'),

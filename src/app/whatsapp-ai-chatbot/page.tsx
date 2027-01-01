@@ -104,7 +104,7 @@ export default function WhatsAppAIChatbotPage() {
             rows={[
               [
                 "Authorize business assets",
-                "Connect an eligible WhatsApp Business Account via Embedded Signup and select your authorized number.",
+                "Connect an eligible WhatsApp Business Account via standard Meta OAuth or manual Cloud API setup and select your authorized number.",
               ],
               [
                 "Receive & transcribe",
