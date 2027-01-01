@@ -6,6 +6,7 @@ import { CANONICAL_PLANS } from '../src/lib/plans';
 import { SUPPORT_EMAIL } from '../src/lib/support';
 import * as fs from 'fs';
 import * as path from 'path';
+import sharp from 'sharp';
 
 async function runSeoGovernanceTests() {
   console.log('================================================================');
@@ -235,6 +236,33 @@ async function runSeoGovernanceTests() {
       product.offers.price === CANONICAL_PLANS.single_platform.price,
     'Software and product markup identify StarX Flow, all 4 plans ($19-$99), and organization entity'
   );
+
+  // Domain G: Brand Favicons, PWA PNG Icons & OG Image Size Budget
+  console.log('\n--- Domain G: Brand Icons & Social Preview Assets ---');
+  const requiredAssets = [
+    'src/app/favicon.ico',
+    'src/app/icon.svg',
+    'src/app/apple-icon.png',
+    'public/icons/icon-192.png',
+    'public/icons/icon-512.png',
+  ];
+  for (const rel of requiredAssets) {
+    const full = path.join(process.cwd(), rel);
+    assert(fs.existsSync(full) && fs.statSync(full).size > 0, `Icon asset exists and is non-empty: ${rel}`);
+  }
+  const ogBudgetBytes = 358400; // 350 KB
+  for (const rel of ['public/og-image.png', 'src/app/opengraph-image.png', 'src/app/twitter-image.png']) {
+    const full = path.join(process.cwd(), rel);
+    assert(fs.existsSync(full), `Social preview exists: ${rel}`);
+    if (fs.existsSync(full)) {
+      const size = fs.statSync(full).size;
+      const meta = await sharp(full).metadata();
+      assert(
+        size > 0 && size <= ogBudgetBytes && meta.width === 1200 && meta.height === 630,
+        `${rel} is 1200x630 and <= 350 KB (got ${meta.width}x${meta.height}, ${Math.round(size / 1024)} KB)`
+      );
+    }
+  }
 
   console.log('\n----------------------------------------------------------------');
   console.log(`RESULTS: ${passed} PASSED, ${failed} FAILED`);
