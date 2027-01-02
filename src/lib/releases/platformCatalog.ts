@@ -63,18 +63,19 @@ export interface PlatformReleaseEntry {
   readonly checksumsUrl?: string;
 }
 
+export const PHASE8_LATEST_TAG = 'v1.1.3-phase8';
 export const PHASE8_COMPANION_TAG = 'v1.1.2-phase8';
 export const PHASE8_ANDROID_TAG = 'v1.1.1-phase8';
 export const PHASE8_RELEASE_TAG = 'v1.1.0-phase8';
-export const PHASE8_RELEASE_PAGE_URL = `https://github.com/Tara1903/starx-flow/releases/tag/${PHASE8_ANDROID_TAG}`;
-export const PHASE8_CHECKSUMS_URL = `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/SHA256SUMS.txt`;
-export const PHASE8_CHECKSUMS_SHA256 = 'b3373aa79d83ab63dab2260ddba522ad498a62b32495622849ce264e990c2a84';
+export const PHASE8_RELEASE_PAGE_URL = `https://github.com/Tara1903/starx-flow-releases/releases/tag/${PHASE8_LATEST_TAG}`;
+export const PHASE8_CHECKSUMS_URL = `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_LATEST_TAG}/SHA256SUMS.txt`;
+export const PHASE8_CHECKSUMS_SHA256 = '33fe78670c9d71fbe10d25858bc6f407dcf7840d966b66e76bb304eb99b328fa';
 export const ANDROID_SIGNER_CERT_SHA256 =
   'E9:BA:16:60:16:E2:FF:F0:70:D3:5D:68:2C:09:60:72:82:1F:CB:90:71:F6:D8:5B:B0:5F:15:7E:23:50:4B:90';
-export const PHASE8_RELEASE_DATE = '2026-12-31T09:35:00Z';
+export const PHASE8_RELEASE_DATE = '2027-01-02T16:13:00Z';
 
 function ghAsset(filename: string, tag = PHASE8_RELEASE_TAG): string {
-  return `https://github.com/Tara1903/starx-flow/releases/download/${tag}/${filename}`;
+  return `https://github.com/Tara1903/starx-flow-releases/releases/download/${tag}/${filename}`;
 }
 
 export function formatBytes(bytes: number): string {
@@ -92,8 +93,10 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     family: 'desktop',
     deviceKey: 'desktop',
     applicationId: 'com.starxflow.desktop',
-    version: '1.1.0',
-    buildNumber: 1,
+    version: '1.1.2',
+    buildNumber: 2,
+    releaseTag: PHASE8_LATEST_TAG,
+    checksumsUrl: `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_LATEST_TAG}/SHA256SUMS.txt`,
     channel: 'production',
     status: 'verified_direct',
     statusLabel: 'Direct Install',
@@ -103,7 +106,7 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     firebaseStatus: 'Native Action Center alerts via live workspace feed (25s sync)',
     storeStatus: 'Direct sideload installer (no store required)',
     summary:
-      'Native desktop workspace with volumetric StarX Liquid shell, system tray controls, Action Center notifications, and browser PKCE sign-in.',
+      'Native desktop workspace with volumetric StarX Liquid shell, system tray controls, Action Center notifications, QR image pairing, and browser PKCE sign-in.',
     blockerNote:
       'EV Authenticode code signing certificate is not provisioned (₹0 phase constraint). Windows SmartScreen may show an unrecognized-app prompt on first launch — verify the SHA-256 hash below before installing.',
     installSteps: [
@@ -113,9 +116,9 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
       'Launch StarX Flow and click Continue with StarX Flow to sign in through your browser.',
     ],
     releaseNotes: [
-      'Live Windows 10/11 Action Center toast notifications powered by the authenticated workspace notification feed.',
-      'Persisted Desktop alerts toggle in the system tray menu; clicking a toast opens the matching screen.',
-      'Shared Notifications screen with filter tabs (All, Unread, Approvals, Escalations, Operations) and server-backed Mark all read.',
+      'Fixed clipped Continue button in Settings -> Devices & Pairing and added automatic extraction for pasted ?pairCode= links.',
+      'Added QR Image Scan (native file picker + ZXing decoder) to pair Android TV and Wear OS companions directly from desktop.',
+      'Live Windows 10/11 Action Center toast notifications with persisted Desktop alerts tray toggle and deep-link navigation.',
       'Unified browser PKCE authentication with zero embedded passwords.',
     ],
     artifacts: [
@@ -124,40 +127,40 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
         label: 'Windows Installer (.exe)',
         format: 'EXE',
         architecture: 'x64',
-        filename: 'StarXFlow-Windows-1.1.0-phase8-x64.exe',
-        downloadUrl: ghAsset('StarXFlow-Windows-1.1.0-phase8-x64.exe'),
-        bytes: 129_060_352,
-        sha256: '5aa6e6f8c6b81898ce12bd3d58005b081fcb7840d95f5254fcfa7be576ef6940',
+        filename: 'StarXFlow-Windows-1.1.2-x64.exe',
+        downloadUrl: ghAsset('StarXFlow-Windows-1.1.2-x64.exe', PHASE8_LATEST_TAG),
+        bytes: 130_331_136,
+        sha256: 'a027e80a78f44f694d44498c2bbe31e0551cd25dd2c16517cc76c0e3856a2d27',
         signingSummary: 'Direct installer (Authenticode pending — verify SHA-256)',
         recommended: true,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.0-phase8-x64.exe -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.0-phase8-x64.exe',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.2-x64.exe -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.2-x64.exe',
       },
       {
         id: 'windows-msi',
         label: 'Enterprise Package (.msi)',
         format: 'MSI',
         architecture: 'x64',
-        filename: 'StarXFlow-Windows-1.1.0-phase8-x64.msi',
-        downloadUrl: ghAsset('StarXFlow-Windows-1.1.0-phase8-x64.msi'),
-        bytes: 128_377_370,
-        sha256: '27398003bd36e6a948bcea7edec1712ba855bce54cce62f72f3f280e4e3a6869',
+        filename: 'StarXFlow-Windows-1.1.2-x64.msi',
+        downloadUrl: ghAsset('StarXFlow-Windows-1.1.2-x64.msi', PHASE8_LATEST_TAG),
+        bytes: 129_647_828,
+        sha256: '48c2fab8009e1c71121b66c3337f414da5a3cff5d147b638763a7269fb5ef403',
         signingSummary: 'Direct MSI package (Authenticode pending — verify SHA-256)',
-        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.0-phase8-x64.msi -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.0-phase8-x64.msi',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.2-x64.msi -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.2-x64.msi',
       },
       {
         id: 'windows-zip',
         label: 'Portable Archive (.zip)',
         format: 'ZIP',
         architecture: 'x64',
-        filename: 'StarXFlow-Windows-1.1.0-phase8-x64-portable.zip',
-        downloadUrl: ghAsset('StarXFlow-Windows-1.1.0-phase8-x64-portable.zip'),
-        bytes: 127_204_256,
-        sha256: 'cd09f94119f42f91a383e96260dff31a63c5b2f59d8a826ad6d1846271fc82c3',
+        filename: 'StarXFlow-Windows-1.1.2-x64-portable.zip',
+        downloadUrl: ghAsset('StarXFlow-Windows-1.1.2-x64-portable.zip', PHASE8_LATEST_TAG),
+        bytes: 128_468_581,
+        sha256: 'e8a45f8ae30951dcf795e971dd4f23da4f48fd141748471814fcff25f9a5186c',
         signingSummary: 'Portable app bundle (no admin install required)',
-        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.0-phase8-x64-portable.zip -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.0-phase8-x64-portable.zip',
+        verifyCommandWin: 'Get-FileHash StarXFlow-Windows-1.1.2-x64-portable.zip -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Windows-1.1.2-x64-portable.zip',
       },
     ],
   },
@@ -168,36 +171,50 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     family: 'mobile',
     deviceKey: 'phone',
     applicationId: 'com.starxflow.mobile',
-    version: '1.1.1',
-    buildNumber: 11,
-    releaseTag: PHASE8_ANDROID_TAG,
-    checksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/SHA256SUMS.txt`,
+    version: '1.1.2',
+    buildNumber: 12,
+    releaseTag: PHASE8_LATEST_TAG,
+    checksumsUrl: `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_LATEST_TAG}/SHA256SUMS.txt`,
     channel: 'production',
     status: 'verified_direct',
     statusLabel: 'Sideload APK',
     minOs: 'Android 10.0+ (API 29)',
-    architectureLabel: 'arm64-v8a / armeabi-v7a / x86_64',
+    architectureLabel: 'Universal (arm64-v8a / armeabi-v7a / x86 / x86_64)',
     publishedAt: PHASE8_RELEASE_DATE,
-    firebaseStatus: 'FCM Push, Crashlytics, Performance & bounded App Check active',
+    firebaseStatus: 'FCM Push, Crashlytics, Performance, Play Services QR Scanner & bounded App Check active',
     storeStatus: 'Direct APK sideload (no Play Store required)',
     summary:
-      'Adaptive native Kotlin Multiplatform app for phones, tablets, and foldables with offline outbox, FCM push notifications, Crashlytics, and unified browser PKCE auth.',
+      'Adaptive native Kotlin Multiplatform app for phones, tablets, and foldables with live camera QR pairing scan, offline outbox, FCM push notifications, Crashlytics, and unified browser PKCE auth.',
     installSteps: [
-      'Download arm64-v8a (recommended for almost all modern Android phones and tablets).',
+      'Download the universal signed APK below (works on arm64-v8a, armeabi-v7a, x86, and x86_64 devices).',
       'Allow Install unknown apps for your browser when Android prompts.',
-      'Open the downloaded APK to install or upgrade cleanly in place over 1.1.0.',
+      'Open the downloaded APK to install or upgrade cleanly in place over 1.1.0 or 1.1.1.',
       'Launch StarX Flow and tap Continue with StarX Flow to authenticate securely in your browser.',
     ],
     releaseNotes: [
-      'Fixed infinite "Loading conversations…" / stuck-loading tabs (added auto-load on tab visit, parallel core preload on login, and fixed Flow .first() cancellation in InboxRepository).',
-      'Added 2.5s timeout guard around Play Integrity App Check token requests so sideloaded builds never stall.',
-      'Added proper empty-state messaging for brand-new workspaces and wired live notification feed + Mark all read on Android.',
-      'Retains bundled google-services.json (FCM, Crashlytics, Performance) and APK v3 internal release signing.',
+      'Fixed clipped Continue button on compact phone screens in Settings -> Devices & Pairing and added full-width stacked layout.',
+      'Added live camera QR Code Scanner via Google Play Services Code Scanner (zero CAMERA permission required, auto-zoom).',
+      'Automatic extraction of pairing codes from pasted ?pairCode= links, plus inline error feedback.',
+      'Retains v1.1.1 infinite-loading fix, 2.5s App Check timeout guard, FCM, Crashlytics, Performance, and APK v3 internal release signing.',
     ],
     artifacts: [
       {
+        id: 'android-universal',
+        label: 'Android APK (Universal · All Phones & Tablets)',
+        format: 'APK',
+        architecture: 'universal',
+        filename: 'StarXFlow-Android-universal-1.1.2-signed.apk',
+        downloadUrl: ghAsset('StarXFlow-Android-universal-1.1.2-signed.apk', PHASE8_LATEST_TAG),
+        bytes: 17_215_719,
+        sha256: '9e3fc9ab31bfa815a20f2b6d41b6dddef832ee90f83fddd64e4d21591447e88b',
+        signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
+        recommended: true,
+        verifyCommandWin: 'Get-FileHash StarXFlow-Android-universal-1.1.2-signed.apk -Algorithm SHA256',
+        verifyCommandUnix: 'sha256sum StarXFlow-Android-universal-1.1.2-signed.apk',
+      },
+      {
         id: 'android-arm64',
-        label: 'Android APK (arm64-v8a)',
+        label: 'Android APK (v1.1.1 split · arm64-v8a fallback)',
         format: 'APK',
         architecture: 'arm64-v8a',
         filename: 'StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk',
@@ -205,35 +222,8 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
         bytes: 11_310_297,
         sha256: '63c37a4c7e1c7a77b400fa0ffbb1dd2bb06c3dc2b005ba1dd304893b819ec826',
         signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
-        recommended: true,
         verifyCommandWin: 'Get-FileHash StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk -Algorithm SHA256',
         verifyCommandUnix: 'sha256sum StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk',
-      },
-      {
-        id: 'android-armv7',
-        label: 'Android APK (armeabi-v7a · legacy 32-bit)',
-        format: 'APK',
-        architecture: 'armeabi-v7a',
-        filename: 'StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk',
-        downloadUrl: ghAsset('StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk', PHASE8_ANDROID_TAG),
-        bytes: 10_892_511,
-        sha256: '470e2ca548e3a1f4559afc56d095d07b3a1908f62f2d4171410f53bbbcbc18e0',
-        signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Android-armeabi-v7a-1.1.1-phase8-signed.apk',
-      },
-      {
-        id: 'android-x86_64',
-        label: 'Android APK (x86_64 · emulators & Chromebooks)',
-        format: 'APK',
-        architecture: 'x86_64',
-        filename: 'StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk',
-        downloadUrl: ghAsset('StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk', PHASE8_ANDROID_TAG),
-        bytes: 11_408_592,
-        sha256: '9aabd5faae8da67a020a52175fb8a098f99b1fff6b8f09d7f3b58474e7692a20',
-        signingSummary: `APK v3 signed · internal release cert ${ANDROID_SIGNER_CERT_SHA256.slice(0, 23)}…`,
-        verifyCommandWin: 'Get-FileHash StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk -Algorithm SHA256',
-        verifyCommandUnix: 'sha256sum StarXFlow-Android-x86_64-1.1.1-phase8-signed.apk',
       },
     ],
   },
@@ -309,7 +299,7 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     version: '1.1.0',
     buildNumber: 2,
     releaseTag: PHASE8_COMPANION_TAG,
-    checksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_COMPANION_TAG}/SHA256SUMS.txt`,
+    checksumsUrl: `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_COMPANION_TAG}/SHA256SUMS.txt`,
     channel: 'beta',
     status: 'beta_direct',
     statusLabel: 'Beta Sideload',
@@ -359,7 +349,7 @@ export const PLATFORM_RELEASES: readonly PlatformReleaseEntry[] = [
     version: '1.1.0',
     buildNumber: 2,
     releaseTag: PHASE8_COMPANION_TAG,
-    checksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_COMPANION_TAG}/SHA256SUMS.txt`,
+    checksumsUrl: `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_COMPANION_TAG}/SHA256SUMS.txt`,
     channel: 'beta',
     status: 'beta_direct',
     statusLabel: 'Beta Sideload',
@@ -545,7 +535,7 @@ export function detectClientPlatform(
       platform: 'android',
       label: 'Android',
       recommendedEntryId: 'android',
-      recommendedArtifactId: 'android-arm64',
+      recommendedArtifactId: 'android-universal',
     };
   }
   if (ua.includes('iphone') || ua.includes('ipod')) {
@@ -583,12 +573,12 @@ export function getPrimaryDownloadArtifact(entry: PlatformReleaseEntry): Platfor
 export function buildUnifiedReleaseCatalogPayload() {
   return {
     schemaVersion: 2,
-    releaseTag: PHASE8_ANDROID_TAG,
+    releaseTag: PHASE8_LATEST_TAG,
     baseReleaseTag: PHASE8_RELEASE_TAG,
     publishedAt: PHASE8_RELEASE_DATE,
     releasePageUrl: PHASE8_RELEASE_PAGE_URL,
     checksumsUrl: PHASE8_CHECKSUMS_URL,
-    baseChecksumsUrl: `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`,
+    baseChecksumsUrl: `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`,
     checksumsSha256: PHASE8_CHECKSUMS_SHA256,
     androidSignerCertSha256: ANDROID_SIGNER_CERT_SHA256,
     platforms: PLATFORM_RELEASES.map((entry) => ({
@@ -597,7 +587,7 @@ export function buildUnifiedReleaseCatalogPayload() {
       checksumsUrl:
         entry.checksumsUrl ??
         (entry.artifacts.length > 0
-          ? `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`
+          ? `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_RELEASE_TAG}/SHA256SUMS.txt`
           : undefined),
     })),
   };

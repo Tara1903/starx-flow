@@ -10,7 +10,7 @@
 - **Market:** Global
 - **Official Website:** https://starx-flow.runs-on.dev
 - **Business Email:** business.starxflow@gmail.com
-- **Source Repository:** https://github.com/Tara1903/starx-flow
+- **Public Releases Repository:** https://github.com/Tara1903/starx-flow-releases
 - **Full AI Documentation:** https://starx-flow.runs-on.dev/llms-full.txt
 
 ## What is StarX Flow?
@@ -26,8 +26,8 @@ StarX Flow brings customer conversations, grounded AI workers, an AI receptionis
 
 Direct downloads and live release catalog: https://starx-flow.runs-on.dev/download (`/api/releases/catalog`)
 
-- **Windows Desktop:** v1.1.0 (x64 `.exe`, `.msi`, portable `.zip`) — Direct Install with Action Center alerts & system tray controls.
-- **Android Phone, Tablet & Foldable:** v1.1.1 (build 11, signed APK `arm64-v8a` / `armeabi-v7a` / `x86_64`) — Sideload APK with FCM push, Crashlytics, Performance, and offline outbox (also linked from `/app`).
+- **Windows Desktop:** v1.1.2 (build 2, x64 `.exe`, `.msi`, portable `.zip`, tag `v1.1.3-phase8`) — Direct Install with Action Center alerts, system tray controls, and QR image pairing.
+- **Android Phone, Tablet & Foldable:** v1.1.2 (build 12, universal signed APK `arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`, tag `v1.1.3-phase8`) — Sideload APK with live QR pairing scanner, FCM push, Crashlytics, Performance, and offline outbox (also linked from `/app`).
 - **Web App & PWA:** Live Now with opt-in FCM Web Push (`/dashboard`).
 - **ChromeOS:** Live PWA (plus optional Android APK).
 - **Android TV:** v1.1.0 (build 2, Beta Sideload, hosted under tag `v1.1.2-phase8`) — Read-only 10-foot mission control with QR code sign-in & FCM wiring.

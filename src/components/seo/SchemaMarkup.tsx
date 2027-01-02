@@ -61,7 +61,7 @@ export function organizationSchema() {
     },
     areaServed: "Global",
     email: SUPPORT_EMAIL,
-    sameAs: ["https://github.com/Tara1903/starx-flow"],
+    sameAs: ["https://github.com/Tara1903/starx-flow-releases"],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",

@@ -51,25 +51,25 @@ export interface AndroidReleaseAuditEntry {
 }
 
 export const PUBLISHED_ANDROID_RELEASE: AndroidReleaseManifestEntry = {
-  version: "1.1.1",
-  versionCode: 11,
+  version: "1.1.2",
+  versionCode: 12,
   channel: "production",
-  publishedAt: "2026-12-31T09:43:13Z",
+  publishedAt: "2027-01-02T16:13:00Z",
   minAndroid: "10.0",
   minAndroidSdk: 29,
   minSupportedVersionCode: 11,
   updatePolicy: "optional",
   approvalStatus: "approved",
   isActive: true,
-  bytes: 11_310_297,
-  sha256: "63c37a4c7e1c7a77b400fa0ffbb1dd2bb06c3dc2b005ba1dd304893b819ec826",
-  filename: "StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk",
-  downloadPath: "https://github.com/Tara1903/starx-flow/releases/download/v1.1.1-phase8/StarXFlow-Android-arm64-v8a-1.1.1-phase8-signed.apk",
+  bytes: 17_215_719,
+  sha256: "9e3fc9ab31bfa815a20f2b6d41b6dddef832ee90f83fddd64e4d21591447e88b",
+  filename: "StarXFlow-Android-universal-1.1.2-signed.apk",
+  downloadPath: "https://github.com/Tara1903/starx-flow-releases/releases/download/v1.1.3-phase8/StarXFlow-Android-universal-1.1.2-signed.apk",
   iconPath: "/assets/starx-flow-android-icon.webp",
   releaseNotes: [
-    "Adaptive native Kotlin Multiplatform app for Android phones, tablets, and foldables (Android 10.0+ / API 29).",
-    "Fixed infinite loading tabs with parallel core preload, empty-state messaging, and 2.5s App Check timeout guard.",
-    "Includes FCM push notifications, Crashlytics, Performance monitoring, live notification feed, and offline outbox.",
+    "Universal signed APK covering arm64-v8a, armeabi-v7a, x86, and x86_64 (Android 10.0+ / API 29).",
+    "Fixed clipped Continue button on compact phone layouts in Settings -> Devices & Pairing and added live camera QR code scanning (Google Play Services Code Scanner).",
+    "Includes infinite-loading fix, FCM push notifications, Crashlytics, Performance monitoring, live notification feed, and offline outbox.",
   ],
 };
 

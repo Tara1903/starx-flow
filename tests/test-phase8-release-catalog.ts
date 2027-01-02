@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   PHASE8_ANDROID_TAG,
   PHASE8_COMPANION_TAG,
+  PHASE8_LATEST_TAG,
   PHASE8_RELEASE_TAG,
   PLATFORM_RELEASES,
   buildUnifiedReleaseCatalogPayload,
@@ -11,9 +12,10 @@ import {
 
 const SHA_RE = /^[0-9a-f]{64}$/;
 const ALLOWED_GH_PREFIXES = [
-  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_RELEASE_TAG}/`,
-  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_ANDROID_TAG}/`,
-  `https://github.com/Tara1903/starx-flow/releases/download/${PHASE8_COMPANION_TAG}/`,
+  `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_LATEST_TAG}/`,
+  `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_RELEASE_TAG}/`,
+  `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_ANDROID_TAG}/`,
+  `https://github.com/Tara1903/starx-flow-releases/releases/download/${PHASE8_COMPANION_TAG}/`,
 ];
 
 assert.ok(PLATFORM_RELEASES.length >= 10, 'Catalog must cover all StarX Flow platforms');
@@ -56,7 +58,7 @@ assert.equal(detectClientPlatform('Mozilla/5.0 (X11; Linux x86_64)').recommended
 assert.equal(detectClientPlatform('').recommendedEntryId, 'web-pwa');
 
 const payload = buildUnifiedReleaseCatalogPayload();
-assert.equal(payload.releaseTag, PHASE8_ANDROID_TAG);
+assert.equal(payload.releaseTag, PHASE8_LATEST_TAG);
 assert.equal(payload.baseReleaseTag, PHASE8_RELEASE_TAG);
 assert.match(payload.checksumsSha256, SHA_RE);
 

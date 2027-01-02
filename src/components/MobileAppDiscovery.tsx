@@ -38,7 +38,7 @@ const SUPPRESSED_PREFIXES = [
   "/chat",
 ];
 
-const TRUSTED_DOWNLOAD_PREFIX = "https://github.com/Tara1903/starx-flow/releases/download/";
+const TRUSTED_DOWNLOAD_PREFIX = "https://github.com/Tara1903/starx-flow-releases/releases/download/";
 
 function sanitizeCatalogPlatforms(items: PlatformReleaseEntry[]): PlatformReleaseEntry[] {
   return items.map((entry) => ({

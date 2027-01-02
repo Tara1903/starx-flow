@@ -9,12 +9,12 @@
 - **Founder:** Tara Singh
 - **Market:** Global
 - **Official Website:** https://starx-flow.runs-on.dev
-- **Source Repository:** https://github.com/Tara1903/starx-flow
+- **Public Releases Repository:** https://github.com/Tara1903/starx-flow-releases
 - **Business & Support Email:** business.starxflow@gmail.com
 - **Live Platforms (`/download`):**
   - **Web App & PWA:** Live Now with opt-in FCM Web Push (`/dashboard`)
-  - **Windows Desktop:** v1.1.0 (x64 `.exe`, `.msi`, portable `.zip`, direct install)
-  - **Android Phone, Tablet & Foldable:** v1.1.1 (build 11, signed APK `arm64-v8a` / `armeabi-v7a` / `x86_64`, direct sideload)
+  - **Windows Desktop:** v1.1.2 (build 2, x64 `.exe`, `.msi`, portable `.zip`, direct install; release tag `v1.1.3-phase8`)
+  - **Android Phone, Tablet & Foldable:** v1.1.2 (build 12, universal signed APK `arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`, direct sideload with live QR pairing scanner; release tag `v1.1.3-phase8`)
   - **ChromeOS:** Live PWA (plus optional Android APK)
   - **Android TV:** v1.1.0 (build 2, Beta Sideload, QR code sign-in & FCM wired; release tag `v1.1.2-phase8`)
   - **Wear OS:** v1.1.0 (build 2, Beta Sideload, FCM wired; release tag `v1.1.2-phase8`)
